@@ -6,6 +6,7 @@ import { IPC_CHANNELS } from '../../shared/ipc';
 import type { AuthStatus, GalleryEntry, GalleryInstallResult, CloudWorkspaceOption, SkillSummary } from '../../shared/types';
 import { FoldrunApiError, type FoldrunOpenApiClient } from '../cloud/openapi-client';
 import type { KoderRepositories } from '../db/repositories';
+import { createAgent, listAgents, readAgent, writeAgent } from '../files/agent-files';
 import { installGallerySkill, isSkillInstalled } from '../files/gallery-install';
 import { deleteProjectFile, listProjectFiles, readProjectFile, writeProjectFile } from '../files/project-files';
 import type { KoderCliOps } from '../koder/cli-ops';
@@ -208,6 +209,26 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   });
   ipcMain.handle(IPC_CHANNELS.CONNECTOR_LIST_CLOUD, (_ev, rawWs: unknown) => {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));
+  });
+
+  // --- Agents (agent.md) ---
+  const AgentRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(300) });
+  ipcMain.handle(IPC_CHANNELS.AGENTS_LIST, (_ev, id: unknown) => listAgents(workspaceRoot(id)));
+  ipcMain.handle(IPC_CHANNELS.AGENTS_READ, (_ev, raw: unknown) => {
+    const p = AgentRef.parse(raw);
+    return readAgent(workspaceRoot(p.workspaceId), p.path);
+  });
+  ipcMain.handle(IPC_CHANNELS.AGENTS_WRITE, (_ev, raw: unknown) => {
+    const p = AgentRef.extend({ content: z.string() }).parse(raw);
+    writeAgent(workspaceRoot(p.workspaceId), p.path, p.content);
+    return { ok: true };
+  });
+  ipcMain.handle(IPC_CHANNELS.AGENTS_CREATE, (_ev, raw: unknown) => {
+    const p = z
+      .object({ workspaceId: z.string().min(1), base: z.string().max(120), name: z.string().min(1).max(64) })
+      .parse(raw);
+    if (p.base !== '' && !/^workspaces\/[A-Za-z0-9._-]+$/.test(p.base)) throw new Error('Invalid location');
+    return { path: createAgent(workspaceRoot(p.workspaceId), p.base, p.name) };
   });
 
   // --- Library gallery ---

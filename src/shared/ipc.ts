@@ -9,6 +9,7 @@ import type {
   CloudWorkspaceOption,
   CreateLocalScheduleInput,
   CreateWorkspaceInput,
+  AgentFileSummary,
   FlowSummary,
   GalleryEntry,
   GalleryInstallResult,
@@ -77,6 +78,11 @@ export const IPC_CHANNELS = {
   CONNECTOR_DELETE_LOCAL: 'connector:delete-local',
   CONNECTOR_OAUTH_MCP: 'connector:oauth-mcp',
   CONNECTOR_LIST_CLOUD: 'connector:list-cloud',
+
+  AGENTS_LIST: 'agents:list',
+  AGENTS_READ: 'agents:read',
+  AGENTS_WRITE: 'agents:write',
+  AGENTS_CREATE: 'agents:create',
 
   GALLERY_LIST: 'gallery:list',
   GALLERY_INSTALL: 'gallery:install',
@@ -202,6 +208,12 @@ export interface KoderDesktopApi {
   status: {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
+  };
+  agents: {
+    list: (workspaceId: string) => Promise<AgentFileSummary[]>;
+    read: (input: { workspaceId: string; path: string }) => Promise<string>;
+    write: (input: { workspaceId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
+    create: (input: { workspaceId: string; base: string; name: string }) => Promise<{ path: string }>;
   };
   gallery: {
     list: (workspaceId: string | null) => Promise<GalleryEntry[]>;

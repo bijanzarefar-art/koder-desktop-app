@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Bot,
   Cpu,
   Store,
   FileText,
@@ -20,6 +21,7 @@ import { Badge } from '@renderer/components/ui/badge';
 import { Button } from '@renderer/components/ui/button';
 import { Switch } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { AgentsView } from '../agents/AgentsView';
 import { GalleryView } from '../gallery/GalleryView';
 import { ProjectFilesView } from '../files/ProjectFilesView';
 import { ModelsPanel } from './ModelsPanel';
@@ -30,7 +32,7 @@ import {
   type WorkspacePatch,
 } from '../workspaces/ProjectSettingsPanel';
 
-export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'gallery' | 'projects' | 'connectors' | 'skills' | 'account';
+export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'agents' | 'gallery' | 'projects' | 'connectors' | 'skills' | 'account';
 
 const SECTIONS: Array<{
   id: SettingsSection;
@@ -41,6 +43,7 @@ const SECTIONS: Array<{
   { id: 'models', icon: Cpu },
   { id: 'projects', icon: FolderOpen },
   { id: 'files', icon: FileText },
+  { id: 'agents', icon: Bot },
   { id: 'gallery', icon: Store },
   { id: 'connectors', icon: Plug },
   { id: 'skills', icon: Sparkles },
@@ -129,6 +132,7 @@ export function SettingsView(props: SettingsViewProps) {
     models: t.settings.models,
     projects: t.settings.projects,
     files: t.settings.files,
+    agents: t.settings.agents,
     gallery: t.settings.gallery,
     connectors: t.settings.connectors,
     skills: t.settings.skills,
@@ -262,6 +266,16 @@ export function SettingsView(props: SettingsViewProps) {
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.files.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.files.hint}</p>
               <ProjectFilesView workspace={props.activeWorkspace} />
+            </div>
+          </div>
+        )}
+
+        {section === 'agents' && (
+          <div className="min-h-0 flex-1 overflow-y-auto p-8">
+            <div className="mx-auto max-w-4xl">
+              <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.agents.title}</h2>
+              <p className="mb-5 text-xs text-muted-foreground text-start">{t.agents.hint}</p>
+              <AgentsView workspace={props.activeWorkspace} />
             </div>
           </div>
         )}

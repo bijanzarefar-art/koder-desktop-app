@@ -189,6 +189,20 @@ export interface TranslationDict {
     upgradeTitle: string;
     upgradeBody: string;
   };
+  agents: {
+    title: string;
+    hint: string;
+    list: string;
+    none: string;
+    pick: string;
+    needsFix: string;
+    validate: string;
+    checkOk: string;
+    checkFailed: string;
+    newAgent: string;
+    newHint: string;
+    discard: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -216,6 +230,7 @@ export interface TranslationDict {
     title: string;
     models: string;
     files: string;
+    agents: string;
     gallery: string;
     back: string;
     general: string;
@@ -479,6 +494,20 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       upgradeTitle: 'ارتقای نسخه‌ی حساب؟',
       upgradeBody: 'نسخه‌ی حساب شما در پلتفرم با نسخه‌ی فعلی گالری جایگزین می‌شود (نسخه‌ی قبلی یک بازنگری عقب می‌ماند):',
     },
+    agents: {
+      title: 'عامل‌ها',
+      hint: 'فایل agent.md هر عامل را ببینید و ویرایش کنید؛ پس از هر ذخیره، koder check اجرا می‌شود.',
+      list: 'عامل‌های پروژه',
+      none: 'هنوز عاملی نیست. با + یکی بسازید.',
+      pick: 'یک عامل را انتخاب کنید.',
+      needsFix: 'نیاز به اصلاح: فرانت‌مَتر یا نام',
+      validate: 'اعتبارسنجی',
+      checkOk: 'koder check: بدون خطا',
+      checkFailed: 'koder check: مشکل پیدا شد',
+      newAgent: 'عامل جدید',
+      newHint: 'نام با حروف کوچک انگلیسی، عدد و خط تیره؛ پوشه‌ی agents/<نام> ساخته می‌شود.',
+      discard: 'تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -506,6 +535,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       title: 'تنظیمات',
       models: 'مدل‌ها (API)',
       files: 'فایل‌های پروژه',
+      agents: 'عامل‌ها',
       gallery: 'گالری',
       back: 'بازگشت به برنامه',
       general: 'عمومی',
@@ -767,6 +797,20 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       upgradeTitle: 'Upgrade the account copy?',
       upgradeBody: 'Your account\'s copy on the platform is replaced with the current gallery version (the old one stays a revision back):',
     },
+    agents: {
+      title: 'Agents',
+      hint: 'See and edit each agent\'s agent.md; koder check runs after every save.',
+      list: 'Project agents',
+      none: 'No agents yet. Create one with +.',
+      pick: 'Pick an agent to edit it.',
+      needsFix: 'Needs a fix: frontmatter or name',
+      validate: 'Validate',
+      checkOk: 'koder check: no problems',
+      checkFailed: 'koder check: problems found',
+      newAgent: 'New agent',
+      newHint: 'Lowercase letters, digits and dashes; creates agents/<name>/agent.md from a template.',
+      discard: 'Unsaved changes will be lost. Continue?',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -794,6 +838,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       title: 'Settings',
       models: 'Models (API)',
       files: 'Project files',
+      agents: 'Agents',
       gallery: 'Gallery',
       back: 'Back to app',
       general: 'General',

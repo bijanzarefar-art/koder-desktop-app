@@ -497,3 +497,15 @@ export interface GalleryEntry {
 export type GalleryInstallResult =
   | { ok: true; written: number }
   | { ok: false; reason: 'exists' | 'invalid' | 'empty' | 'too-large' | 'not-found' | 'no-project' };
+
+export interface AgentFileSummary {
+  /** Relative to the project folder. */
+  path: string;
+  folder: string;
+  name: string;
+  description: string;
+  model?: string;
+  tools: string[];
+  hasFrontmatter: boolean;
+  nameMatchesFolder: boolean;
+}

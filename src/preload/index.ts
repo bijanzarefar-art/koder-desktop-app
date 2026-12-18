@@ -77,6 +77,12 @@ const koderApi: KoderDesktopApi = {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.STATUS_GET),
     setBudget: (usd) => ipcRenderer.invoke(IPC_CHANNELS.STATUS_SET_BUDGET, usd),
   },
+  agents: {
+    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_LIST, workspaceId),
+    read: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_READ, input),
+    write: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_WRITE, input),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_CREATE, input),
+  },
   gallery: {
     list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_LIST, workspaceId),
     install: (input) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_INSTALL, input),
