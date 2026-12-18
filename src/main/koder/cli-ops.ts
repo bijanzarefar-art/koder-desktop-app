@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isEvalName, parseEvalOutput } from '../files/eval-files';
+import { buildDeployArgs, parseRevisionIds } from './deploy-ops';
 import type {
+  DeployAction,
+  DeployResult,
   EvalRunResult,
   ModelChoiceInput,
   ModelConfig,
@@ -111,6 +114,19 @@ export class KoderCliOps {
     const res = await this.runCli(args, workspacePath);
     const output = redactSecrets(res.stdout || res.stderr || '');
     return { ok: res.code === 0, error: res.code > 1, cases: parseEvalOutput(output), output };
+  }
+
+  /** Status, history, preview, deploy and restore of the project. Deploy and restore need the name typed back. */
+  async deployAction(workspacePath: string, action: DeployAction): Promise<DeployResult> {
+    let args: string[];
+    try {
+      args = buildDeployArgs(action);
+    } catch (e) {
+      return { ok: false, output: e instanceof Error ? e.message : 'Refused', revisions: [] };
+    }
+    const res = await this.runCli(args, workspacePath);
+    const output = redactSecrets([res.stdout, res.stderr].filter(Boolean).join('\n'));
+    return { ok: res.code === 0, output, revisions: action.kind === 'history' ? parseRevisionIds(output) : [] };
   }
 
   async listModelPrices(): Promise<{ ok: boolean; output: string }> {

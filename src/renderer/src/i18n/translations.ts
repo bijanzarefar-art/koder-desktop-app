@@ -223,6 +223,27 @@ export interface TranslationDict {
     confirmTitle: string;
     confirmBody: string;
   };
+  deploy: {
+    title: string;
+    hint: string;
+    target: string;
+    targetHint: string;
+    status: string;
+    preview: string;
+    deploy: string;
+    history: string;
+    previewFirst: string;
+    ok: string;
+    failed: string;
+    confirmTitle: string;
+    confirmBody: string;
+    typeName: string;
+    allowDelete: string;
+    restoreFrom: string;
+    restoreTitle: string;
+    restoreHint: string;
+    restore: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -252,6 +273,7 @@ export interface TranslationDict {
     files: string;
     agents: string;
     evals: string;
+    deploy: string;
     gallery: string;
     back: string;
     general: string;
@@ -549,6 +571,27 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       confirmTitle: 'اجرای ارزیابی؟',
       confirmBody: 'اجرا مدل را صدا می‌زند و از اعتبار یا کلید شما هزینه می‌کند. ادامه می‌دهید؟',
     },
+    deploy: {
+      title: 'استقرار و نسخه‌ها',
+      hint: 'پروژه را روی پلتفرم بگذارید و نسخه‌های قبلی هر فایل را برگردانید. هر تغییر روی پلتفرم اول پرسیده می‌شود.',
+      target: 'نام پروژه روی پلتفرم',
+      targetHint: 'همان نامی که در --to می‌دهید؛ حروف، عدد، نقطه، خط تیره.',
+      status: 'وضعیت',
+      preview: 'پیش‌نمایش',
+      deploy: 'استقرار',
+      history: 'تاریخچه',
+      previewFirst: 'برای فعال شدن «استقرار»، اول «پیش‌نمایش» را بزنید؛ چیزی تغییر نمی‌کند.',
+      ok: 'موفق',
+      failed: 'ناموفق',
+      confirmTitle: 'استقرار روی پلتفرم؟',
+      confirmBody: 'پروژه روی پلتفرم جایگزین می‌شود و اجراهای بعدی از این نسخه استفاده می‌کنند.',
+      typeName: 'برای تأیید، نام پروژه را تایپ کنید:',
+      allowDelete: 'اجازه‌ی حذف فایل‌هایی که در این پوشه نیستند (در پیش‌نمایش فهرست شده‌اند).',
+      restoreFrom: 'بازگردانی از نسخه:',
+      restoreTitle: 'بازگردانی یک فایل',
+      restoreHint: 'مسیر فایل را بنویسید، پیش‌نمایش را ببینید و بعد تأیید کنید. نسخه:',
+      restore: 'بازگردانی',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -578,6 +621,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       files: 'فایل‌های پروژه',
       agents: 'عامل‌ها',
       evals: 'ارزیابی‌ها',
+      deploy: 'استقرار',
       gallery: 'گالری',
       back: 'بازگشت به برنامه',
       general: 'عمومی',
@@ -873,6 +917,27 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       confirmTitle: 'Run this eval?',
       confirmBody: 'Running calls the model and spends your credits or key. Continue?',
     },
+    deploy: {
+      title: 'Deploy & versions',
+      hint: 'Put the project on the platform and bring back an earlier version of a file. Anything that changes the platform asks first.',
+      target: 'Project name on the platform',
+      targetHint: 'The name passed as --to: letters, digits, dots and dashes.',
+      status: 'Status',
+      preview: 'Preview',
+      deploy: 'Deploy',
+      history: 'History',
+      previewFirst: 'Run Preview first to enable Deploy; it changes nothing.',
+      ok: 'ok',
+      failed: 'failed',
+      confirmTitle: 'Deploy to the platform?',
+      confirmBody: 'The project on the platform is replaced, and later runs use this version.',
+      typeName: 'To confirm, type the project name:',
+      allowDelete: 'Allow deleting files this folder no longer has (listed in the preview).',
+      restoreFrom: 'Restore from revision:',
+      restoreTitle: 'Restore one file',
+      restoreHint: 'Enter the file path, read the preview, then confirm. Revision:',
+      restore: 'Restore',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -902,6 +967,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       files: 'Project files',
       agents: 'Agents',
       evals: 'Evals',
+      deploy: 'Deploy',
       gallery: 'Gallery',
       back: 'Back to app',
       general: 'General',

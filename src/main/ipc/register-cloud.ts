@@ -212,6 +212,18 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));
   });
 
+  // --- Deploy & versions ---
+  const DeployActionSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.enum(['status', 'history', 'preview']), target: z.string().max(64) }),
+    z.object({ kind: z.literal('deploy'), target: z.string().max(64), confirmName: z.string().max(64), allowDelete: z.boolean().optional() }),
+    z.object({ kind: z.literal('restore-preview'), target: z.string().max(64), path: z.string().max(300), revision: z.string().max(64) }),
+    z.object({ kind: z.literal('restore'), target: z.string().max(64), path: z.string().max(300), revision: z.string().max(64), confirmName: z.string().max(64) }),
+  ]);
+  ipcMain.handle(IPC_CHANNELS.DEPLOY_RUN, (_ev, raw: unknown) => {
+    const p = z.object({ workspaceId: z.string().min(1), action: DeployActionSchema }).parse(raw);
+    return cliOps.deployAction(workspaceRoot(p.workspaceId), p.action);
+  });
+
   // --- Evals ---
   const EvalRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(300) });
   ipcMain.handle(IPC_CHANNELS.EVALS_LIST, (_ev, id: unknown) => listEvals(workspaceRoot(id)));

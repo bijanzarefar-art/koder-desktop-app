@@ -534,3 +534,15 @@ export interface EvalRunResult {
   cases: EvalCaseResult[];
   output: string;
 }
+
+export type DeployAction =
+  | { kind: 'status' | 'history' | 'preview'; target: string }
+  | { kind: 'deploy'; target: string; confirmName: string; allowDelete?: boolean }
+  | { kind: 'restore-preview'; target: string; path: string; revision: string }
+  | { kind: 'restore'; target: string; path: string; revision: string; confirmName: string };
+
+export interface DeployResult {
+  ok: boolean;
+  output: string;
+  revisions: string[];
+}

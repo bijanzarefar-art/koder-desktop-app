@@ -10,6 +10,8 @@ import type {
   CreateLocalScheduleInput,
   CreateWorkspaceInput,
   AgentFileSummary,
+  DeployAction,
+  DeployResult,
   EvalFileSummary,
   EvalRunResult,
   FlowSummary,
@@ -81,6 +83,7 @@ export const IPC_CHANNELS = {
   CONNECTOR_OAUTH_MCP: 'connector:oauth-mcp',
   CONNECTOR_LIST_CLOUD: 'connector:list-cloud',
 
+  DEPLOY_RUN: 'deploy:run',
   EVALS_LIST: 'evals:list',
   EVALS_READ: 'evals:read',
   EVALS_WRITE: 'evals:write',
@@ -216,6 +219,9 @@ export interface KoderDesktopApi {
   status: {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
+  };
+  deploy: {
+    run: (input: { workspaceId: string; action: DeployAction }) => Promise<DeployResult>;
   };
   evals: {
     list: (workspaceId: string) => Promise<EvalFileSummary[]>;
