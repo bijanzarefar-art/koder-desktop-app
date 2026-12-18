@@ -45,6 +45,9 @@ import type {
   UpdateWorkspaceInput,
   UpdaterStatus,
   WorkspaceRecord,
+  BrowseEntry,
+  BrowsePreview,
+  FolderTarget,
 } from './types';
 
 export const IPC_CHANNELS = {
@@ -63,6 +66,11 @@ export const IPC_CHANNELS = {
   WORKSPACE_UPDATE: 'workspace:update',
   WORKSPACE_DELETE: 'workspace:delete',
   WORKSPACE_RUN_CHECK: 'workspace:run-check',
+  FOLDER_OPEN: 'folder:open',
+  FOLDER_LIST: 'folder:list',
+  FOLDER_PREVIEW: 'folder:preview',
+  FOLDER_PICK: 'folder:pick',
+  FOLDER_PARENT: 'folder:parent',
 
   SESSION_LIST: 'session:list',
   SESSION_SEARCH: 'session:search',
@@ -292,6 +300,17 @@ export interface KoderDesktopApi {
     list: (workspaceId: string | null) => Promise<GalleryEntry[]>;
     install: (input: { workspaceId: string; name: string; overwrite?: boolean }) => Promise<GalleryInstallResult>;
     upgrade: (name: string) => Promise<{ ok: boolean; output: string }>;
+  };
+  folders: {
+    /** Opens the folder of a project or conversation in Finder / File Explorer. */
+    open: (target: FolderTarget, path?: string) => Promise<{ ok: boolean; path: string }>;
+    /** One level of the folder, read-only. `path` is relative to it ('' for the folder itself). */
+    list: (target: FolderTarget, path: string) => Promise<{ entries: BrowseEntry[]; truncated: boolean; root: string }>;
+    /** The system's folder picker, starting in `from`'s folder. Null when cancelled. */
+    pick: (from: FolderTarget) => Promise<{ target: FolderTarget; path: string } | null>;
+    /** The folder one level up from `from`. Null at the top of the disk. */
+    parent: (from: FolderTarget) => Promise<{ target: FolderTarget; path: string } | null>;
+    preview: (target: FolderTarget, path: string) => Promise<BrowsePreview>;
   };
   files: {
     list: (workspaceId: string) => Promise<ProjectFileEntry[]>;

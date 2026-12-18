@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, FolderOpen, FolderSearch, Pencil, Plus, Trash2 } from 'lucide-react';
 import { InlineRename } from '@renderer/components/InlineRename';
-import type { SessionRecord, WorkspaceRecord } from '@shared/types';
+import type { FolderTarget, SessionRecord, WorkspaceRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { cn } from '@renderer/lib/utils';
 
@@ -27,6 +27,8 @@ export function ProjectSessionTree({
   onDeleteSession,
   onRenameSession,
   onEditProject,
+  onRemoveProject,
+  onOpenFolder,
   onAddProject,
 }: {
   workspaces: WorkspaceRecord[];
@@ -40,6 +42,8 @@ export function ProjectSessionTree({
   onDeleteSession: (id: string) => void;
   onRenameSession: (id: string, title: string) => void | Promise<void>;
   onEditProject: (workspace: WorkspaceRecord) => void;
+  onRemoveProject: (workspace: WorkspaceRecord) => void;
+  onOpenFolder: (target: FolderTarget) => void;
   onAddProject: () => void;
 }) {
   const { t } = useI18n();
@@ -65,6 +69,17 @@ export function ProjectSessionTree({
       <InlineRename testId={`code-session-title-${s.id}`} value={s.title} onOpen={() => onSelectSession(s)} onRename={(title) => onRenameSession(s.id, title)} />
       <button
         type="button"
+        data-testid={`code-session-folder-${s.id}`}
+        aria-label={t.sidebar.openFolder}
+        title={t.sidebar.openFolder}
+        onClick={() => onOpenFolder({ kind: 'session', id: s.id })}
+        className="cursor-pointer text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <FolderSearch className="h-3 w-3" />
+      </button>
+      <button
+        type="button"
+        data-testid={`code-session-delete-${s.id}`}
         aria-label={t.common.delete}
         onClick={() => onDeleteSession(s.id)}
         className="cursor-pointer text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
@@ -111,6 +126,26 @@ export function ProjectSessionTree({
                   className="cursor-pointer rounded p-0.5 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
                 >
                   <Pencil className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  data-testid={`project-folder-${w.id}`}
+                  aria-label={t.sidebar.openFolder}
+                  title={t.sidebar.openFolder}
+                  onClick={() => onOpenFolder({ kind: 'workspace', id: w.id })}
+                  className="cursor-pointer rounded p-0.5 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                >
+                  <FolderSearch className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  data-testid={`project-remove-${w.id}`}
+                  aria-label={t.sidebar.removeProject}
+                  title={t.sidebar.removeProject}
+                  onClick={() => onRemoveProject(w)}
+                  className="cursor-pointer rounded p-0.5 text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
+                >
+                  <Trash2 className="h-3 w-3" />
                 </button>
                 <button
                   type="button"

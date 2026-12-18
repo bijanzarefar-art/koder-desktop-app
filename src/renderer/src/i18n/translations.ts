@@ -55,6 +55,16 @@ export interface TranslationDict {
     headerTitle: string;
     tabTerminal: string;
     sendToTerminal: string;
+    explorer: string;
+    explorerRefresh: string;
+    explorerUp: string;
+    explorerChoose: string;
+    explorerHome: string;
+    explorerNoTarget: string;
+    explorerEmptyFolder: string;
+    explorerBinary: string;
+    explorerTruncatedFile: string;
+    explorerTruncatedList: string;
     resizeTerminal: string;
     terminalEnded: string;
     terminalRestart: string;
@@ -396,6 +406,13 @@ export interface TranslationDict {
     newProject: string;
     newSessionIn: string;
     searchSessions: string;
+    openFolder: string;
+    removeProject: string;
+    removeProjectTitle: string;
+    removeProjectBody: string;
+    deleteChatTitle: string;
+    deleteChatBody: string;
+    keep: string;
   };
   composer: {
     plusMenu: string;
@@ -510,6 +527,16 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       headerTitle: 'محیط کدنویسی محلی / ابری',
       tabTerminal: 'ترمینال',
       sendToTerminal: 'ارسال به ترمینال',
+      explorer: 'فایل‌ها',
+      explorerRefresh: 'بازخوانی',
+      explorerUp: 'یک پوشه بالاتر',
+      explorerChoose: 'انتخاب پوشه‌ی دیگر…',
+      explorerHome: 'بازگشت به پوشه‌ی پروژه',
+      explorerNoTarget: 'یک پروژه یا گفتگو را باز کنید تا فایل‌هایش اینجا دیده شود.',
+      explorerEmptyFolder: 'پوشه خالی است',
+      explorerBinary: 'فایل غیرمتنی ({size}) — پیش‌نمایش ندارد.',
+      explorerTruncatedFile: 'فقط ابتدای فایل نشان داده شد.',
+      explorerTruncatedList: 'فقط بخشی از فایل‌های این پوشه نشان داده شد.',
       resizeTerminal: 'تغییر اندازه ترمینال (دوبار کلیک: اندازه پیش‌فرض)',
       terminalEnded: 'نشست ترمینال پایان یافت.',
       terminalRestart: 'شروع دوباره',
@@ -850,6 +877,13 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       addProject: 'افزودن پروژه',
       newProject: 'پروژه‌ی جدید',
       newSessionIn: 'گفتگوی جدید در {project}',
+      openFolder: 'نمایش پوشه در Finder / مدیریت فایل',
+      removeProject: 'حذف پروژه',
+      removeProjectTitle: 'پروژه «{name}» حذف شود؟',
+      removeProjectBody: 'پروژه فقط از این برنامه برداشته می‌شود. پوشه و فایل‌های آن روی کامپیوتر شما حذف نمی‌شوند. گفتگوهای آن در گروه «بدون پروژه» می‌مانند.',
+      deleteChatTitle: 'این گفتگو حذف شود؟',
+      deleteChatBody: 'گفتگو و پیام‌هایش از این برنامه حذف می‌شود. فایل‌هایی که ساخته در پوشه می‌مانند.',
+      keep: 'نگه‌دار',
       searchSessions: 'جستجو در گفتگوهای کد...',
     },
     composer: {
@@ -963,6 +997,16 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       headerTitle: 'Code Workspace',
       tabTerminal: 'Terminal',
       sendToTerminal: 'Send to terminal',
+      explorer: 'Files',
+      explorerRefresh: 'Refresh',
+      explorerUp: 'Up one folder',
+      explorerChoose: 'Choose another folder…',
+      explorerHome: 'Back to the project folder',
+      explorerNoTarget: 'Open a project or a conversation to see its files here.',
+      explorerEmptyFolder: 'This folder is empty',
+      explorerBinary: 'Not a text file ({size}): no preview.',
+      explorerTruncatedFile: 'Only the start of the file is shown.',
+      explorerTruncatedList: 'Only part of this folder is shown.',
       resizeTerminal: 'Drag to resize the terminal (double-click: default size)',
       terminalEnded: 'The terminal session ended.',
       terminalRestart: 'Start again',
@@ -1303,6 +1347,13 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       addProject: 'Add project',
       newProject: 'New project',
       newSessionIn: 'New conversation in {project}',
+      openFolder: 'Show folder in Finder / File Explorer',
+      removeProject: 'Remove project',
+      removeProjectTitle: 'Remove project “{name}”?',
+      removeProjectBody: 'The project is only taken out of this app. Its folder and files on your computer are not deleted. Its conversations stay under “No project”.',
+      deleteChatTitle: 'Delete this conversation?',
+      deleteChatBody: 'The conversation and its messages are deleted from this app. Files it made in the folder stay.',
+      keep: 'Keep',
       searchSessions: 'Search code conversations...',
     },
     composer: {

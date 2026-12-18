@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { DEFAULT_RESOURCES, isResourceSpec, isValidProfileName } from '../../shared/resources';
@@ -5,6 +6,9 @@ import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { UpdaterStatus } from '../../shared/types';
 import type { KoderRepositories } from '../db/repositories';
+import { listDirectory, previewFile } from '../files/browse';
+import { FolderRegistry } from '../files/folder-registry';
+import { parentFolder, resolveFolderTarget, resolveFolderToOpen } from '../files/folder-target';
 import { normalizeWorkspacePath } from '../koder/paths';
 import type { SessionManager } from '../koder/session-manager';
 import { validateExternalUrl } from '../security/url-policy';
@@ -56,6 +60,21 @@ export interface MainIpcContext {
   runWorkspaceCheck?: (workspacePath: string) => Promise<{ ok: boolean; output: string }>;
   getUpdaterStatus?: () => UpdaterStatus;
   installUpdate?: () => Promise<{ installed: boolean; reason?: string }>;
+  /** The folder chats without a project work in. */
+  chatDir: string;
+  /** Opens a folder in the system's file manager; returns an error text, or '' (as `shell.openPath` does). */
+  openPath?: (dir: string) => Promise<string>;
+  /** The system's folder picker starting in `from`; the chosen folder, or null when cancelled. */
+  pickDirectory?: (from: string) => Promise<string | null>;
+}
+
+function defaultPickDirectory(ctx: MainIpcContext): (from: string) => Promise<string | null> {
+  return async (from) => {
+    const win = ctx.getWindow();
+    const options = { properties: ['openDirectory' as const], defaultPath: from };
+    const res = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    return res.canceled ? null : (res.filePaths[0] ?? null);
+  };
 }
 
 export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
@@ -136,6 +155,35 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_DELETE, (_ev, rawId: unknown) => {
     const id = z.string().min(1).parse(rawId);
     repos.deleteWorkspace(id);
+  });
+  const picked = new FolderRegistry(randomUUID);
+  const TargetSchema = z.object({ kind: z.enum(['workspace', 'session', 'folder']), id: z.string().min(1) });
+  const rootOf = (raw: unknown): string => resolveFolderTarget(TargetSchema.parse(raw), repos, ctx.chatDir, picked);
+  const RelPath = z.string().max(1000);
+  ipcMain.handle(IPC_CHANNELS.FOLDER_LIST, (_ev, rawTarget: unknown, rawPath: unknown) => {
+    const root = rootOf(rawTarget);
+    return { ...listDirectory(root, RelPath.parse(rawPath ?? '')), root };
+  });
+  ipcMain.handle(IPC_CHANNELS.FOLDER_PREVIEW, (_ev, rawTarget: unknown, rawPath: unknown) =>
+    previewFile(rootOf(rawTarget), RelPath.min(1).parse(rawPath)),
+  );
+  ipcMain.handle(IPC_CHANNELS.FOLDER_PICK, async (_ev, rawFrom: unknown) => {
+    const from = rootOf(rawFrom);
+    const chosen = await (ctx.pickDirectory ?? defaultPickDirectory(ctx))(from);
+    if (!chosen) return null;
+    return { target: { kind: 'folder' as const, id: picked.register(chosen) }, path: chosen };
+  });
+  ipcMain.handle(IPC_CHANNELS.FOLDER_PARENT, (_ev, rawFrom: unknown) => {
+    const up = parentFolder(rootOf(rawFrom));
+    return up ? { target: { kind: 'folder' as const, id: picked.register(up) }, path: up } : null;
+  });
+  ipcMain.handle(IPC_CHANNELS.FOLDER_OPEN, async (_ev, raw: unknown, rawPath?: unknown) => {
+    const target = TargetSchema.parse(raw);
+    // A file is shown by opening the folder it is in.
+    const dir = resolveFolderToOpen(target, RelPath.parse(rawPath ?? ''), repos, ctx.chatDir, picked);
+    const failed = await (ctx.openPath ?? shell.openPath)(dir);
+    if (failed) throw new Error(failed);
+    return { ok: true, path: dir };
   });
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_RUN_CHECK, async (_ev, rawPath: unknown) => {
     const wsPath = normalizeWorkspacePath(z.string().min(1).parse(rawPath));

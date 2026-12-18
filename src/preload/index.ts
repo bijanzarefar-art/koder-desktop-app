@@ -41,6 +41,13 @@ const koderApi: KoderDesktopApi = {
     delete: (id) => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_DELETE, id),
     runCheck: (workspacePath) => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_RUN_CHECK, workspacePath),
   },
+  folders: {
+    open: (target, path) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_OPEN, target, path),
+    list: (target, path) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_LIST, target, path),
+    pick: (from) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_PICK, from),
+    parent: (from) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_PARENT, from),
+    preview: (target, path) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_PREVIEW, target, path),
+  },
   sessions: {
     list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_LIST, workspaceId ?? null),
     search: (query) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_SEARCH, query),

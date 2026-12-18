@@ -233,6 +233,7 @@ app.whenReady().then(() => {
     repos,
     sessionManager,
     getWindow: () => mainWindow,
+    chatDir: path.join(userDataDir, 'chat-workspace'),
     runWorkspaceCheck: (wsPath) => cliOps.checkWorkspace(wsPath),
     getUpdaterStatus: () => autoUpdater?.getStatus() ?? { state: 'idle' },
     installUpdate: () =>

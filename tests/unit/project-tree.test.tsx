@@ -25,7 +25,7 @@ describe('ProjectSessionTree', () => {
   function setup(extra: Partial<Parameters<typeof ProjectSessionTree>[0]> = {}) {
     const props = {
       workspaces, sessions, activeWorkspaceId: 'a', activeSessionId: '1', searching: false,
-      onSelectSession: vi.fn(), onNewSession: vi.fn(), onDeleteSession: vi.fn(), onRenameSession: vi.fn(), onEditProject: vi.fn(), onAddProject: vi.fn(), ...extra,
+      onSelectSession: vi.fn(), onNewSession: vi.fn(), onDeleteSession: vi.fn(), onRenameSession: vi.fn(), onEditProject: vi.fn(), onRemoveProject: vi.fn(), onOpenFolder: vi.fn(), onAddProject: vi.fn(), ...extra,
     };
     render(<I18nProvider initialLocale="en"><ProjectSessionTree {...props} /></I18nProvider>);
     return props;
@@ -74,5 +74,17 @@ describe('ProjectSessionTree', () => {
 
     fireEvent.click(screen.getByTestId('project-edit-b'));
     expect(p.onEditProject).toHaveBeenCalledWith(workspaces[1]);
+  });
+
+  it('asks to remove a project and to show the folder of a project or a conversation', () => {
+    const p = setup();
+    fireEvent.click(screen.getByTestId('project-remove-b'));
+    expect(p.onRemoveProject).toHaveBeenCalledWith(workspaces[1]);
+    fireEvent.click(screen.getByTestId('project-folder-a'));
+    expect(p.onOpenFolder).toHaveBeenCalledWith({ kind: 'workspace', id: 'a' });
+    fireEvent.click(screen.getByTestId('code-session-folder-2'));
+    expect(p.onOpenFolder).toHaveBeenCalledWith({ kind: 'session', id: '2' });
+    fireEvent.click(screen.getByTestId('code-session-delete-3'));
+    expect(p.onDeleteSession).toHaveBeenCalledWith('3');
   });
 });

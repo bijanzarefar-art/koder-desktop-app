@@ -103,4 +103,20 @@ describe('terminal side panel in Code mode', () => {
     fireEvent.click(screen.getByTestId('fake-chat'));
     expect(screen.getByTestId('fake-terminal').dataset.inject).toBe('2:npm test');
   });
+
+  it('has icon-only toggles for the terminal and the files, and the file panel opens next to the terminal', () => {
+    render(view({ id: 'a' }, { workspaceId: 'a' }));
+    expect(screen.getByTestId('terminal-toggle-btn').textContent).toBe('');
+    expect(screen.getByTestId('terminal-toggle-btn').getAttribute('aria-label')).toBe('Terminal');
+    expect(screen.getByTestId('explorer-toggle-btn').textContent).toBe('');
+    expect(screen.getByTestId('explorer-toggle-btn').getAttribute('aria-label')).toBe('Files');
+    expect(screen.queryByTestId('explorer-panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('explorer-toggle-btn'));
+    fireEvent.click(screen.getByTestId('terminal-toggle-btn'));
+    expect(screen.getByTestId('explorer-panel')).toBeTruthy();
+    expect(screen.getByTestId('terminal-panel')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('explorer-toggle-btn'));
+    expect(screen.queryByTestId('explorer-panel')).toBeNull();
+    expect(screen.getByTestId('terminal-panel')).toBeTruthy(); // the terminal is not affected
+  });
 });

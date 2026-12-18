@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileDiff, SquareTerminal } from 'lucide-react';
+import { FileDiff, FolderTree, SquareTerminal } from 'lucide-react';
 import type { PendingDiffBundle } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { Button } from '@renderer/components/ui/button';
 import { ChatView } from '../chat/ChatView';
-import { terminalWorkspaceId } from '../../lib/session-selection';
+import { explorerTarget, terminalWorkspaceId } from '../../lib/session-selection';
 import { clampPanel, PANEL_DEFAULT, widthAfterDrag } from '../../lib/panel-size';
 import { readTerminalWidth, writeTerminalWidth } from '../../lib/preferences';
+import { FileExplorer } from '../files/FileExplorer';
 import { TerminalView } from '../terminal/TerminalView';
 import { DiffApprovalDrawer } from './DiffApprovalDrawer';
 
@@ -38,6 +39,9 @@ export function CodeView({
   // The terminal lives in a panel at the end side. Once opened it keeps running while the panel is closed,
   // until the project changes.
   const [panelOpen, setPanelOpen] = useState(false);
+  // The file explorer: a read-only look at the same folder, in a panel beside the terminal.
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const fileTarget = explorerTarget(chatProps.activeSession, chatProps.activeWorkspace);
   const [opened, setOpened] = useState<{ workspaceId: string | null } | null>(null);
   useEffect(() => {
     if (opened && opened.workspaceId !== workspaceId) setOpened(panelOpen ? { workspaceId } : null);
@@ -81,13 +85,26 @@ export function CodeView({
           <Button
             type="button"
             size="sm"
+            variant={explorerOpen ? 'secondary' : 'outline'}
+            aria-pressed={explorerOpen}
+            data-testid="explorer-toggle-btn"
+            aria-label={t.code.explorer}
+            title={t.code.explorer}
+            onClick={() => setExplorerOpen((v) => !v)}
+          >
+            <FolderTree className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             variant={panelOpen ? 'secondary' : 'outline'}
             aria-pressed={panelOpen}
             data-testid="terminal-toggle-btn"
+            aria-label={t.code.tabTerminal}
+            title={t.code.tabTerminal}
             onClick={toggleTerminal}
           >
             <SquareTerminal className="h-3.5 w-3.5" />
-            <span>{t.code.tabTerminal}</span>
           </Button>
         <Button
           type="button"
@@ -107,6 +124,15 @@ export function CodeView({
         <div className="flex min-w-0 flex-1 flex-col">
           <ChatView mode="code" {...chatProps} onSendToTerminal={sendToTerminal} />
         </div>
+        {explorerOpen && (
+          <aside
+            data-testid="explorer-panel"
+            aria-label={t.code.explorer}
+            className="flex w-[280px] shrink-0 flex-col border-s border-border bg-card"
+          >
+            <FileExplorer target={fileTarget} />
+          </aside>
+        )}
         {(panelOpen || opened) && (
           <aside
             data-testid="terminal-panel"

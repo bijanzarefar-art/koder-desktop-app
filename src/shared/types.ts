@@ -485,6 +485,20 @@ export interface RunDetail {
   steps: RunStepDetail[];
 }
 
+/** A project or a conversation, named by id: the app finds its folder itself. */
+export type FolderTarget = { kind: 'workspace' | 'session' | 'folder'; id: string };
+
+/** One item of a folder being browsed (read-only). */
+export interface BrowseEntry {
+  name: string;
+  kind: 'dir' | 'file';
+  size: number;
+}
+
+export type BrowsePreview =
+  | { kind: 'text'; size: number; content: string; truncated: boolean }
+  | { kind: 'binary'; size: number };
+
 export interface ProjectFileEntry {
   /** Relative to the project folder, with forward slashes. */
   path: string;

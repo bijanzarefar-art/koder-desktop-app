@@ -9,6 +9,8 @@ test('Code mode terminal: opens in the project folder through a real pseudo-term
   const workspaceDir = path.join(tempRoot, 'پروژه ترمینال با فاصله');
   fs.mkdirSync(userDataDir, { recursive: true });
   fs.mkdirSync(workspaceDir, { recursive: true });
+  fs.mkdirSync(path.join(workspaceDir, 'src', 'nested dir'), { recursive: true });
+  fs.writeFileSync(path.join(workspaceDir, 'src', 'nested dir', 'note.txt'), 'hello from the explorer');
 
   const electronApp = await electron.launch({
     args: [path.resolve(process.cwd(), 'out/main/index.js'), `--user-data-dir=${userDataDir}`],
@@ -77,6 +79,23 @@ test('Code mode terminal: opens in the project folder through a real pseudo-term
     await page.waitForTimeout(500);
     // Enter was not pressed: the stand-in koder would have failed to read the line as a message and said so
     expect(await page.locator('.xterm-rows').innerText()).not.toMatch(/SyntaxError|Unexpected token/);
+
+    // the file explorer shows the same folder, opens a nested folder and previews a file (read-only)
+    await page.getByTestId('explorer-toggle-btn').click();
+    await expect(page.getByTestId('explorer-panel')).toBeVisible();
+    await page.getByTestId('explorer-dir-src').click();
+    await page.getByTestId('explorer-dir-src/nested dir').click();
+    await page.getByTestId('explorer-file-src/nested dir/note.txt').click();
+    await expect(page.getByTestId('explorer-preview-text')).toHaveText('hello from the explorer');
+    await expect(page.getByTestId('terminal-panel')).toBeVisible(); // both side by side
+    // it can leave the project folder: up one level shows the parent, and the way back returns
+    await page.getByTestId('explorer-up-btn').click();
+    await expect(page.getByTestId('explorer-root')).toHaveText(path.dirname(workspaceDir));
+    await expect(page.getByTestId(`explorer-dir-${path.basename(workspaceDir)}`)).toBeVisible();
+    await page.getByTestId('explorer-home-btn').click();
+    await expect(page.getByTestId('explorer-root')).toHaveText(workspaceDir);
+    await page.getByTestId('explorer-toggle-btn').click();
+    await expect(page.getByTestId('explorer-panel')).toHaveCount(0);
 
     // closing the panel hides it but keeps the session; opening again shows the same screen
     await page.getByTestId('terminal-toggle-btn').click();

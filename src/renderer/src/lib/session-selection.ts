@@ -24,3 +24,12 @@ export function pickActiveSession(listed: SessionRecord[], activeId: string | nu
 export function terminalWorkspaceId(session: SessionRecord | null, activeWorkspace: WorkspaceRecord | null): string | null {
   return session ? session.workspaceId : (activeWorkspace?.id ?? null);
 }
+
+/** What the file explorer shows: the open conversation's folder, else the open project's, else nothing. */
+export function explorerTarget(
+  session: SessionRecord | null,
+  activeWorkspace: WorkspaceRecord | null,
+): { kind: 'workspace' | 'session'; id: string } | null {
+  if (session) return { kind: 'session', id: session.id };
+  return activeWorkspace ? { kind: 'workspace', id: activeWorkspace.id } : null;
+}

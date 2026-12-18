@@ -145,6 +145,7 @@ describe('pure rules stay pure', () => {
     'main/files/eval-format.ts',
     'main/files/coder-format.ts',
     'main/files/skill-paths.ts',
+    'main/files/folder-registry.ts',
     'shared/resources.ts',
     'renderer/src/lib/comforts.ts',
   'renderer/src/lib/session-selection.ts',

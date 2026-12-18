@@ -10,6 +10,7 @@ import {
   Search,
   Settings as SettingsIcon,
   ShieldCheck,
+  FolderSearch,
   Trash2,
   UserCheck,
   UserCircle2,
@@ -18,6 +19,7 @@ import type {
   AppLocale,
   AppModule,
   AuthStatus,
+  FolderTarget,
   SkillSummary,
   StatusSnapshot,
   ThemeMode,
@@ -45,6 +47,7 @@ import { FlowsInboxView } from './features/flows/FlowsInboxView';
 import { SchedulesView } from './features/schedules/SchedulesView';
 import { cn } from './lib/utils';
 import { useApi } from './api/ApiContext';
+import { ConfirmDialog } from './components/ConfirmDialog';
 
 const AUTOMATION_MODULES: Array<{
   id: 'flows' | 'schedules';
@@ -72,6 +75,25 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     open: boolean;
     editing: WorkspaceRecord | null;
   }>({ open: false, editing: null });
+  // What the person asked to remove, until they answer the question.
+  const [pendingRemoval, setPendingRemoval] = useState<{ kind: 'project' | 'session'; id: string; name?: string } | null>(null);
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const openFolder = async (target: FolderTarget) => {
+    if (!api) return;
+    try {
+      await api.folders.open(target);
+      setFolderError(null);
+    } catch (e) {
+      setFolderError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const confirmRemoval = () => {
+    const p = pendingRemoval;
+    setPendingRemoval(null);
+    if (!p) return;
+    if (p.kind === 'project') void ws.deleteWorkspace(p.id);
+    else void sess.deleteSession(p.id);
+  };
   const [skills, setSkills] = useState<SkillSummary[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authStatus, setAuthStatus] = useState<AuthStatus>({
@@ -340,9 +362,11 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               goToModule('code');
               void sess.createSession(assistantDefault, wsId);
             }}
-            onDeleteSession={(id) => void sess.deleteSession(id)}
+            onDeleteSession={(id) => setPendingRemoval({ kind: 'session', id })}
             onRenameSession={sess.renameSession}
             onEditProject={(w) => setProjectModal({ open: true, editing: w })}
+            onRemoveProject={(w) => setPendingRemoval({ kind: 'project', id: w.id, name: w.name })}
+            onOpenFolder={(target) => void openFolder(target)}
             onAddProject={() => setProjectModal({ open: true, editing: null })}
           />
         ) : (
@@ -376,8 +400,19 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               />
               <button
                 type="button"
+                data-testid={`session-folder-${s.id}`}
+                aria-label={t.sidebar.openFolder}
+                title={t.sidebar.openFolder}
+                onClick={() => void openFolder({ kind: 'session', id: s.id })}
+                className="cursor-pointer text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+              >
+                <FolderSearch className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                data-testid={`session-delete-${s.id}`}
                 aria-label={t.common.delete}
-                onClick={() => void sess.deleteSession(s.id)}
+                onClick={() => setPendingRemoval({ kind: 'session', id: s.id })}
                 className="cursor-pointer text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
               >
                 <Trash2 className="h-3 w-3" />
@@ -387,6 +422,11 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         </div>
         )}
 
+        {folderError && (
+          <div role="alert" data-testid="folder-error" dir="auto" className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-start text-[11px] text-destructive">
+            {folderError}
+          </div>
+        )}
         <div className="mt-2 space-y-2 border-t border-border pt-3">
           <div className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
@@ -562,6 +602,16 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         onOpenChange={setAuthModalOpen}
         authStatus={authStatus}
         onAuthChanged={setAuthStatus}
+      />
+
+      <ConfirmDialog
+        open={pendingRemoval !== null}
+        title={pendingRemoval?.kind === 'project' ? t.sidebar.removeProjectTitle.replace('{name}', pendingRemoval.name ?? '') : t.sidebar.deleteChatTitle}
+        body={pendingRemoval?.kind === 'project' ? t.sidebar.removeProjectBody : t.sidebar.deleteChatBody}
+        confirmLabel={pendingRemoval?.kind === 'project' ? t.sidebar.removeProject : t.common.delete}
+        cancelLabel={t.sidebar.keep}
+        onConfirm={confirmRemoval}
+        onCancel={() => setPendingRemoval(null)}
       />
 
       <ProjectSetupModal
