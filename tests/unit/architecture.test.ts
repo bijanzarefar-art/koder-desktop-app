@@ -91,7 +91,7 @@ describe('dependency rule', () => {
     'main/scheduler': ['main/koder', 'main/ports', 'main/security'],
     'main/tray': ['main/ports', 'main/scheduler'],
     'main/terminal': ['main/koder', 'main/ports'],
-    'main/ipc': ['main/cloud', 'main/db', 'main/files', 'main/koder', 'main/scheduler', 'main/security', 'main/terminal'],
+    'main/ipc': ['main/cloud', 'main/db', 'main/files', 'main/koder', 'main/ports', 'main/scheduler', 'main/security', 'main/terminal'],
   };
   for (const [layer, may] of Object.entries(MAIN_MAY_USE)) {
     it(`${layer} depends only on ${may.length ? may.join(', ') : 'shared'}`, () => {
@@ -140,6 +140,7 @@ describe('pure rules stay pure', () => {
     'main/koder/stream-parser.ts',
     'main/koder/permission-gate.ts',
     'main/koder/deploy-ops.ts',
+    'main/koder/diff-compute.ts',
     'shared/resources.ts',
     'renderer/src/lib/comforts.ts',
   'renderer/src/lib/session-selection.ts',

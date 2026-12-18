@@ -1,9 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export function normalizeLineEndings(text: string): string {
-  return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-}
+export { normalizeLineEndings } from './diff-compute';
 
 export function normalizeWorkspacePath(rawPath: string): string {
   const trimmed = rawPath.trim();

@@ -2,9 +2,8 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { createTwoFilesPatch } from 'diff';
-import type { DiffFileEntry, PendingDiffBundle } from '../../shared/types';
-import { normalizeLineEndings } from './paths';
+import type { PendingDiffBundle } from '../../shared/types';
+import { diffSnapshots, normalizeLineEndings } from './diff-compute';
 
 const execFileAsync = promisify(execFile);
 
@@ -72,17 +71,6 @@ function walkTextFiles(rootDir: string): Map<string, string> {
   return result;
 }
 
-function countPatchLines(patch: string): { additions: number; deletions: number } {
-  let additions = 0;
-  let deletions = 0;
-  for (const line of patch.split('\n')) {
-    if (line.startsWith('+++') || line.startsWith('---')) continue;
-    if (line.startsWith('+')) additions++;
-    else if (line.startsWith('-')) deletions++;
-  }
-  return { additions, deletions };
-}
-
 export class DiffEngine {
   private readonly snapshots = new Map<string, WorkspaceSnapshot>();
   private readonly pending = new Map<string, { bundle: PendingDiffBundle; snapshot: WorkspaceSnapshot }>();
@@ -106,37 +94,7 @@ export class DiffEngine {
     const before = this.snapshots.get(sessionId);
     if (!before) return null;
 
-    const afterFiles = walkTextFiles(workspacePath);
-    const entries: DiffFileEntry[] = [];
-    const seen = new Set<string>();
-
-    for (const [rel, afterText] of afterFiles.entries()) {
-      seen.add(rel);
-      const beforeText = before.files.get(rel);
-      if (beforeText === undefined) {
-        const patch = normalizeLineEndings(
-          createTwoFilesPatch(`/dev/null`, `b/${rel}`, '', afterText, '', ''),
-        );
-        const { additions, deletions } = countPatchLines(patch);
-        entries.push({ path: rel, status: 'added', additions, deletions, patch });
-      } else if (beforeText !== afterText) {
-        const patch = normalizeLineEndings(
-          createTwoFilesPatch(`a/${rel}`, `b/${rel}`, beforeText, afterText, '', ''),
-        );
-        const { additions, deletions } = countPatchLines(patch);
-        entries.push({ path: rel, status: 'modified', additions, deletions, patch });
-      }
-    }
-
-    for (const [rel, beforeText] of before.files.entries()) {
-      if (!seen.has(rel)) {
-        const patch = normalizeLineEndings(
-          createTwoFilesPatch(`a/${rel}`, `/dev/null`, beforeText, '', '', ''),
-        );
-        const { additions, deletions } = countPatchLines(patch);
-        entries.push({ path: rel, status: 'deleted', additions, deletions, patch });
-      }
-    }
+    const entries = diffSnapshots(before.files, walkTextFiles(workspacePath));
 
     if (entries.length === 0) {
       return null;
