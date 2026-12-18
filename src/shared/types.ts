@@ -509,3 +509,28 @@ export interface AgentFileSummary {
   hasFrontmatter: boolean;
   nameMatchesFolder: boolean;
 }
+
+export interface EvalFileSummary {
+  path: string;
+  file: string;
+  name: string;
+  target?: string;
+  targetKind: 'agent' | 'flow';
+  trigger?: string;
+  /** False for a live-run grader or a saved-inputs file: nothing to run. */
+  runnable: boolean;
+  cases: Array<{ name: string; checks: number }>;
+}
+
+export interface EvalCaseResult {
+  name: string;
+  status: 'pass' | 'fail';
+}
+
+export interface EvalRunResult {
+  ok: boolean;
+  /** True when the CLI could not run (not a failing case). */
+  error?: boolean;
+  cases: EvalCaseResult[];
+  output: string;
+}

@@ -6,6 +6,7 @@ import { IPC_CHANNELS } from '../../shared/ipc';
 import type { AuthStatus, GalleryEntry, GalleryInstallResult, CloudWorkspaceOption, SkillSummary } from '../../shared/types';
 import { FoldrunApiError, type FoldrunOpenApiClient } from '../cloud/openapi-client';
 import type { KoderRepositories } from '../db/repositories';
+import { createEval, listEvals, readEval, writeEval } from '../files/eval-files';
 import { createAgent, listAgents, readAgent, writeAgent } from '../files/agent-files';
 import { installGallerySkill, isSkillInstalled } from '../files/gallery-install';
 import { deleteProjectFile, listProjectFiles, readProjectFile, writeProjectFile } from '../files/project-files';
@@ -209,6 +210,27 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   });
   ipcMain.handle(IPC_CHANNELS.CONNECTOR_LIST_CLOUD, (_ev, rawWs: unknown) => {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));
+  });
+
+  // --- Evals ---
+  const EvalRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(300) });
+  ipcMain.handle(IPC_CHANNELS.EVALS_LIST, (_ev, id: unknown) => listEvals(workspaceRoot(id)));
+  ipcMain.handle(IPC_CHANNELS.EVALS_READ, (_ev, raw: unknown) => {
+    const p = EvalRef.parse(raw);
+    return readEval(workspaceRoot(p.workspaceId), p.path);
+  });
+  ipcMain.handle(IPC_CHANNELS.EVALS_WRITE, (_ev, raw: unknown) => {
+    const p = EvalRef.extend({ content: z.string() }).parse(raw);
+    writeEval(workspaceRoot(p.workspaceId), p.path, p.content);
+    return { ok: true };
+  });
+  ipcMain.handle(IPC_CHANNELS.EVALS_CREATE, (_ev, raw: unknown) => {
+    const p = z.object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), agent: z.string().min(1).max(64) }).parse(raw);
+    return { path: createEval(workspaceRoot(p.workspaceId), p.name, p.agent) };
+  });
+  ipcMain.handle(IPC_CHANNELS.EVALS_RUN, (_ev, raw: unknown) => {
+    const p = z.object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), lastOnly: z.boolean() }).parse(raw);
+    return cliOps.runEval(workspaceRoot(p.workspaceId), p.name, p.lastOnly);
   });
 
   // --- Agents (agent.md) ---

@@ -203,6 +203,26 @@ export interface TranslationDict {
     newHint: string;
     discard: string;
   };
+  evals: {
+    title: string;
+    hint: string;
+    list: string;
+    none: string;
+    pick: string;
+    cases: string;
+    checks: string;
+    edit: string;
+    run: string;
+    latest: string;
+    passed: string;
+    failed: string;
+    couldNotRun: string;
+    notRunnable: string;
+    newEval: string;
+    agentPlaceholder: string;
+    confirmTitle: string;
+    confirmBody: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -231,6 +251,7 @@ export interface TranslationDict {
     models: string;
     files: string;
     agents: string;
+    evals: string;
     gallery: string;
     back: string;
     general: string;
@@ -508,6 +529,26 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       newHint: 'نام با حروف کوچک انگلیسی، عدد و خط تیره؛ پوشه‌ی agents/<نام> ساخته می‌شود.',
       discard: 'تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟',
     },
+    evals: {
+      title: 'ارزیابی‌ها (Evals)',
+      hint: 'موردهای آزمون هر عامل را ببینید، اجرا کنید و قبول یا رد شدن هر مورد را ببینید.',
+      list: 'ارزیابی‌های پروژه',
+      none: 'هنوز ارزیابی‌ای نیست. با + یکی بسازید.',
+      pick: 'یک ارزیابی را انتخاب کنید.',
+      cases: 'مورد',
+      checks: 'بررسی',
+      edit: 'ویرایش فایل',
+      run: 'اجرا',
+      latest: 'آخرین نتیجه',
+      passed: 'همه قبول شدند',
+      failed: 'مورد ردشده دارد',
+      couldNotRun: 'اجرا نشد',
+      notRunnable: 'این فایل موردی برای اجرا ندارد (ارزیاب اجراهای زنده یا ورودی‌های ذخیره‌شده).',
+      newEval: 'ارزیابی جدید',
+      agentPlaceholder: 'نام عامل',
+      confirmTitle: 'اجرای ارزیابی؟',
+      confirmBody: 'اجرا مدل را صدا می‌زند و از اعتبار یا کلید شما هزینه می‌کند. ادامه می‌دهید؟',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -536,6 +577,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       models: 'مدل‌ها (API)',
       files: 'فایل‌های پروژه',
       agents: 'عامل‌ها',
+      evals: 'ارزیابی‌ها',
       gallery: 'گالری',
       back: 'بازگشت به برنامه',
       general: 'عمومی',
@@ -811,6 +853,26 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       newHint: 'Lowercase letters, digits and dashes; creates agents/<name>/agent.md from a template.',
       discard: 'Unsaved changes will be lost. Continue?',
     },
+    evals: {
+      title: 'Evals',
+      hint: 'See an agent\'s test cases, run them, and see which cases pass or fail.',
+      list: 'Project evals',
+      none: 'No evals yet. Create one with +.',
+      pick: 'Pick an eval to see its cases.',
+      cases: 'cases',
+      checks: 'checks',
+      edit: 'Edit file',
+      run: 'Run',
+      latest: 'Latest result',
+      passed: 'All passed',
+      failed: 'Some cases failed',
+      couldNotRun: 'Could not run',
+      notRunnable: 'This file has no cases to run (a live-run grader or saved inputs).',
+      newEval: 'New eval',
+      agentPlaceholder: 'agent name',
+      confirmTitle: 'Run this eval?',
+      confirmBody: 'Running calls the model and spends your credits or key. Continue?',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -839,6 +901,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       models: 'Models (API)',
       files: 'Project files',
       agents: 'Agents',
+      evals: 'Evals',
       gallery: 'Gallery',
       back: 'Back to app',
       general: 'General',

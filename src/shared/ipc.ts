@@ -10,6 +10,8 @@ import type {
   CreateLocalScheduleInput,
   CreateWorkspaceInput,
   AgentFileSummary,
+  EvalFileSummary,
+  EvalRunResult,
   FlowSummary,
   GalleryEntry,
   GalleryInstallResult,
@@ -78,6 +80,12 @@ export const IPC_CHANNELS = {
   CONNECTOR_DELETE_LOCAL: 'connector:delete-local',
   CONNECTOR_OAUTH_MCP: 'connector:oauth-mcp',
   CONNECTOR_LIST_CLOUD: 'connector:list-cloud',
+
+  EVALS_LIST: 'evals:list',
+  EVALS_READ: 'evals:read',
+  EVALS_WRITE: 'evals:write',
+  EVALS_CREATE: 'evals:create',
+  EVALS_RUN: 'evals:run',
 
   AGENTS_LIST: 'agents:list',
   AGENTS_READ: 'agents:read',
@@ -208,6 +216,13 @@ export interface KoderDesktopApi {
   status: {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
+  };
+  evals: {
+    list: (workspaceId: string) => Promise<EvalFileSummary[]>;
+    read: (input: { workspaceId: string; path: string }) => Promise<string>;
+    write: (input: { workspaceId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
+    create: (input: { workspaceId: string; name: string; agent: string }) => Promise<{ path: string }>;
+    run: (input: { workspaceId: string; name: string; lastOnly: boolean }) => Promise<EvalRunResult>;
   };
   agents: {
     list: (workspaceId: string) => Promise<AgentFileSummary[]>;

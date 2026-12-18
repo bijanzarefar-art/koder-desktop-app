@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isEvalName, parseEvalOutput } from '../files/eval-files';
 import type {
+  EvalRunResult,
   ModelChoiceInput,
   ModelConfig,
   SkillImportDryRunResult,
@@ -100,6 +102,15 @@ export class KoderCliOps {
     if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(name)) return { ok: false, output: 'Invalid name' };
     const res = await this.runCli(['gallery', 'upgrade', name], os.tmpdir());
     return { ok: res.code === 0, output: redactSecrets(res.stdout || res.stderr) };
+  }
+
+  /** Run one eval on this computer (spends model credits), or read the latest results for free. */
+  async runEval(workspacePath: string, name: string, lastOnly: boolean): Promise<EvalRunResult> {
+    if (!isEvalName(name)) return { ok: false, error: true, cases: [], output: 'Invalid eval name' };
+    const args = lastOnly ? ['eval', name, '--last'] : ['eval', name];
+    const res = await this.runCli(args, workspacePath);
+    const output = redactSecrets(res.stdout || res.stderr || '');
+    return { ok: res.code === 0, error: res.code > 1, cases: parseEvalOutput(output), output };
   }
 
   async listModelPrices(): Promise<{ ok: boolean; output: string }> {
