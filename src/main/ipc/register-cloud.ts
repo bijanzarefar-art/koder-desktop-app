@@ -3,9 +3,10 @@ import os from 'node:os';
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
-import type { AuthStatus, CloudWorkspaceOption, SkillSummary } from '../../shared/types';
+import type { AuthStatus, GalleryEntry, GalleryInstallResult, CloudWorkspaceOption, SkillSummary } from '../../shared/types';
 import { FoldrunApiError, type FoldrunOpenApiClient } from '../cloud/openapi-client';
 import type { KoderRepositories } from '../db/repositories';
+import { installGallerySkill, isSkillInstalled } from '../files/gallery-install';
 import { deleteProjectFile, listProjectFiles, readProjectFile, writeProjectFile } from '../files/project-files';
 import type { KoderCliOps } from '../koder/cli-ops';
 import { SECRET_KEYS, type SecretStore } from '../security/secret-store';
@@ -208,6 +209,37 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.CONNECTOR_LIST_CLOUD, (_ev, rawWs: unknown) => {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));
   });
+
+  // --- Library gallery ---
+  ipcMain.handle(IPC_CHANNELS.GALLERY_LIST, async (_ev, rawWs: unknown): Promise<GalleryEntry[]> => {
+    const wsId = z.string().nullable().optional().parse(rawWs);
+    const ws = wsId ? repos.getWorkspace(wsId) : null;
+    const items = await apiClient.listGallery();
+    return items.map((item) => ({
+      name: item.name,
+      kind: item.kind,
+      title: item.title ?? item.name,
+      description: item.description ?? '',
+      accountCopy: item.installed ?? null,
+      installedInProject:
+        item.kind === 'skills' && ws && fs.existsSync(ws.localPath) ? isSkillInstalled(ws.localPath, item.name) : false,
+      installable: item.kind === 'skills' && (item.files?.length ?? 0) > 0,
+    }));
+  });
+  ipcMain.handle(IPC_CHANNELS.GALLERY_INSTALL, async (_ev, raw: unknown): Promise<GalleryInstallResult> => {
+    const p = z
+      .object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), overwrite: z.boolean().optional() })
+      .parse(raw);
+    const ws = repos.getWorkspace(p.workspaceId);
+    if (!ws || !fs.existsSync(ws.localPath)) return { ok: false, reason: 'no-project' };
+    const item = (await apiClient.listGallery()).find((g) => g.name === p.name && g.kind === 'skills');
+    if (!item) return { ok: false, reason: 'not-found' };
+    const res = installGallerySkill(ws.localPath, item.name, item.files ?? [], p.overwrite ?? false);
+    return res.ok ? { ok: true, written: res.written.length } : { ok: false, reason: res.reason };
+  });
+  ipcMain.handle(IPC_CHANNELS.GALLERY_UPGRADE, (_ev, raw: unknown) =>
+    cliOps.galleryUpgrade(z.string().min(1).max(64).parse(raw)),
+  );
 
   // --- Project files (knowledge, memory, state, storage, AGENTS.md) ---
   const workspaceRoot = (id: unknown): string => {

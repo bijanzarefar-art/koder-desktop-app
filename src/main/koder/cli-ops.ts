@@ -95,6 +95,13 @@ export class KoderCliOps {
     return { ok: res.code === 0, output };
   }
 
+  /** Replace the account's own copy of a gallery tool or skill with the current one (the old copy stays a revision back). */
+  async galleryUpgrade(name: string): Promise<{ ok: boolean; output: string }> {
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(name)) return { ok: false, output: 'Invalid name' };
+    const res = await this.runCli(['gallery', 'upgrade', name], os.tmpdir());
+    return { ok: res.code === 0, output: redactSecrets(res.stdout || res.stderr) };
+  }
+
   async listModelPrices(): Promise<{ ok: boolean; output: string }> {
     const res = await this.runCli(['account', 'model', 'prices'], os.tmpdir());
     return { ok: res.code === 0, output: res.stdout || res.stderr };

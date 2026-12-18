@@ -103,6 +103,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     connected: false,
     serverUrl: 'https://api.foldrun.io',
   });
+  const [skillsTick, setSkillsTick] = useState(0);
   const [status, setStatus] = useState<StatusSnapshot | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -296,7 +297,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
       .list(activeWorkspace?.id ?? null)
       .then(setSkills)
       .catch(() => undefined);
-  }, [activeWorkspace?.id]);
+  }, [activeWorkspace?.id, skillsTick]);
 
   useEffect(() => {
     if (activeSession?.id) {
@@ -717,6 +718,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               assistantDefault={assistantDefault}
               onAssistantDefaultChange={setAssistantDefault}
               onOpenAuth={() => setAuthModalOpen(true)}
+              onSkillsChanged={() => setSkillsTick((n) => n + 1)}
               onNewProject={() => setProjectModal({ open: true, editing: null })}
               onEditProject={(ws) => setProjectModal({ open: true, editing: ws })}
               onUpdateWorkspace={handleUpdateWorkspace}

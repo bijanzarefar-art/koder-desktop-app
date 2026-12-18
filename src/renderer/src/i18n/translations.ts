@@ -163,6 +163,32 @@ export interface TranslationDict {
     deleteTitle: string;
     deleteBody: string;
   };
+  gallery: {
+    title: string;
+    hint: string;
+    signInFirst: string;
+    search: string;
+    all: string;
+    skills: string;
+    tools: string;
+    scripts: string;
+    install: string;
+    reinstall: string;
+    inProject: string;
+    accountCopy: string;
+    upgrade: string;
+    upgraded: string;
+    installed: string;
+    exists: string;
+    invalid: string;
+    noProject: string;
+    noProjectHint: string;
+    none: string;
+    reinstallTitle: string;
+    reinstallBody: string;
+    upgradeTitle: string;
+    upgradeBody: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -190,6 +216,7 @@ export interface TranslationDict {
     title: string;
     models: string;
     files: string;
+    gallery: string;
     back: string;
     general: string;
     chat: string;
@@ -426,6 +453,32 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       deleteTitle: 'حذف فایل؟',
       deleteBody: 'این فایل برای همیشه حذف می‌شود:',
     },
+    gallery: {
+      title: 'گالری کتابخانه',
+      hint: 'مهارت‌ها و ابزارهای آماده‌ی پلتفرم. نصب یک مهارت آن را در پوشه‌ی skills پروژه می‌گذارد و با / در گفتگو در دسترس می‌شود.',
+      signInFirst: 'برای دیدن گالری، ابتدا وارد حساب Foldrun شوید.',
+      search: 'جستجو در گالری',
+      all: 'همه',
+      skills: 'مهارت‌ها',
+      tools: 'ابزارها',
+      scripts: 'اسکریپت‌ها',
+      install: 'نصب در پروژه',
+      reinstall: 'نصب دوباره',
+      inProject: 'در پروژه نصب است',
+      accountCopy: 'نسخه‌ی حساب',
+      upgrade: 'ارتقای نسخه‌ی حساب',
+      upgraded: 'نسخه‌ی حساب ارتقا یافت.',
+      installed: 'مهارت {name} نصب شد؛ با /{name} در گفتگو استفاده کنید.',
+      exists: 'این مهارت از قبل در پروژه هست؛ برای جایگزینی «نصب دوباره» را بزنید.',
+      invalid: 'فایل‌های این مهارت معتبر نیستند و نصب نشد.',
+      noProject: 'پوشه‌ی پروژه پیدا نشد.',
+      noProjectHint: 'برای نصب، ابتدا یک پروژه را انتخاب کنید.',
+      none: 'موردی پیدا نشد.',
+      reinstallTitle: 'جایگزینی مهارت نصب‌شده؟',
+      reinstallBody: 'فایل‌های این مهارت در پوشه‌ی skills پروژه بازنویسی می‌شوند:',
+      upgradeTitle: 'ارتقای نسخه‌ی حساب؟',
+      upgradeBody: 'نسخه‌ی حساب شما در پلتفرم با نسخه‌ی فعلی گالری جایگزین می‌شود (نسخه‌ی قبلی یک بازنگری عقب می‌ماند):',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -453,6 +506,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       title: 'تنظیمات',
       models: 'مدل‌ها (API)',
       files: 'فایل‌های پروژه',
+      gallery: 'گالری',
       back: 'بازگشت به برنامه',
       general: 'عمومی',
       chat: 'گفتگو',
@@ -687,6 +741,32 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       deleteTitle: 'Delete this file?',
       deleteBody: 'This file will be deleted for good:',
     },
+    gallery: {
+      title: 'Library gallery',
+      hint: 'The platform\'s ready-made skills and tools. Installing a skill puts it in the project\'s skills folder, so / finds it in chat.',
+      signInFirst: 'Sign in to Foldrun to see the gallery.',
+      search: 'Search the gallery',
+      all: 'All',
+      skills: 'Skills',
+      tools: 'Tools',
+      scripts: 'Scripts',
+      install: 'Install in project',
+      reinstall: 'Reinstall',
+      inProject: 'Installed in project',
+      accountCopy: 'Account copy',
+      upgrade: 'Upgrade account copy',
+      upgraded: 'The account copy is upgraded.',
+      installed: 'Installed {name}; use it in chat with /{name}.',
+      exists: 'This skill is already in the project; use Reinstall to replace it.',
+      invalid: 'This skill\'s files are not valid, so nothing was installed.',
+      noProject: 'The project folder was not found.',
+      noProjectHint: 'Choose a project first to install into it.',
+      none: 'Nothing found.',
+      reinstallTitle: 'Replace the installed skill?',
+      reinstallBody: 'The skill\'s files in the project\'s skills folder will be overwritten:',
+      upgradeTitle: 'Upgrade the account copy?',
+      upgradeBody: 'Your account\'s copy on the platform is replaced with the current gallery version (the old one stays a revision back):',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -714,6 +794,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       title: 'Settings',
       models: 'Models (API)',
       files: 'Project files',
+      gallery: 'Gallery',
       back: 'Back to app',
       general: 'General',
       chat: 'Chat',

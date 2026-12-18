@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Cpu,
+  Store,
   FileText,
   FolderOpen,
   Moon,
@@ -19,6 +20,7 @@ import { Badge } from '@renderer/components/ui/badge';
 import { Button } from '@renderer/components/ui/button';
 import { Switch } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { GalleryView } from '../gallery/GalleryView';
 import { ProjectFilesView } from '../files/ProjectFilesView';
 import { ModelsPanel } from './ModelsPanel';
 import { ConnectorsView } from '../connectors/ConnectorsView';
@@ -28,7 +30,7 @@ import {
   type WorkspacePatch,
 } from '../workspaces/ProjectSettingsPanel';
 
-export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'projects' | 'connectors' | 'skills' | 'account';
+export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'gallery' | 'projects' | 'connectors' | 'skills' | 'account';
 
 const SECTIONS: Array<{
   id: SettingsSection;
@@ -39,6 +41,7 @@ const SECTIONS: Array<{
   { id: 'models', icon: Cpu },
   { id: 'projects', icon: FolderOpen },
   { id: 'files', icon: FileText },
+  { id: 'gallery', icon: Store },
   { id: 'connectors', icon: Plug },
   { id: 'skills', icon: Sparkles },
   { id: 'account', icon: UserCircle2 },
@@ -54,6 +57,7 @@ interface SettingsViewProps {
   assistantDefault: boolean;
   onAssistantDefaultChange: (value: boolean) => void;
   onOpenAuth: () => void;
+  onSkillsChanged: () => void;
   onNewProject: () => void;
   onEditProject: (workspace: WorkspaceRecord) => void;
   onUpdateWorkspace: (patch: WorkspacePatch) => Promise<void> | void;
@@ -125,6 +129,7 @@ export function SettingsView(props: SettingsViewProps) {
     models: t.settings.models,
     projects: t.settings.projects,
     files: t.settings.files,
+    gallery: t.settings.gallery,
     connectors: t.settings.connectors,
     skills: t.settings.skills,
     account: t.settings.account,
@@ -257,6 +262,21 @@ export function SettingsView(props: SettingsViewProps) {
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.files.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.files.hint}</p>
               <ProjectFilesView workspace={props.activeWorkspace} />
+            </div>
+          </div>
+        )}
+
+        {section === 'gallery' && (
+          <div className="min-h-0 flex-1 overflow-y-auto p-8">
+            <div className="mx-auto max-w-4xl">
+              <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.gallery.title}</h2>
+              <p className="mb-5 text-xs text-muted-foreground text-start">{t.gallery.hint}</p>
+              <GalleryView
+                workspace={props.activeWorkspace}
+                connected={connected}
+                onOpenAuth={props.onOpenAuth}
+                onSkillsChanged={props.onSkillsChanged}
+              />
             </div>
           </div>
         )}

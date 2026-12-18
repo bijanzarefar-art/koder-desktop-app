@@ -10,6 +10,8 @@ import type {
   CreateLocalScheduleInput,
   CreateWorkspaceInput,
   FlowSummary,
+  GalleryEntry,
+  GalleryInstallResult,
   InboxItem,
   LocalConnectorRecord,
   ModelChoiceInput,
@@ -75,6 +77,10 @@ export const IPC_CHANNELS = {
   CONNECTOR_DELETE_LOCAL: 'connector:delete-local',
   CONNECTOR_OAUTH_MCP: 'connector:oauth-mcp',
   CONNECTOR_LIST_CLOUD: 'connector:list-cloud',
+
+  GALLERY_LIST: 'gallery:list',
+  GALLERY_INSTALL: 'gallery:install',
+  GALLERY_UPGRADE: 'gallery:upgrade',
 
   FILES_LIST: 'files:list',
   FILES_READ: 'files:read',
@@ -196,6 +202,11 @@ export interface KoderDesktopApi {
   status: {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
+  };
+  gallery: {
+    list: (workspaceId: string | null) => Promise<GalleryEntry[]>;
+    install: (input: { workspaceId: string; name: string; overwrite?: boolean }) => Promise<GalleryInstallResult>;
+    upgrade: (name: string) => Promise<{ ok: boolean; output: string }>;
   };
   files: {
     list: (workspaceId: string) => Promise<ProjectFileEntry[]>;

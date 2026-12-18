@@ -481,3 +481,19 @@ export interface ProjectFileEntry {
   size: number;
   mtimeMs: number;
 }
+
+export interface GalleryEntry {
+  name: string;
+  kind: 'tools' | 'skills' | 'scripts';
+  title: string;
+  description: string;
+  /** The account's own copy: null when it keeps none, else the platform's note (e.g. "current"/"outdated"). */
+  accountCopy: string | null;
+  /** Skills only: already in this project's skills/ folder. */
+  installedInProject: boolean;
+  installable: boolean;
+}
+
+export type GalleryInstallResult =
+  | { ok: true; written: number }
+  | { ok: false; reason: 'exists' | 'invalid' | 'empty' | 'too-large' | 'not-found' | 'no-project' };
