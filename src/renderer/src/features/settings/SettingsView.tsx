@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Bot,
   Cpu,
+  KeyRound,
   Rocket,
   FlaskConical,
   Store,
@@ -24,6 +25,7 @@ import { Button } from '@renderer/components/ui/button';
 import { Switch } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
 import { AgentsView } from '../agents/AgentsView';
+import { VaultView } from '../vault/VaultView';
 import { DeployView } from '../deploy/DeployView';
 import { EvalsView } from '../evals/EvalsView';
 import { GalleryView } from '../gallery/GalleryView';
@@ -36,7 +38,7 @@ import {
   type WorkspacePatch,
 } from '../workspaces/ProjectSettingsPanel';
 
-export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'agents' | 'evals' | 'deploy' | 'gallery' | 'projects' | 'connectors' | 'skills' | 'account';
+export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'agents' | 'evals' | 'deploy' | 'vault' | 'gallery' | 'projects' | 'connectors' | 'skills' | 'account';
 
 const SECTIONS: Array<{
   id: SettingsSection;
@@ -50,6 +52,7 @@ const SECTIONS: Array<{
   { id: 'agents', icon: Bot },
   { id: 'evals', icon: FlaskConical },
   { id: 'deploy', icon: Rocket },
+  { id: 'vault', icon: KeyRound },
   { id: 'gallery', icon: Store },
   { id: 'connectors', icon: Plug },
   { id: 'skills', icon: Sparkles },
@@ -141,6 +144,7 @@ export function SettingsView(props: SettingsViewProps) {
     agents: t.settings.agents,
     evals: t.settings.evals,
     deploy: t.settings.deploy,
+    vault: t.settings.vault,
     gallery: t.settings.gallery,
     connectors: t.settings.connectors,
     skills: t.settings.skills,
@@ -304,6 +308,16 @@ export function SettingsView(props: SettingsViewProps) {
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.deploy.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.deploy.hint}</p>
               <DeployView key={props.activeWorkspace?.id ?? 'none'} workspace={props.activeWorkspace} />
+            </div>
+          </div>
+        )}
+
+        {section === 'vault' && (
+          <div className="min-h-0 flex-1 overflow-y-auto p-8">
+            <div className="mx-auto max-w-4xl">
+              <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.vault.title}</h2>
+              <p className="mb-5 text-xs text-muted-foreground text-start">{t.vault.hint}</p>
+              <VaultView key={props.activeWorkspace?.id ?? 'none'} workspace={props.activeWorkspace} />
             </div>
           </div>
         )}

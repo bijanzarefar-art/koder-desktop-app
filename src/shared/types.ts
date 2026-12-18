@@ -546,3 +546,10 @@ export interface DeployResult {
   output: string;
   revisions: string[];
 }
+
+export interface SecretEntry {
+  name: string;
+  /** Where it is set; unknown when the platform does not say. */
+  scope?: 'account' | 'workspace';
+  sites: string[];
+}

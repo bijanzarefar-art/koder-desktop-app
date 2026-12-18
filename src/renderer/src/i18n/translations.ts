@@ -244,6 +244,22 @@ export interface TranslationDict {
     restoreHint: string;
     restore: string;
   };
+  vault: {
+    title: string;
+    hint: string;
+    project: string;
+    account: string;
+    projectHint: string;
+    accountHint: string;
+    add: string;
+    addHint: string;
+    valuePlaceholder: string;
+    none: string;
+    neverShown: string;
+    remove: string;
+    removeTitle: string;
+    removeBody: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -274,6 +290,7 @@ export interface TranslationDict {
     agents: string;
     evals: string;
     deploy: string;
+    vault: string;
     gallery: string;
     back: string;
     general: string;
@@ -592,6 +609,22 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       restoreHint: 'مسیر فایل را بنویسید، پیش‌نمایش را ببینید و بعد تأیید کنید. نسخه:',
       restore: 'بازگردانی',
     },
+    vault: {
+      title: 'گاوصندوق رمزها',
+      hint: 'مقدارهایی مثل کلید API را در گاوصندوق پلتفرم نگه دارید تا عامل‌ها با نام از آن‌ها استفاده کنند.',
+      project: 'پروژه',
+      account: 'حساب',
+      projectHint: 'فقط برای همین پروژه',
+      accountHint: 'مشترک بین همه‌ی پروژه‌ها',
+      add: 'افزودن رمز',
+      addHint: 'نام به‌صورت حروف بزرگ و زیرخط. مقدار مستقیم به پلتفرم می‌رود و در این برنامه نگه داشته نمی‌شود.',
+      valuePlaceholder: 'مقدار',
+      none: 'رمزی ثبت نشده است.',
+      neverShown: 'پلتفرم هیچ‌وقت مقدار رمز را پس نمی‌دهد؛ فقط نام‌ها دیده می‌شوند.',
+      remove: 'حذف',
+      removeTitle: 'حذف این رمز؟',
+      removeBody: 'عامل‌هایی که از آن استفاده می‌کنند دیگر به آن دسترسی ندارند.',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -622,6 +655,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       agents: 'عامل‌ها',
       evals: 'ارزیابی‌ها',
       deploy: 'استقرار',
+      vault: 'رمزها',
       gallery: 'گالری',
       back: 'بازگشت به برنامه',
       general: 'عمومی',
@@ -938,6 +972,22 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       restoreHint: 'Enter the file path, read the preview, then confirm. Revision:',
       restore: 'Restore',
     },
+    vault: {
+      title: 'Secrets vault',
+      hint: 'Keep values such as API keys in the platform vault; agents use them by name.',
+      project: 'Project',
+      account: 'Account',
+      projectHint: 'Only this project',
+      accountHint: 'Shared by every project',
+      add: 'Add secret',
+      addHint: 'Name in capitals and underscores. The value goes straight to the platform and is not kept in this app.',
+      valuePlaceholder: 'Value',
+      none: 'No secrets set.',
+      neverShown: 'The platform never returns a secret\'s value; only names are shown.',
+      remove: 'Delete',
+      removeTitle: 'Delete this secret?',
+      removeBody: 'Agents that use it will no longer have it.',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -968,6 +1018,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       agents: 'Agents',
       evals: 'Evals',
       deploy: 'Deploy',
+      vault: 'Secrets',
       gallery: 'Gallery',
       back: 'Back to app',
       general: 'General',

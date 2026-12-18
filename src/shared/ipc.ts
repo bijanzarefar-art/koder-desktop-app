@@ -11,6 +11,7 @@ import type {
   CreateWorkspaceInput,
   AgentFileSummary,
   DeployAction,
+  SecretEntry,
   DeployResult,
   EvalFileSummary,
   EvalRunResult,
@@ -83,6 +84,9 @@ export const IPC_CHANNELS = {
   CONNECTOR_OAUTH_MCP: 'connector:oauth-mcp',
   CONNECTOR_LIST_CLOUD: 'connector:list-cloud',
 
+  VAULT_LIST: 'vault:list',
+  VAULT_SET: 'vault:set',
+  VAULT_DELETE: 'vault:delete',
   DEPLOY_RUN: 'deploy:run',
   EVALS_LIST: 'evals:list',
   EVALS_READ: 'evals:read',
@@ -219,6 +223,11 @@ export interface KoderDesktopApi {
   status: {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
+  };
+  vault: {
+    list: (workspaceName: string | null) => Promise<SecretEntry[]>;
+    set: (input: { workspaceName: string | null; name: string; value: string }) => Promise<{ ok: boolean }>;
+    delete: (input: { workspaceName: string | null; name: string }) => Promise<{ ok: boolean }>;
   };
   deploy: {
     run: (input: { workspaceId: string; action: DeployAction }) => Promise<DeployResult>;

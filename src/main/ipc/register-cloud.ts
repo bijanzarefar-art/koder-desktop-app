@@ -212,6 +212,21 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));
   });
 
+  // --- Secrets vault (values go to the platform; the app never stores or logs them) ---
+  const SecretName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/);
+  const VaultScope = z.string().min(1).max(64).nullable();
+  ipcMain.handle(IPC_CHANNELS.VAULT_LIST, (_ev, ws: unknown) => apiClient.listSecrets(VaultScope.parse(ws)));
+  ipcMain.handle(IPC_CHANNELS.VAULT_SET, async (_ev, raw: unknown) => {
+    const p = z.object({ workspaceName: VaultScope, name: SecretName, value: z.string().min(1).max(64 * 1024) }).parse(raw);
+    await apiClient.setSecret(p.workspaceName, p.name, p.value);
+    return { ok: true };
+  });
+  ipcMain.handle(IPC_CHANNELS.VAULT_DELETE, async (_ev, raw: unknown) => {
+    const p = z.object({ workspaceName: VaultScope, name: SecretName }).parse(raw);
+    await apiClient.deleteSecret(p.workspaceName, p.name);
+    return { ok: true };
+  });
+
   // --- Deploy & versions ---
   const DeployActionSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.enum(['status', 'history', 'preview']), target: z.string().max(64) }),

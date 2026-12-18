@@ -6,6 +6,7 @@ import type {
   FlowSummary,
   InboxItem,
   RunSummary,
+  SecretEntry,
   SkillImportDryRunResult,
 } from '../../shared/types';
 import { SECRET_KEYS, type SecretStore } from '../security/secret-store';
@@ -300,6 +301,24 @@ export class FoldrunOpenApiClient {
     }
   }
 
+  // --- Secrets vault: names only come back, never a value ---
+  async listSecrets(workspaceName: string | null): Promise<SecretEntry[]> {
+    const q = workspaceName ? `?workspace=${encodeURIComponent(workspaceName)}` : '';
+    const res = await this.request<unknown>('GET', `/v1/secrets${q}`);
+    return parseSecretList(res);
+  }
+
+  async setSecret(workspaceName: string | null, name: string, value: string): Promise<void> {
+    const q = workspaceName ? `?workspace=${encodeURIComponent(workspaceName)}` : '';
+    await this.request('PUT', `/v1/secrets${q}`, { body: { name, value } });
+  }
+
+  async deleteSecret(workspaceName: string | null, name: string): Promise<void> {
+    const q = new URLSearchParams({ name });
+    if (workspaceName) q.set('workspace', workspaceName);
+    await this.request('DELETE', `/v1/secrets?${q.toString()}`, { body: { name } });
+  }
+
   getConnections(workspaceName: string): Promise<CloudConnectionSummary> {
     return this.request<CloudConnectionSummary>(
       'GET',
@@ -494,4 +513,23 @@ export function parseRunDetail(raw: unknown): RunDetail {
       };
     }),
   };
+}
+
+export function parseSecretList(res: unknown): SecretEntry[] {
+  const root = res as { secrets?: unknown } | unknown[] | null;
+  const arr = Array.isArray(root) ? root : Array.isArray(root?.secrets) ? root.secrets : [];
+  const out: SecretEntry[] = [];
+  for (const item of arr) {
+    if (typeof item === 'string') {
+      out.push({ name: item, sites: [] });
+      continue;
+    }
+    const o = item as Record<string, unknown> | null;
+    if (!o || typeof o['name'] !== 'string') continue;
+    const scope = o['scope'] === 'account' || o['scope'] === 'workspace' ? o['scope'] : undefined;
+    const sites = Array.isArray(o['sites']) ? o['sites'].filter((x): x is string => typeof x === 'string') : [];
+    // Only the name, scope and sites are copied: a value, if the platform ever sent one, is dropped here.
+    out.push({ name: o['name'], ...(scope ? { scope } : {}), sites });
+  }
+  return out;
 }
