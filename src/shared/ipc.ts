@@ -12,6 +12,10 @@ import type {
   AgentFileSummary,
   DeployAction,
   SecretEntry,
+  TeamInviteInput,
+  TeamInviteResult,
+  TeamRole,
+  TeamSnapshot,
   DeployResult,
   EvalFileSummary,
   EvalRunResult,
@@ -84,6 +88,11 @@ export const IPC_CHANNELS = {
   CONNECTOR_OAUTH_MCP: 'connector:oauth-mcp',
   CONNECTOR_LIST_CLOUD: 'connector:list-cloud',
 
+  TEAM_GET: 'team:get',
+  TEAM_INVITE: 'team:invite',
+  TEAM_REVOKE_INVITE: 'team:revokeInvite',
+  TEAM_SET_ROLE: 'team:setRole',
+  TEAM_REMOVE: 'team:remove',
   VAULT_LIST: 'vault:list',
   VAULT_SET: 'vault:set',
   VAULT_DELETE: 'vault:delete',
@@ -223,6 +232,13 @@ export interface KoderDesktopApi {
   status: {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
+  };
+  team: {
+    get: () => Promise<TeamSnapshot>;
+    invite: (input: TeamInviteInput) => Promise<TeamInviteResult>;
+    revokeInvite: (id: string) => Promise<{ ok: boolean }>;
+    setRole: (input: { id: string; role: TeamRole }) => Promise<{ ok: boolean }>;
+    remove: (id: string) => Promise<{ ok: boolean }>;
   };
   vault: {
     list: (workspaceName: string | null) => Promise<SecretEntry[]>;

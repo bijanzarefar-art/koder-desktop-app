@@ -7,6 +7,12 @@ import type {
   InboxItem,
   RunSummary,
   SecretEntry,
+  TeamInvite,
+  TeamInviteInput,
+  TeamInviteResult,
+  TeamMember,
+  TeamRole,
+  TeamSnapshot,
   SkillImportDryRunResult,
 } from '../../shared/types';
 import { SECRET_KEYS, type SecretStore } from '../security/secret-store';
@@ -319,6 +325,45 @@ export class FoldrunOpenApiClient {
     await this.request('DELETE', `/v1/secrets?${q.toString()}`, { body: { name } });
   }
 
+  // --- Team: members and invites ---
+  async getTeam(): Promise<TeamSnapshot> {
+    const [team, inv] = await Promise.all([
+      this.request<unknown>('GET', '/v1/team'),
+      this.request<unknown>('GET', '/v1/team/invites').catch(() => ({})),
+    ]);
+    return { members: parseTeamMembers(team), invites: parseTeamInvites(inv) };
+  }
+
+  async inviteMember(input: TeamInviteInput): Promise<TeamInviteResult> {
+    const res = await this.request<Record<string, unknown>>('POST', '/v1/team', {
+      body: {
+        email: input.email,
+        role: input.role,
+        ...(input.workspaces?.length ? { workspaces: input.workspaces } : {}),
+        send: input.send,
+      },
+    });
+    const path = typeof res['path'] === 'string' ? res['path'] : '';
+    return {
+      id: String(res['id'] ?? ''),
+      link: path.startsWith('http') ? path : path ? this.buildUrl(path) : '',
+      sent: res['sent'] === true,
+      ...(typeof res['sendError'] === 'string' ? { sendError: res['sendError'] } : {}),
+    };
+  }
+
+  async revokeInvite(id: string): Promise<void> {
+    await this.request('DELETE', `/v1/team/invites/${encodeURIComponent(id)}`);
+  }
+
+  async setMemberRole(id: string, role: TeamRole): Promise<void> {
+    await this.request('PATCH', `/v1/team/members/${encodeURIComponent(id)}`, { body: { role } });
+  }
+
+  async removeMember(id: string): Promise<void> {
+    await this.request('DELETE', `/v1/team/members/${encodeURIComponent(id)}`);
+  }
+
   getConnections(workspaceName: string): Promise<CloudConnectionSummary> {
     return this.request<CloudConnectionSummary>(
       'GET',
@@ -530,6 +575,51 @@ export function parseSecretList(res: unknown): SecretEntry[] {
     const sites = Array.isArray(o['sites']) ? o['sites'].filter((x): x is string => typeof x === 'string') : [];
     // Only the name, scope and sites are copied: a value, if the platform ever sent one, is dropped here.
     out.push({ name: o['name'], ...(scope ? { scope } : {}), sites });
+  }
+  return out;
+}
+
+const ROLES = new Set(['viewer', 'editor', 'admin', 'owner']);
+
+function wsList(v: unknown): string[] | null {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
+}
+
+export function parseTeamMembers(res: unknown): TeamMember[] {
+  const root = res as { members?: unknown } | unknown[] | null;
+  const arr = Array.isArray(root) ? root : Array.isArray(root?.members) ? root.members : [];
+  const out: TeamMember[] = [];
+  for (const item of arr) {
+    const o = item as Record<string, unknown> | null;
+    if (!o || typeof o['id'] !== 'string' || typeof o['email'] !== 'string') continue;
+    const role = o['owner'] === true ? 'owner' : typeof o['role'] === 'string' && ROLES.has(o['role']) ? o['role'] : 'viewer';
+    out.push({
+      id: o['id'],
+      email: o['email'],
+      role: role as TeamMember['role'],
+      workspaces: wsList(o['workspaces']),
+      ...(typeof o['joinedAt'] === 'string' ? { joinedAt: o['joinedAt'] } : {}),
+    });
+  }
+  return out;
+}
+
+export function parseTeamInvites(res: unknown): TeamInvite[] {
+  const root = res as { invites?: unknown } | unknown[] | null;
+  const arr = Array.isArray(root) ? root : Array.isArray(root?.invites) ? root.invites : [];
+  const out: TeamInvite[] = [];
+  for (const item of arr) {
+    const o = item as Record<string, unknown> | null;
+    if (!o || typeof o['id'] !== 'string') continue;
+    // The invite's link is never returned by the list, and nothing else secret is copied.
+    out.push({
+      id: o['id'],
+      email: typeof o['email'] === 'string' ? o['email'] : null,
+      role: typeof o['role'] === 'string' ? o['role'] : 'editor',
+      workspaces: wsList(o['workspaces']),
+      status: typeof o['status'] === 'string' ? o['status'] : 'pending',
+      ...(typeof o['expiresAt'] === 'string' ? { expiresAt: o['expiresAt'] } : {}),
+    });
   }
   return out;
 }

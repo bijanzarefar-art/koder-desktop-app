@@ -77,6 +77,13 @@ const koderApi: KoderDesktopApi = {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.STATUS_GET),
     setBudget: (usd) => ipcRenderer.invoke(IPC_CHANNELS.STATUS_SET_BUDGET, usd),
   },
+  team: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.TEAM_GET),
+    invite: (input) => ipcRenderer.invoke(IPC_CHANNELS.TEAM_INVITE, input),
+    revokeInvite: (id) => ipcRenderer.invoke(IPC_CHANNELS.TEAM_REVOKE_INVITE, id),
+    setRole: (input) => ipcRenderer.invoke(IPC_CHANNELS.TEAM_SET_ROLE, input),
+    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.TEAM_REMOVE, id),
+  },
   vault: {
     list: (workspaceName) => ipcRenderer.invoke(IPC_CHANNELS.VAULT_LIST, workspaceName),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.VAULT_SET, input),

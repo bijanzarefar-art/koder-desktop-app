@@ -553,3 +553,46 @@ export interface SecretEntry {
   scope?: 'account' | 'workspace';
   sites: string[];
 }
+
+export type TeamRole = 'viewer' | 'editor' | 'admin';
+
+export interface TeamMember {
+  id: string;
+  email: string;
+  /** owner is shown, never set from here. */
+  role: TeamRole | 'owner';
+  /** null: every project. */
+  workspaces: string[] | null;
+  joinedAt?: string;
+}
+
+export interface TeamInvite {
+  id: string;
+  /** null: a link anyone may use. */
+  email: string | null;
+  role: string;
+  workspaces: string[] | null;
+  status: string;
+  expiresAt?: string;
+}
+
+export interface TeamSnapshot {
+  members: TeamMember[];
+  invites: TeamInvite[];
+}
+
+export interface TeamInviteInput {
+  email: string;
+  role: TeamRole;
+  /** Omitted: every project. */
+  workspaces?: string[];
+  send: boolean;
+}
+
+export interface TeamInviteResult {
+  id: string;
+  /** The copy link, absolute. */
+  link: string;
+  sent: boolean;
+  sendError?: string;
+}

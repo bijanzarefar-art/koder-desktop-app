@@ -212,6 +212,36 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));
   });
 
+  // --- Team ---
+  // The role "owner" is never accepted: it is transferred, not set. An admin is made by the owner on the platform.
+  const RoleSchema = z.enum(['viewer', 'editor', 'admin']);
+  const TeamId = z.string().min(1).max(120);
+  ipcMain.handle(IPC_CHANNELS.TEAM_GET, () => apiClient.getTeam());
+  ipcMain.handle(IPC_CHANNELS.TEAM_INVITE, (_ev, raw: unknown) => {
+    const p = z
+      .object({
+        email: z.string().email().max(200),
+        role: RoleSchema,
+        workspaces: z.array(z.string().min(1).max(64)).max(100).optional(),
+        send: z.boolean(),
+      })
+      .parse(raw);
+    return apiClient.inviteMember(p);
+  });
+  ipcMain.handle(IPC_CHANNELS.TEAM_REVOKE_INVITE, async (_ev, id: unknown) => {
+    await apiClient.revokeInvite(TeamId.parse(id));
+    return { ok: true };
+  });
+  ipcMain.handle(IPC_CHANNELS.TEAM_SET_ROLE, async (_ev, raw: unknown) => {
+    const p = z.object({ id: TeamId, role: RoleSchema }).parse(raw);
+    await apiClient.setMemberRole(p.id, p.role);
+    return { ok: true };
+  });
+  ipcMain.handle(IPC_CHANNELS.TEAM_REMOVE, async (_ev, id: unknown) => {
+    await apiClient.removeMember(TeamId.parse(id));
+    return { ok: true };
+  });
+
   // --- Secrets vault (values go to the platform; the app never stores or logs them) ---
   const SecretName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/);
   const VaultScope = z.string().min(1).max(64).nullable();

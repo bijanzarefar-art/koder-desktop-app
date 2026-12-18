@@ -260,6 +260,32 @@ export interface TranslationDict {
     removeTitle: string;
     removeBody: string;
   };
+  team: {
+    title: string;
+    hint: string;
+    members: string;
+    pending: string;
+    invite: string;
+    none: string;
+    owner: string;
+    role: string;
+    roles: Record<'viewer' | 'editor' | 'admin', string>;
+    roleHelp: Record<'viewer' | 'editor' | 'admin', string>;
+    allProjects: string;
+    anyoneWithLink: string;
+    revoke: string;
+    remove: string;
+    removeTitle: string;
+    removeBody: string;
+    projectsPlaceholder: string;
+    sendMail: string;
+    sentMail: string;
+    notSent: string;
+    linkOnce: string;
+    copy: string;
+    done: string;
+    note: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -291,6 +317,7 @@ export interface TranslationDict {
     evals: string;
     deploy: string;
     vault: string;
+    team: string;
     gallery: string;
     back: string;
     general: string;
@@ -625,6 +652,32 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       removeTitle: 'حذف این رمز؟',
       removeBody: 'عامل‌هایی که از آن استفاده می‌کنند دیگر به آن دسترسی ندارند.',
     },
+    team: {
+      title: 'تیم و دسترسی',
+      hint: 'اعضای حساب را ببینید، نقش‌ها را عوض کنید و کسی را دعوت کنید.',
+      members: 'اعضا',
+      pending: 'دعوت‌های در انتظار',
+      invite: 'دعوت',
+      none: 'عضوی پیدا نشد.',
+      owner: 'مالک',
+      role: 'نقش',
+      roles: { viewer: 'بیننده', editor: 'ویرایشگر', admin: 'مدیر' },
+      roleHelp: { viewer: 'فقط می‌بیند', editor: 'ویرایش و استقرار', admin: 'رمزها، اعضا و پروژه‌ها' },
+      allProjects: 'همه‌ی پروژه‌ها',
+      anyoneWithLink: 'هر کسی با پیوند',
+      revoke: 'لغو',
+      remove: 'حذف',
+      removeTitle: 'حذف این عضو؟',
+      removeBody: 'کلیدها و دعوت‌هایی که ساخته هم متوقف می‌شوند.',
+      projectsPlaceholder: 'پروژه‌ها (با ویرگول؛ خالی یعنی همه)',
+      sendMail: 'ایمیل دعوت فرستاده شود',
+      sentMail: 'دعوت ایمیل شد.',
+      notSent: 'ایمیلی فرستاده نشد؛ پیوند را خودتان بدهید.',
+      linkOnce: 'پیوند یک‌بار و تا هفت روز کار می‌کند؛ فقط همین‌جا نشان داده می‌شود.',
+      copy: 'کپی',
+      done: 'تمام',
+      note: 'نقش مالک منتقل می‌شود، نه تنظیم؛ انتقال و ساخت مدیر در داشبورد انجام می‌شود. بعضی کارهای تیم فقط با ورود شخصی خودتان کار می‌کنند.',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -656,6 +709,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       evals: 'ارزیابی‌ها',
       deploy: 'استقرار',
       vault: 'رمزها',
+      team: 'تیم',
       gallery: 'گالری',
       back: 'بازگشت به برنامه',
       general: 'عمومی',
@@ -988,6 +1042,32 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       removeTitle: 'Delete this secret?',
       removeBody: 'Agents that use it will no longer have it.',
     },
+    team: {
+      title: 'Team & access',
+      hint: 'See the account\'s members, change roles and invite people.',
+      members: 'Members',
+      pending: 'Pending invites',
+      invite: 'Invite',
+      none: 'No members found.',
+      owner: 'Owner',
+      role: 'Role',
+      roles: { viewer: 'Viewer', editor: 'Editor', admin: 'Admin' },
+      roleHelp: { viewer: 'read only', editor: 'edit and deploy', admin: 'secrets, members, projects' },
+      allProjects: 'All projects',
+      anyoneWithLink: 'Anyone with the link',
+      revoke: 'Revoke',
+      remove: 'Remove',
+      removeTitle: 'Remove this member?',
+      removeBody: 'Keys and invites they made stop too.',
+      projectsPlaceholder: 'Projects, comma separated (empty: all)',
+      sendMail: 'Send the invite by email',
+      sentMail: 'The invite was emailed.',
+      notSent: 'No email was sent; hand over the link yourself.',
+      linkOnce: 'The link works once, for seven days, and is shown only here.',
+      copy: 'Copy',
+      done: 'Done',
+      note: 'The owner role is transferred, not set; transfers and making admins are done in the dashboard. Some team actions work only from your own sign-in.',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -1019,6 +1099,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       evals: 'Evals',
       deploy: 'Deploy',
       vault: 'Secrets',
+      team: 'Team',
       gallery: 'Gallery',
       back: 'Back to app',
       general: 'General',
