@@ -146,6 +146,7 @@ describe('pure rules stay pure', () => {
   'renderer/src/lib/session-selection.ts',
   'renderer/src/lib/panel-size.ts',
   'renderer/src/features/chat/live-stream.ts',
+  'renderer/src/features/chat/slash-commands.ts',
   ];
   for (const rel of PURE) {
     it(`${rel} imports no Node, Electron or database`, () => {

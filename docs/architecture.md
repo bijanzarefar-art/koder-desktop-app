@@ -18,3 +18,27 @@ Koder Desktop implements decisions **D1–D7** from `koder-desktop-design.md`.
 
 - All layout components use Tailwind v4 logical CSS utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `border-s`, `border-e`, `text-start`, `text-end`), enforced by `tests/unit/logical-css.test.ts`.
 - Chat prose uses `dir="auto"`; inline technical tokens use `<bdi dir="ltr" className="bidi-isolate">`; code blocks, unified diffs, file paths, and cron inputs strictly lock `dir="ltr"`.
+
+## Layers and the dependency rule
+
+Source files depend inward only. `tests/unit/architecture.test.ts` reads every import in `src/` and fails when a file reaches a layer it may not use, so these rules are checked, not just described.
+
+**Main process** (a layer may import only the layers listed after it):
+
+| Layer | May use | Holds |
+|---|---|---|
+| `main/ports` | nothing | Interfaces the inner code needs: `SettingsStore`, `WorkspaceLookup`, `SessionStore`, `ScheduleStore` |
+| `main/db`, `main/files`, `main/security`, `main/status`, `main/updater` | `ports` | SQLite repositories (they implement the ports), file readers and writers, secret store |
+| `main/cloud` | leaf layers | Typed platform client |
+| `main/koder` | `files`, `ports`, `security` | koder CLI sessions, permission gate, diff engine |
+| `main/scheduler`, `main/tray`, `main/terminal` | `koder`, `ports`, `security` (tray: `scheduler`) | Local schedules, tray, the interactive terminal |
+| `main/ipc` | all of the above | Thin handlers: validate with zod, call a service, return |
+| `main/index.ts` | everything | Composition root: creates the objects and wires them together |
+
+**Shared and renderer.** `src/shared` and `src/renderer` never import Node, Electron or `main`. The renderer reaches the main process only through `useApi()` (`api/ApiContext.tsx`), which `main.tsx` fills from `window.koderApi`, and keeps `localStorage` behind `lib/preferences.ts`. Screens therefore take their API from context and can be tested with a fake.
+
+**Pure modules** import no Node, Electron or database, and are listed in the test: `stream-parser`, `permission-gate`, `deploy-ops`, `diff-compute`, `shared/resources`, `lib/comforts`, `lib/session-selection`, `lib/panel-size`, `chat/live-stream`, `chat/slash-commands`. Put a rule here when it can be tested without a disk or a window.
+
+**Debt ratchet.** The test holds a ceiling for known violations (now `repositoryUsers: 0`, `ipcDiskUsers: 0`). A ceiling may only go down: when a refactor lowers a count, lower the number in the same change.
+
+**Where logic lives in the renderer.** `App.tsx` composes the page and navigation. State and actions live in hooks (`hooks/useWorkspaces`, `hooks/useSessions`); pure rules live in `lib/` and the feature folders.

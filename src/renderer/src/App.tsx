@@ -18,29 +18,20 @@ import type {
   AppLocale,
   AppModule,
   AuthStatus,
-  CreateWorkspaceInput,
-  MessageRecord,
-  PendingDiffBundle,
-  PermissionPolicy,
-  RendererStreamPacket,
-  ResourcePreset,
-  SessionRecord,
   SkillSummary,
   StatusSnapshot,
   ThemeMode,
-  WorkspaceMode,
   WorkspaceRecord,
 } from '@shared/types';
-import { useCallback, useMemo } from 'react';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { BdiToken } from './components/ui/bidi';
 import { ChatView, type AppSlashCommand } from './features/chat/ChatView';
-import { applyStreamEvent, EMPTY_LIVE, type LiveStreamState } from './features/chat/live-stream';
 import { readAssistantDefault, readBudget, writeAssistantDefault, writeBudget } from './lib/preferences';
-import { pickActiveSession, sessionsForPage } from './lib/session-selection';
+import { useSessions } from './hooks/useSessions';
+import { useWorkspaces } from './hooks/useWorkspaces';
 import { CodeView } from './features/code/CodeView';
 import { AuthModal } from './features/auth/AuthModal';
 import { BudgetBar, StatusChip } from './features/status/StatusChip';
@@ -81,17 +72,6 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     open: boolean;
     editing: WorkspaceRecord | null;
   }>({ open: false, editing: null });
-  const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
-  const [sessions, setSessions] = useState<SessionRecord[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [messagesBySession, setMessagesBySession] = useState<Record<string, MessageRecord[]>>({});
-  const [liveBySession, setLiveBySession] = useState<Record<string, LiveStreamState>>({});
-  const [pendingDiffBySession, setPendingDiffBySession] = useState<
-    Record<string, PendingDiffBundle>
-  >({});
-  const [diffDrawerOpen, setDiffDrawerOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [skills, setSkills] = useState<SkillSummary[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authStatus, setAuthStatus] = useState<AuthStatus>({
@@ -102,6 +82,17 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [status, setStatus] = useState<StatusSnapshot | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  const ws = useWorkspaces();
+  const { workspaces, activeWorkspace } = ws;
+  const sess = useSessions({
+    activeModule,
+    activeWorkspace,
+    selectWorkspace: ws.selectWorkspace,
+    assistantDefault,
+    onOpenSession: () => setSettingsOpen(false),
+  });
+  const { sessions, filteredSessions, activeSession, diffDrawerOpen } = sess;
 
   const setAssistantDefault = (value: boolean) => {
     setAssistantDefaultState(value);
@@ -119,43 +110,10 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const handleAppCommand = (command: AppSlashCommand) => {
-    if (command === 'new') void handleCreateSession(assistantDefault);
+    if (command === 'new') void sess.createSession(assistantDefault);
     else if (command.startsWith('settings:')) openSettings(command.slice('settings:'.length) as SettingsSection);
     else openSettings('general');
   };
-
-  const activeWorkspace = useMemo(
-    () => workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0] ?? null,
-    [workspaces, activeWorkspaceId],
-  );
-
-  const filteredSessions = useMemo(
-    () => sessionsForPage(sessions, activeModule === 'code' ? 'code' : 'chat', activeWorkspace),
-    [sessions, activeModule, activeWorkspace],
-  );
-
-  const activeSession = useMemo(
-    () => pickActiveSession(filteredSessions, activeSessionId),
-    [filteredSessions, activeSessionId],
-  );
-
-  const refreshSessions = useCallback(async (query = '') => {
-    if (!api) return;
-    const list = query.trim()
-      ? await api.sessions.search(query)
-      : await api.sessions.list(null);
-    setSessions(list);
-  }, [api]);
-
-  const refreshMessages = useCallback(async (sessionId: string) => {
-    if (!api) return;
-    const msgs = await api.sessions.getMessages(sessionId);
-    setMessagesBySession((prev) => ({ ...prev, [sessionId]: msgs }));
-    const diff = await api.sessions.getPendingDiff(sessionId);
-    if (diff) {
-      setPendingDiffBySession((prev) => ({ ...prev, [sessionId]: diff }));
-    }
-  }, [api]);
 
   useEffect(() => {
     if (!api) return;
@@ -168,56 +126,23 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
       })
       .catch(() => undefined);
 
-    void api.workspaces
-      .list()
-      .then((ws) => {
-        setWorkspaces(ws);
-        if (ws.length > 0) setActiveWorkspaceId(ws[0].id);
-      })
-      .catch(() => undefined);
-
-    void refreshSessions('');
-
     void api.auth
       .getStatus()
       .then(setAuthStatus)
       .catch(() => undefined);
 
-    const unsubStream = api.events.onStream((packet: RendererStreamPacket) => {
-      const { sessionId, event } = packet;
-      setLiveBySession((prev) => applyStreamEvent(prev, packet));
-
-      if (event.type === 'result') {
-        void refreshMessages(sessionId);
-        void refreshSessions(searchQuery);
-      }
-    });
-
-    const unsubDiff = api.events.onDiffReady((bundle) => {
-      setPendingDiffBySession((prev) => ({ ...prev, [bundle.sessionId]: bundle }));
-      setDiffDrawerOpen(true);
-    });
-
     void api.status.get().then(setStatus).catch(() => undefined);
     const storedBudget = readBudget();
     if (storedBudget) void api.status.setBudget(storedBudget).then(setStatus).catch(() => undefined);
     const unsubStatus = api.events.onStatus(setStatus);
-    const unsubOpen = api.events.onOpenSession((id) => {
-      setSettingsOpen(false);
-      setActiveSessionId(id);
-    });
-
     const unsubAuth = api.events.onAuthRequired(() => {
       setAuthStatus((prev) => ({ ...prev, connected: false }));
       setAuthModalOpen(true);
     });
 
     return () => {
-      unsubStream();
-      unsubDiff();
       unsubAuth();
       unsubStatus();
-      unsubOpen();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -228,55 +153,6 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
       .then(setSkills)
       .catch(() => undefined);
   }, [activeWorkspace?.id, skillsTick, api]);
-
-  useEffect(() => {
-    if (activeSession?.id) {
-      void refreshMessages(activeSession.id);
-    }
-  }, [activeSession?.id, refreshMessages]);
-
-  const handleSearchChange = (q: string) => {
-    setSearchQuery(q);
-    void refreshSessions(q);
-  };
-
-  const handleCreateWorkspace = async (input: CreateWorkspaceInput) => {
-    if (!api) return;
-    const created = await api.workspaces.create(input);
-    setWorkspaces((prev) => [created, ...prev.filter((w) => w.id !== created.id)]);
-    setActiveWorkspaceId(created.id);
-  };
-
-  const handleOpenFolder = async () => {
-    if (!api) return;
-    const folder = await api.workspaces.pickFolder();
-    if (!folder) return;
-    const name = folder.split(/[/\\]/).filter(Boolean).pop() ?? folder;
-    await handleCreateWorkspace({ name, localPath: folder });
-  };
-
-  const handleUpdateWorkspace = async (patch: {
-    id: string;
-    name?: string;
-    cloudWorkspace?: string | null;
-    defaultMode?: WorkspaceMode;
-    permissionPolicy?: PermissionPolicy;
-    resourcePreset?: ResourcePreset;
-    pinned?: boolean;
-  }) => {
-    if (!api) return;
-    const updated = await api.workspaces.update(patch);
-    setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
-  };
-
-  const handleDeleteWorkspace = async (id: string) => {
-    if (!api) return;
-    await api.workspaces.delete(id);
-    setWorkspaces((prev) => prev.filter((w) => w.id !== id));
-    if (activeWorkspaceId === id) {
-      setActiveWorkspaceId(null);
-    }
-  };
 
   // Cmd+K (Ctrl+K on Windows) opens the command palette.
   useEffect(() => {
@@ -292,7 +168,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
   const exportActiveChat = () => {
     if (!activeSession) return;
-    const md = exportChatMarkdown(activeSession, messagesBySession[activeSession.id] ?? []);
+    const md = exportChatMarkdown(activeSession, sess.messagesBySession[activeSession.id] ?? []);
     const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -303,92 +179,6 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const handleCreateSession = async (assistantMode: boolean, workspaceId?: string) => {
-    const mode = activeModule === 'code' ? 'code' : 'chat';
-    if (!api) return;
-    if (workspaceId) setActiveWorkspaceId(workspaceId);
-    const created = await api.sessions.create({
-      workspaceId: workspaceId ?? activeWorkspace?.id ?? null,
-      mode,
-      title: `${mode === 'code' ? 'Code' : 'Chat'} · ${new Date().toLocaleTimeString()}`,
-      assistantMode,
-    });
-    setSessions((prev) => [created, ...prev]);
-    setActiveSessionId(created.id);
-  };
-
-  const handleRenameSession = async (id: string, title: string) => {
-    if (!api) return;
-    const updated = await api.sessions.rename({ id, title });
-    setSessions((prev) => prev.map((x) => (x.id === id ? { ...x, title: updated.title } : x)));
-  };
-
-  const handleDeleteSession = async (id: string) => {
-    if (!api) return;
-    await api.sessions.delete(id);
-    setSessions((prev) => prev.filter((s) => s.id !== id));
-    if (activeSessionId === id) setActiveSessionId(null);
-  };
-
-  const handleSendMessage = async (text: string, attachments?: string[]) => {
-    if (!api) return;
-    let targetSession = activeSession;
-    if (!targetSession) {
-      const mode = activeModule === 'code' ? 'code' : 'chat';
-      targetSession = await api.sessions.create({
-        workspaceId: activeWorkspace?.id ?? null,
-        mode,
-        title: text.slice(0, 48),
-        assistantMode: assistantDefault,
-      });
-      setSessions((prev) => [targetSession!, ...prev]);
-      setActiveSessionId(targetSession.id);
-    }
-    setLiveBySession((prev) => ({
-      ...prev,
-      [targetSession!.id]: { streaming: true, liveText: '', liveTools: [] },
-    }));
-    await api.sessions.sendMessage({
-      sessionId: targetSession.id,
-      text,
-      attachments,
-    });
-    await refreshMessages(targetSession.id);
-  };
-
-  const handleCancelTurn = async () => {
-    if (!activeSession || !api) return;
-    await api.sessions.cancelTurn(activeSession.id);
-  };
-
-  const handleResumeSession = async (id: string) => {
-    if (!api) return;
-    const updated = await api.sessions.resume(id);
-    setSessions((prev) => prev.map((s) => (s.id === id ? updated : s)));
-  };
-
-  const handleApproveDiff = async (sessionId: string) => {
-    if (!api) return;
-    await api.sessions.approveDiff(sessionId);
-    setPendingDiffBySession((prev) => {
-      const copy = { ...prev };
-      delete copy[sessionId];
-      return copy;
-    });
-    setDiffDrawerOpen(false);
-  };
-
-  const handleRejectDiff = async (sessionId: string) => {
-    if (!api) return;
-    await api.sessions.rejectDiff(sessionId);
-    setPendingDiffBySession((prev) => {
-      const copy = { ...prev };
-      delete copy[sessionId];
-      return copy;
-    });
-    setDiffDrawerOpen(false);
-  };
-
   const handleRunCheck = async (workspacePath: string) => {
     if (!api) return;
     const res = await api.workspaces.runCheck(workspacePath);
@@ -396,33 +186,29 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     setTimeout(() => setStatusNotice(null), 4000);
   };
 
-  const activeMessages = activeSession ? (messagesBySession[activeSession.id] ?? []) : [];
-  const activeLive = activeSession ? (liveBySession[activeSession.id] ?? EMPTY_LIVE) : EMPTY_LIVE;
-  const activePendingDiff = activeSession ? (pendingDiffBySession[activeSession.id] ?? null) : null;
-
   const sessionPageActive = !settingsOpen && (activeModule === 'chat' || activeModule === 'code');
   const headerTitle = settingsOpen ? t.settings.title : t.modules[activeModule];
 
   const chatProps = {
     activeSession,
-    messages: activeMessages,
-    liveState: activeLive,
+    messages: sess.activeMessages,
+    liveState: sess.activeLive,
     skills,
     workspaces,
     activeWorkspace,
     assistantMode: assistantDefault,
     onAssistantModeChange: setAssistantDefault,
-    onSelectWorkspace: setActiveWorkspaceId,
-    onOpenFolder: handleOpenFolder,
+    onSelectWorkspace: ws.selectWorkspace,
+    onOpenFolder: ws.openFolder,
     onNewProject: () => setProjectModal({ open: true, editing: null }),
     onEditProject: (ws: WorkspaceRecord) => setProjectModal({ open: true, editing: ws }),
-    onUpdateWorkspace: handleUpdateWorkspace,
-    onDeleteWorkspace: handleDeleteWorkspace,
+    onUpdateWorkspace: ws.updateWorkspace,
+    onDeleteWorkspace: ws.deleteWorkspace,
     onRunCheck: handleRunCheck,
     onAppCommand: handleAppCommand,
-    onSendMessage: handleSendMessage,
-    onCancelTurn: handleCancelTurn,
-    onResumeSession: handleResumeSession,
+    onSendMessage: sess.sendMessage,
+    onCancelTurn: sess.cancelTurn,
+    onResumeSession: sess.resumeSession,
   };
 
   const navButton = (
@@ -450,14 +236,14 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const paletteItems: PaletteItem[] = [
-    { id: 'new-chat', label: t.palette.newChat, group: t.palette.actions, run: () => void handleCreateSession(assistantDefault) },
+    { id: 'new-chat', label: t.palette.newChat, group: t.palette.actions, run: () => void sess.createSession(assistantDefault) },
     ...(activeSession ? [{ id: 'export', label: t.palette.exportChat, group: t.palette.actions, keywords: 'download save markdown', run: exportActiveChat }] : []),
     { id: 'go-chat', label: t.palette.goChat, group: t.palette.actions, run: () => goToModule('chat') },
     { id: 'go-code', label: t.palette.goCode, group: t.palette.actions, run: () => goToModule('code') },
     ...(['general', 'models', 'files', 'agents', 'evals', 'deploy', 'vault', 'team', 'gallery', 'projects', 'connectors', 'skills', 'account'] as SettingsSection[]).map(
       (id): PaletteItem => ({ id: `page-${id}`, label: t.settings[id], group: t.palette.pages, keywords: id, run: () => openSettings(id) }),
     ),
-    ...workspaces.map((w): PaletteItem => ({ id: `ws-${w.id}`, label: w.name, group: t.palette.projects, run: () => setActiveWorkspaceId(w.id) })),
+    ...workspaces.map((w): PaletteItem => ({ id: `ws-${w.id}`, label: w.name, group: t.palette.projects, run: () => ws.selectWorkspace(w.id) })),
     ...sessions.slice(0, 30).map((s): PaletteItem => ({
       id: `chat-${s.id}`,
       label: s.title || s.id,
@@ -465,7 +251,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
       run: () => {
         setSettingsOpen(false);
         setActiveModule(s.mode === 'code' ? 'code' : 'chat');
-        setActiveSessionId(s.id);
+        sess.setActiveSessionId(s.id);
       },
     })),
   ];
@@ -509,7 +295,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             data-testid="new-session-btn"
             onClick={() => {
               goToModule(activeModule === 'code' ? 'code' : 'chat');
-              void handleCreateSession(assistantDefault);
+              void sess.createSession(assistantDefault);
             }}
             className="mb-3 w-full justify-start"
           >
@@ -532,8 +318,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
           <Search className="pointer-events-none absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             dir="auto"
-            value={searchQuery}
-            onChange={(e) => handleSearchChange(e.target.value)}
+            value={sess.searchQuery}
+            onChange={(e) => sess.search(e.target.value)}
             placeholder={activeModule === 'code' && !settingsOpen ? t.sidebar.searchSessions : t.sidebar.searchChats}
             className="h-8 bg-card ps-8 text-xs"
           />
@@ -544,18 +330,18 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             sessions={sessions}
             activeWorkspaceId={activeWorkspace?.id ?? null}
             activeSessionId={sessionPageActive ? (activeSession?.id ?? null) : null}
-            searching={searchQuery.trim().length > 0}
-            onSelectSession={(sess) => {
+            searching={sess.searchQuery.trim().length > 0}
+            onSelectSession={(picked) => {
               setSettingsOpen(false);
-              if (sess.workspaceId) setActiveWorkspaceId(sess.workspaceId);
-              setActiveSessionId(sess.id);
+              if (picked.workspaceId) ws.selectWorkspace(picked.workspaceId);
+              sess.setActiveSessionId(picked.id);
             }}
             onNewSession={(wsId) => {
               goToModule('code');
-              void handleCreateSession(assistantDefault, wsId);
+              void sess.createSession(assistantDefault, wsId);
             }}
-            onDeleteSession={(id) => void handleDeleteSession(id)}
-            onRenameSession={handleRenameSession}
+            onDeleteSession={(id) => void sess.deleteSession(id)}
+            onRenameSession={sess.renameSession}
             onEditProject={(w) => setProjectModal({ open: true, editing: w })}
             onAddProject={() => setProjectModal({ open: true, editing: null })}
           />
@@ -579,10 +365,10 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               <InlineRename
                 testId={`session-title-${s.id}`}
                 value={s.title}
-                onRename={(title) => handleRenameSession(s.id, title)}
+                onRename={(title) => sess.renameSession(s.id, title)}
                 onOpen={() => {
                   setSettingsOpen(false);
-                  setActiveSessionId(s.id);
+                  sess.setActiveSessionId(s.id);
                   if (activeModule !== 'chat' && activeModule !== 'code') {
                     setActiveModule(s.mode === 'code' ? 'code' : 'chat');
                   }
@@ -591,7 +377,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               <button
                 type="button"
                 aria-label={t.common.delete}
-                onClick={() => void handleDeleteSession(s.id)}
+                onClick={() => void sess.deleteSession(s.id)}
                 className="cursor-pointer text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
               >
                 <Trash2 className="h-3 w-3" />
@@ -711,7 +497,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
                 sessions={sessions}
                 onOpenSession={(id) => {
                   setSettingsOpen(false);
-                  setActiveSessionId(id);
+                  sess.setActiveSessionId(id);
                 }}
                 onBudgetChange={(usd) => {
                   writeBudget(usd);
@@ -738,8 +524,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               onSkillsChanged={() => setSkillsTick((n) => n + 1)}
               onNewProject={() => setProjectModal({ open: true, editing: null })}
               onEditProject={(ws) => setProjectModal({ open: true, editing: ws })}
-              onUpdateWorkspace={handleUpdateWorkspace}
-              onDeleteWorkspace={handleDeleteWorkspace}
+              onUpdateWorkspace={ws.updateWorkspace}
+              onDeleteWorkspace={ws.deleteWorkspace}
               onRunCheck={handleRunCheck}
             />
           )}
@@ -749,12 +535,12 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
           {!settingsOpen && activeModule === 'code' && (
             <CodeView
               {...chatProps}
-              pendingDiff={activePendingDiff}
+              pendingDiff={sess.activePendingDiff}
               diffDrawerOpen={diffDrawerOpen}
-              onOpenDiffDrawer={() => setDiffDrawerOpen(true)}
-              onCloseDiffDrawer={() => setDiffDrawerOpen(false)}
-              onApproveDiff={handleApproveDiff}
-              onRejectDiff={handleRejectDiff}
+              onOpenDiffDrawer={() => sess.setDiffDrawerOpen(true)}
+              onCloseDiffDrawer={() => sess.setDiffDrawerOpen(false)}
+              onApproveDiff={sess.approveDiff}
+              onRejectDiff={sess.rejectDiff}
             />
           )}
 
@@ -783,8 +569,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         onOpenChange={(open) => setProjectModal((prev) => ({ ...prev, open }))}
         connected={authStatus.connected}
         editingWorkspace={projectModal.editing}
-        onCreateProject={handleCreateWorkspace}
-        onUpdateProject={handleUpdateWorkspace}
+        onCreateProject={ws.createWorkspace}
+        onUpdateProject={ws.updateWorkspace}
       />
     </div>
   );

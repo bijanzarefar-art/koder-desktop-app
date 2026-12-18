@@ -7,7 +7,6 @@ import {
   Bot,
   Check,
   ChevronDown,
-  ChevronUp,
   Cloud,
   FileText,
   FolderOpen,
@@ -19,13 +18,11 @@ import {
   Sparkles,
   Square,
   Store,
-  Wrench,
 } from 'lucide-react';
 import type {
   MessageRecord,
   SessionRecord,
   SkillSummary,
-  ToolEventRecord,
   WorkspaceRecord,
 } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
@@ -35,6 +32,8 @@ import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
 import type { LiveStreamState } from './live-stream';
+import { ToolCallCard } from './ToolCallCard';
+import { applySlash, buildSlashItems, slashQueryOf, type AppSlashCommand, type SlashItem } from './slash-commands';
 import { ModelPicker } from './ModelPicker';
 import { Popover } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
@@ -44,16 +43,7 @@ import {
 } from '../workspaces/ProjectSettingsPanel';
 import { useApi } from '../../api/ApiContext';
 
-export type AppSlashCommand = 'new' | 'settings' | 'settings:connectors' | 'settings:skills' | 'settings:gallery' | 'settings:files';
-
-interface SlashItem {
-  id: string;
-  name: string;
-  description: string;
-  badge: string;
-  hint?: string;
-  app?: AppSlashCommand;
-}
+export type { AppSlashCommand } from './slash-commands';
 
 export type { LiveStreamState } from './live-stream';
 
@@ -78,62 +68,6 @@ interface ChatViewProps {
   onSendMessage: (text: string, attachments?: string[]) => void;
   onCancelTurn: () => void;
   onResumeSession: (id: string) => void;
-}
-
-function ToolCallCard({ tool }: { tool: ToolEventRecord }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs">
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-2 cursor-pointer"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <Wrench className="h-3.5 w-3.5 text-primary shrink-0" />
-          <BdiToken>{tool.tool}</BdiToken>
-          <span className="text-[11px] text-muted-foreground">
-            <BdiToken>{tool.agent}</BdiToken>
-          </span>
-          {tool.subagent && <Badge variant="secondary">subagent</Badge>}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {tool.ms !== undefined && (
-            <span className="font-mono text-[11px] text-muted-foreground">{tool.ms}ms</span>
-          )}
-          <Badge
-            variant={
-              tool.status === 'error'
-                ? 'destructive'
-                : tool.status === 'completed'
-                  ? 'success'
-                  : 'warning'
-            }
-          >
-            {tool.status}
-          </Badge>
-          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        </div>
-      </button>
-      {expanded && (tool.inputPreview || tool.outputPreview) && (
-        <LtrBlock className="mt-2 space-y-1.5 rounded border border-border bg-card p-2 text-[11px]">
-          {tool.inputPreview && (
-            <div>
-              <span className="font-semibold text-muted-foreground">input: </span>
-              <span className="break-all">{tool.inputPreview}</span>
-            </div>
-          )}
-          {tool.outputPreview && (
-            <div>
-              <span className="font-semibold text-muted-foreground">output: </span>
-              <span className="break-all">{tool.outputPreview}</span>
-            </div>
-          )}
-        </LtrBlock>
-      )}
-    </div>
-  );
 }
 
 export function ChatView({
@@ -197,48 +131,19 @@ export function ChatView({
   };
 
   // --- slash commands: "/" at the start of a word lists skills and commands ---
-  const slashMatch = /(?:^|\s)\/([^\s]*)$/.exec(draft);
-  const slashQuery = slashMatch ? slashMatch[1].toLowerCase() : null;
-
-  const slashItems = useMemo<SlashItem[]>(() => {
-    if (slashQuery === null) return [];
-    const builtins: SlashItem[] = [
-      { id: 'app:new', name: 'new', description: t.sidebar.newChat, badge: t.composer.command, app: 'new' },
-      {
-        id: 'app:settings',
-        name: 'settings',
-        description: t.sidebar.settings,
-        badge: t.composer.command,
-        app: 'settings',
-      },
-    ];
-    const fromSkills: SlashItem[] = skills
-      .filter((sk) => sk.scope === 'local')
-      .map((sk) => ({
-        id: `${sk.kind ?? 'skill'}:${sk.path}`,
-        name: sk.name,
-        description: sk.description,
-        hint: sk.argumentHint,
-        badge: sk.kind === 'command' ? t.composer.command : t.composer.skill,
-      }));
-    return [...fromSkills, ...builtins].filter(
-      (it) =>
-        it.name.toLowerCase().includes(slashQuery) ||
-        it.description.toLowerCase().includes(slashQuery),
-    );
-  }, [slashQuery, skills, t]);
+  const slashQuery = slashQueryOf(draft);
+  const slashItems = useMemo(
+    () => buildSlashItems(slashQuery, skills, { newChat: t.sidebar.newChat, settings: t.sidebar.settings, command: t.composer.command, skill: t.composer.skill }),
+    [slashQuery, skills, t],
+  );
 
   const slashOpen = slashQuery !== null && !slashDismissed;
   const activeSlashIndex = Math.min(slashIndex, Math.max(slashItems.length - 1, 0));
 
   const applySlashItem = (item: SlashItem) => {
-    const stripped = draft.replace(/\/[^\s]*$/, '');
-    if (item.app) {
-      setDraft(stripped.trimEnd());
-      onAppCommand(item.app);
-    } else {
-      setDraft(`${stripped}/${item.name} `);
-    }
+    const next = applySlash(draft, item);
+    setDraft(next.draft);
+    if (next.run) onAppCommand(next.run);
     setSlashDismissed(false);
     setSlashIndex(0);
     composerRef.current?.focus();
