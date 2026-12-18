@@ -149,6 +149,7 @@ describe('pure rules stay pure', () => {
     'renderer/src/lib/comforts.ts',
   'renderer/src/lib/session-selection.ts',
   'renderer/src/lib/panel-size.ts',
+  'renderer/src/lib/terminal-input.ts',
   'renderer/src/features/chat/live-stream.ts',
   'renderer/src/features/chat/slash-commands.ts',
   ];

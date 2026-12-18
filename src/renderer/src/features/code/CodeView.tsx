@@ -60,6 +60,13 @@ export function CodeView({
     setDragging(false);
     writeTerminalWidth(panelWidth);
   };
+  // Text sent from a chat message waits here until the terminal has taken it. `seq` makes the same text sendable twice.
+  const [outgoing, setOutgoing] = useState<{ seq: number; text: string } | null>(null);
+  const sendToTerminal = (text: string) => {
+    setPanelOpen(true);
+    setOpened((cur) => cur ?? { workspaceId });
+    setOutgoing((cur) => ({ seq: (cur?.seq ?? 0) + 1, text }));
+  };
   const toggleTerminal = () => {
     const next = !panelOpen;
     setPanelOpen(next);
@@ -98,7 +105,7 @@ export function CodeView({
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          <ChatView mode="code" {...chatProps} />
+          <ChatView mode="code" {...chatProps} onSendToTerminal={sendToTerminal} />
         </div>
         {(panelOpen || opened) && (
           <aside
@@ -134,7 +141,7 @@ export function CodeView({
               className={`absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 focus-visible:bg-primary/50 ${dragging ? 'bg-primary/50' : ''}`}
             />
             {dragging && <div className="fixed inset-0 z-20 cursor-col-resize" aria-hidden />}
-            {opened && <TerminalView key={opened.workspaceId ?? 'chat-folder'} workspaceId={opened.workspaceId} visible={panelOpen} />}
+            {opened && <TerminalView key={opened.workspaceId ?? 'chat-folder'} workspaceId={opened.workspaceId} visible={panelOpen} inject={outgoing} />}
           </aside>
         )}
       </div>

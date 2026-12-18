@@ -3,11 +3,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/renderer/src/features/terminal/TerminalView', () => ({
-  TerminalView: ({ workspaceId, visible }: { workspaceId: string | null; visible: boolean }) => (
-    <div data-testid="fake-terminal" data-ws={workspaceId ?? ''} data-visible={String(visible)} />
+  TerminalView: ({ workspaceId, visible, inject }: { workspaceId: string | null; visible: boolean; inject?: { seq: number; text: string } | null }) => (
+    <div data-testid="fake-terminal" data-ws={workspaceId ?? ''} data-visible={String(visible)} data-inject={inject ? `${inject.seq}:${inject.text}` : ''} />
   ),
 }));
-vi.mock('../../src/renderer/src/features/chat/ChatView', () => ({ ChatView: () => <div data-testid="fake-chat" /> }));
+vi.mock('../../src/renderer/src/features/chat/ChatView', () => ({
+  ChatView: ({ onSendToTerminal }: { onSendToTerminal?: (t: string) => void }) => (
+    <button data-testid="fake-chat" onClick={() => onSendToTerminal?.('npm test')} />
+  ),
+}));
 vi.mock('../../src/renderer/src/features/code/DiffApprovalDrawer', () => ({ DiffApprovalDrawer: () => null }));
 
 import { CodeView } from '../../src/renderer/src/features/code/CodeView';
@@ -88,5 +92,15 @@ describe('terminal side panel in Code mode', () => {
     render(view({ id: 'selected' }, { workspaceId: null }));
     fireEvent.click(screen.getByTestId('terminal-toggle-btn'));
     expect(screen.getByTestId('fake-terminal').dataset.ws).toBe('');
+  });
+
+  it('opens the terminal and hands it the text when a code block is sent, again on a second send, never before', () => {
+    render(view({ id: 'a' }, { workspaceId: 'a' }));
+    expect(screen.queryByTestId('terminal-panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('fake-chat')); // "Send to terminal" from the chat
+    expect(screen.getByTestId('terminal-panel')).toBeTruthy();
+    expect(screen.getByTestId('fake-terminal').dataset).toMatchObject({ visible: 'true', inject: '1:npm test' });
+    fireEvent.click(screen.getByTestId('fake-chat'));
+    expect(screen.getByTestId('fake-terminal').dataset.inject).toBe('2:npm test');
   });
 });

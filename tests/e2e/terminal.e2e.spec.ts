@@ -67,6 +67,17 @@ test('Code mode terminal: opens in the project folder through a real pseudo-term
     const stored = await page.evaluate(() => window.localStorage.getItem('koder.terminalWidth'));
     expect(Number(stored)).toBeGreaterThan(before + 80);
 
+    // "Send to terminal" on a code block of the chat reply puts it at the prompt, and does not press Enter
+    await page.getByTestId('chat-composer').fill('Run:\n```bash\necho hello-from-chat\n```');
+    await page.getByTestId('send-message-btn').click();
+    const sendBtn = page.getByTestId('send-to-terminal-btn').first();
+    await expect(sendBtn).toBeVisible({ timeout: 15000 });
+    await sendBtn.click();
+    await expect(page.locator('.xterm-rows')).toContainText('echo hello-from-chat', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    // Enter was not pressed: the stand-in koder would have failed to read the line as a message and said so
+    expect(await page.locator('.xterm-rows').innerText()).not.toMatch(/SyntaxError|Unexpected token/);
+
     // closing the panel hides it but keeps the session; opening again shows the same screen
     await page.getByTestId('terminal-toggle-btn').click();
     await expect(panel).toBeHidden();

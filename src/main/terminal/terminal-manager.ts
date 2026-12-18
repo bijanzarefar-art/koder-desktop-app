@@ -33,10 +33,23 @@ export interface TerminalDeps {
   /** Where koder works when there is no project: the same folder the chat uses. */
   defaultDir: string;
   entry?: () => string;
+  /** `process.platform`; a test sets it. */
+  platform?: NodeJS.Platform;
+  /** The command interpreter on Windows (`%ComSpec%`). */
+  shell?: string;
   maxOpen?: number;
 }
 
 const clampSize = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.floor(Number.isFinite(n) ? n : lo)));
+
+/**
+ * What to start: the bundled entry runs on the app's own Node. A plain `koder` found on PATH is a `.cmd` file
+ * on Windows, which a pseudo-terminal cannot start by itself, so it goes through the command interpreter.
+ */
+export function launchCommand(entry: string, args: string[], platform: NodeJS.Platform, shell: string): { file: string; args: string[] } {
+  if (entry !== 'koder') return { file: process.execPath, args: [entry, ...args] };
+  return platform === 'win32' ? { file: shell, args: ['/d', '/c', 'koder', ...args] } : { file: 'koder', args };
+}
 
 /** koder's own interactive session in a project's folder, so `/model`, `/status`, `/theme` and the rest work. */
 export class TerminalManager {
@@ -77,8 +90,7 @@ export class TerminalManager {
       ...(token ? { FOLDRUN_TOKEN: token } : {}),
     };
     const entry = (this.deps.entry ?? resolveKoderEntry)();
-    const file = entry === 'koder' ? 'koder' : process.execPath;
-    const fileArgs = entry === 'koder' ? args : [entry, ...args];
+    const { file, args: fileArgs } = launchCommand(entry, args, this.deps.platform ?? process.platform, this.deps.shell ?? process.env['ComSpec'] ?? 'cmd.exe');
 
     const pty = this.deps.spawn(file, fileArgs, {
       cwd,

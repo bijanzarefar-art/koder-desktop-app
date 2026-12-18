@@ -7,6 +7,7 @@ import { useI18n } from '@renderer/i18n/I18nContext';
 import { useTheme } from '@renderer/theme/ThemeContext';
 import { Button } from '@renderer/components/ui/button';
 import { useApi } from '../../api/ApiContext';
+import { sanitizeForTerminal } from '../../lib/terminal-input';
 
 const LIGHT = { background: '#ffffff', foreground: '#1b2a22', cursor: '#15803d', selectionBackground: '#bbf7d0' };
 const DARK = { background: '#0c1411', foreground: '#dbe7df', cursor: '#4ade80', selectionBackground: '#14532d' };
@@ -16,7 +17,7 @@ const DARK = { background: '#0c1411', foreground: '#dbe7df', cursor: '#4ade80', 
  * `/theme`, `/permissions` and every other slash command work, because koder runs as it does in a terminal.
  * The chat next to it keeps its structured view; this one is the real thing.
  */
-export function TerminalView({ workspaceId, visible }: { workspaceId: string | null; visible: boolean }) {
+export function TerminalView({ workspaceId, visible, inject = null }: { workspaceId: string | null; visible: boolean; inject?: { seq: number; text: string } | null }) {
   const api = useApi();
   const { t } = useI18n();
   const { theme } = useTheme();
@@ -28,6 +29,14 @@ export function TerminalView({ workspaceId, visible }: { workspaceId: string | n
   const [exited, setExited] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cwd, setCwd] = useState<string | null>(null);
+  // Text sent from a chat message: pasted at the prompt once the session is running, never followed by Enter.
+  const pending = useRef<string[]>([]);
+  const flush = useCallback(() => {
+    const x = term.current;
+    if (!x || !idRef.current) return;
+    for (const text of pending.current.splice(0)) x.paste(text);
+    x.focus();
+  }, []);
 
   const refit = useCallback(() => {
     const el = host.current;
@@ -83,6 +92,7 @@ export function TerminalView({ workspaceId, visible }: { workspaceId: string | n
         id = r.id;
         setCwd(r.cwd);
         idRef.current = r.id;
+        flush();
         void api.terminal.resize({ id, cols: xterm.cols, rows: xterm.rows }).catch(() => undefined);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
@@ -103,7 +113,16 @@ export function TerminalView({ workspaceId, visible }: { workspaceId: string | n
       term.current = null;
       fit.current = null;
     };
-  }, [api, workspaceId, run, refit]);
+  }, [api, workspaceId, run, refit, flush]);
+
+  const lastSeq = useRef(0);
+  useEffect(() => {
+    if (!inject || inject.seq === lastSeq.current) return;
+    lastSeq.current = inject.seq;
+    const clean = sanitizeForTerminal(inject.text);
+    if (clean) pending.current.push(clean);
+    flush();
+  }, [inject, flush]);
 
   useEffect(() => {
     if (term.current) term.current.options.theme = theme === 'dark' ? DARK : LIGHT;

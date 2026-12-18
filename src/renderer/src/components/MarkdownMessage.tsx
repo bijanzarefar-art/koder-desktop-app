@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, SquareTerminal } from 'lucide-react';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { BdiToken, LtrBlock } from './ui/bidi';
 import { Button } from './ui/button';
@@ -49,7 +49,7 @@ function renderInlineTokens(line: string): React.ReactNode[] {
   });
 }
 
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
+function CodeBlock({ lang, code, onSendToTerminal }: { lang: string; code: string; onSendToTerminal?: (text: string) => void }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
@@ -63,6 +63,20 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
     <div dir="ltr" className="my-2 overflow-hidden rounded-lg border border-border bg-stone-900 text-stone-100">
       <div className="flex items-center justify-between border-b border-stone-700 bg-stone-800 px-3 py-1.5 text-[11px] text-stone-300">
         <span className="font-mono uppercase">{lang}</span>
+        <div className="flex items-center gap-1">
+        {onSendToTerminal && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-testid="send-to-terminal-btn"
+            onClick={() => onSendToTerminal(code)}
+            className="h-6 px-2 text-xs text-stone-300 hover:bg-stone-700 hover:text-white"
+          >
+            <SquareTerminal className="h-3 w-3" />
+            <span>{t.code.sendToTerminal}</span>
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"
@@ -73,6 +87,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           <span>{copied ? t.common.copied : t.common.copy}</span>
         </Button>
+        </div>
       </div>
       <LtrBlock className="overflow-x-auto p-3 text-xs text-stone-100">
         <pre className="whitespace-pre">{code}</pre>
@@ -81,14 +96,14 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-export function MarkdownMessage({ text }: { text: string }) {
+export function MarkdownMessage({ text, onSendToTerminal }: { text: string; onSendToTerminal?: (text: string) => void }) {
   const segments = splitCodeFences(text);
 
   return (
     <div className="space-y-2 text-sm leading-relaxed">
       {segments.map((seg, idx) => {
         if (seg.kind === 'code') {
-          return <CodeBlock key={idx} lang={seg.lang} code={seg.code} />;
+          return <CodeBlock key={idx} lang={seg.lang} code={seg.code} onSendToTerminal={onSendToTerminal} />;
         }
         return (
           <div key={idx} className="space-y-1.5">

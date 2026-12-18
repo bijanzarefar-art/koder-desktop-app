@@ -68,6 +68,8 @@ interface ChatViewProps {
   onSendMessage: (text: string, attachments?: string[]) => void;
   onCancelTurn: () => void;
   onResumeSession: (id: string) => void;
+  /** Code mode: puts a code block at the terminal's prompt (never presses Enter). */
+  onSendToTerminal?: (text: string) => void;
 }
 
 export function ChatView({
@@ -91,6 +93,7 @@ export function ChatView({
   onSendMessage,
   onCancelTurn,
   onResumeSession,
+  onSendToTerminal,
 }: ChatViewProps) {
   const api = useApi();
   const { t } = useI18n();
@@ -274,7 +277,7 @@ export function ChatView({
                   </div>
                 )}
 
-                {msg.content.text && <MarkdownMessage text={msg.content.text} />}
+                {msg.content.text && <MarkdownMessage text={msg.content.text} onSendToTerminal={msg.role === 'assistant' ? onSendToTerminal : undefined} />}
                 {msg.content.error && (
                   <div className="mt-2 space-y-2">
                     <LtrBlock className="rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-700 dark:text-red-300">

@@ -42,3 +42,10 @@ Source files depend inward only. `tests/unit/architecture.test.ts` reads every i
 **Debt ratchet.** The test holds a ceiling for known violations (now `repositoryUsers: 0`, `ipcDiskUsers: 0`). A ceiling may only go down: when a refactor lowers a count, lower the number in the same change.
 
 **Where logic lives in the renderer.** `App.tsx` composes the page and navigation. State and actions live in hooks (`hooks/useWorkspaces`, `hooks/useSessions`); pure rules live in `lib/` and the feature folders.
+
+## Terminal (Code mode)
+
+The terminal panel runs koder's own interactive session through a pseudo-terminal (`node-pty`, drawn by `xterm.js`), so slash commands such as `/model` work. It only ever starts koder, never a general shell, and it opens in the folder the open conversation works in.
+
+- **Send to terminal.** A code block in an assistant message can be pasted at the terminal's prompt. The text is cleaned of terminal control characters (`lib/terminal-input.ts`) and never followed by Enter: the person presses it.
+- **Windows.** ConPTY is used through node-pty's `win32-x64` prebuilds, kept outside `app.asar`. A `koder` found on PATH is a `.cmd` file there, so it is started through `%ComSpec% /d /c` (`launchCommand`). The Windows start-up has unit tests but has not been run on a Windows machine; check it on the first Windows build (open the panel, run `/status`, quit and confirm no `node`/`koder` process is left).

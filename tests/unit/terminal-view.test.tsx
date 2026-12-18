@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const xterm = vi.hoisted(() => ({ instances: [] as Array<{ cols: number; rows: number; written: string[]; type: (d: string) => void; disposed: boolean }> }));
+const xterm = vi.hoisted(() => ({ instances: [] as Array<{ cols: number; rows: number; written: string[]; pasted: string[]; type: (d: string) => void; disposed: boolean }> }));
 vi.mock('@xterm/xterm', () => ({
   Terminal: class {
     cols = 90;
@@ -17,6 +17,10 @@ vi.mock('@xterm/xterm', () => ({
     loadAddon() {}
     open() {}
     focus() {}
+    pasted: string[] = [];
+    paste(d: string) {
+      this.pasted.push(d);
+    }
     write(d: string) {
       this.written.push(d);
     }
@@ -74,16 +78,16 @@ function fakeApi() {
   return { api, terminal, emit: (data: string) => onData({ id: 't1', data }), exit: (code: number) => onExit({ id: 't1', code }) };
 }
 
-const mount = (api: KoderDesktopApi, visible = true) =>
-  render(
-    <ApiProvider api={api}>
-      <ThemeProvider>
-        <I18nProvider initialLocale="en">
-          <TerminalView workspaceId="w1" visible={visible} />
-        </I18nProvider>
-      </ThemeProvider>
-    </ApiProvider>,
-  );
+const view = (api: KoderDesktopApi, visible = true, inject: { seq: number; text: string } | null = null) => (
+  <ApiProvider api={api}>
+    <ThemeProvider>
+      <I18nProvider initialLocale="en">
+        <TerminalView workspaceId="w1" visible={visible} inject={inject} />
+      </I18nProvider>
+    </ThemeProvider>
+  </ApiProvider>
+);
+const mount = (api: KoderDesktopApi, visible = true, inject: { seq: number; text: string } | null = null) => render(view(api, visible, inject));
 
 describe('TerminalView', () => {
   it("opens koder for the project, shows its output, and sends what is typed (a slash command) to it", async () => {
@@ -119,5 +123,19 @@ describe('TerminalView', () => {
     f.terminal.open.mockRejectedValueOnce(new Error('Project folder not found'));
     mount(f.api);
     await waitFor(() => expect(screen.getByTestId('terminal-ended').textContent).toContain('Project folder not found'));
+  });
+
+  it('puts sent text at the prompt once the session runs, without pressing Enter, and strips control characters', async () => {
+    const f = fakeApi();
+    const { rerender } = mount(f.api, true, { seq: 1, text: 'npm test\u001b[2J\r\n' }); // sent before the session is up
+    expect(xterm.instances[0].pasted).toEqual([]);
+    await waitFor(() => expect(xterm.instances[0].pasted).toEqual(['npm test[2J'])); // the escape character is gone, no trailing newline
+    expect(f.terminal.write).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.stringContaining('\r') }));
+    rerender(view(f.api, true, { seq: 2, text: 'npm test' })); // the same text can be sent again
+    expect(xterm.instances[0].pasted).toEqual(['npm test[2J', 'npm test']);
+    rerender(view(f.api, true, { seq: 2, text: 'npm test' })); // the same send is not repeated by a re-render
+    expect(xterm.instances[0].pasted).toHaveLength(2);
+    rerender(view(f.api, true, { seq: 3, text: '\u0007\u001b' })); // nothing left after cleaning: nothing sent
+    expect(xterm.instances[0].pasted).toHaveLength(2);
   });
 });

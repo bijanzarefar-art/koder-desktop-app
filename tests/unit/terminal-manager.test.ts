@@ -118,3 +118,23 @@ describe('buildKoderArgs interactive', () => {
     expect(buildKoderArgs(base)).toContain('stream-json');
   });
 });
+
+import { launchCommand } from '../../src/main/terminal/terminal-manager';
+
+describe('launchCommand (Windows and elsewhere)', () => {
+  const args = ['C:\\Users\\علی\\my project', '--local'];
+  it('runs the bundled entry on the app’s own Node, whatever the system', () => {
+    for (const platform of ['win32', 'darwin', 'linux'] as const) {
+      const c = launchCommand('C:\\app\\resources\\koder\\bin\\koder.mjs', args, platform, 'cmd.exe');
+      expect(c.file).toBe(process.execPath);
+      expect(c.args).toEqual(['C:\\app\\resources\\koder\\bin\\koder.mjs', ...args]);
+    }
+  });
+  it('goes through cmd.exe for a koder found on PATH on Windows (it is a .cmd file there)', () => {
+    expect(launchCommand('koder', args, 'win32', 'C:\\Windows\\System32\\cmd.exe')).toEqual({
+      file: 'C:\\Windows\\System32\\cmd.exe',
+      args: ['/d', '/c', 'koder', ...args],
+    });
+    expect(launchCommand('koder', args, 'darwin', 'cmd.exe')).toEqual({ file: 'koder', args });
+  });
+});

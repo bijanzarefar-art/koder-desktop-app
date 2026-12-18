@@ -54,6 +54,7 @@ export interface TranslationDict {
   code: {
     headerTitle: string;
     tabTerminal: string;
+    sendToTerminal: string;
     resizeTerminal: string;
     terminalEnded: string;
     terminalRestart: string;
@@ -508,6 +509,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     code: {
       headerTitle: 'محیط کدنویسی محلی / ابری',
       tabTerminal: 'ترمینال',
+      sendToTerminal: 'ارسال به ترمینال',
       resizeTerminal: 'تغییر اندازه ترمینال (دوبار کلیک: اندازه پیش‌فرض)',
       terminalEnded: 'نشست ترمینال پایان یافت.',
       terminalRestart: 'شروع دوباره',
@@ -960,6 +962,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     code: {
       headerTitle: 'Code Workspace',
       tabTerminal: 'Terminal',
+      sendToTerminal: 'Send to terminal',
       resizeTerminal: 'Drag to resize the terminal (double-click: default size)',
       terminalEnded: 'The terminal session ended.',
       terminalRestart: 'Start again',
