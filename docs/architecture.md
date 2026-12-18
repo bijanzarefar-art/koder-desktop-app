@@ -37,7 +37,7 @@ Source files depend inward only. `tests/unit/architecture.test.ts` reads every i
 
 **Shared and renderer.** `src/shared` and `src/renderer` never import Node, Electron or `main`. The renderer reaches the main process only through `useApi()` (`api/ApiContext.tsx`), which `main.tsx` fills from `window.koderApi`, and keeps `localStorage` behind `lib/preferences.ts`. Screens therefore take their API from context and can be tested with a fake.
 
-**Pure modules** import no Node, Electron or database, and are listed in the test: `stream-parser`, `permission-gate`, `deploy-ops`, `diff-compute`, `shared/resources`, `lib/comforts`, `lib/session-selection`, `lib/panel-size`, `chat/live-stream`, `chat/slash-commands`. Put a rule here when it can be tested without a disk or a window.
+**Pure modules** import no Node, Electron or database, and are listed in the test: `stream-parser`, `permission-gate`, `deploy-ops`, `diff-compute`, `files/agent-format`, `files/eval-format`, `files/coder-format`, `files/skill-paths`, `shared/resources`, `lib/comforts`, `lib/session-selection`, `lib/panel-size`, `chat/live-stream`, `chat/slash-commands`. Put a rule here when it can be tested without a disk or a window.
 
 **Debt ratchet.** The test holds a ceiling for known violations (now `repositoryUsers: 0`, `ipcDiskUsers: 0`). A ceiling may only go down: when a refactor lowers a count, lower the number in the same change.
 

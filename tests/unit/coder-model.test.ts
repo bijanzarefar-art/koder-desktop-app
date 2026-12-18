@@ -45,3 +45,20 @@ describe('coder model settings', () => {
     for (const ok of ['sonnet', 'opus-5.5', 'openai/gpt-5.5']) expect(() => setCoderSetting(root, 'model', ok)).not.toThrow();
   });
 });
+
+import { parseCoderSettings, withCoderSetting } from '../../src/main/files/coder-format';
+
+describe('coder frontmatter text (no disk)', () => {
+  const text = '---\nname: coder\nmodel: sonnet # default\n---\nBody\n';
+  it('reads and rewrites one line, keeping the comment and the body', () => {
+    expect(parseCoderSettings(text)).toMatchObject({ exists: true, model: 'sonnet' });
+    expect(withCoderSetting(text, 'model', 'opus')).toBe('---\nname: coder\nmodel: opus # default\n---\nBody\n');
+    expect(withCoderSetting(text, 'effort', 'high')).toContain('effort: high');
+    expect(parseCoderSettings(withCoderSetting(text, 'model', null)).model).toBeUndefined();
+  });
+  it('refuses odd values and a file with no frontmatter', () => {
+    expect(() => withCoderSetting(text, 'model', 'max')).toThrow(/valid model/);
+    expect(() => withCoderSetting(text, 'effort', 'extreme')).toThrow(/effort/);
+    expect(() => withCoderSetting('no front', 'model', 'opus')).toThrow(/frontmatter/);
+  });
+});

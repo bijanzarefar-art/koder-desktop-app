@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { isSafeSkillName, skillRelativePath } from './skill-paths';
+
+export { isSafeSkillName, skillRelativePath } from './skill-paths';
+
 export interface GallerySkillFile {
   file: string;
   content: string;
@@ -8,20 +12,6 @@ export interface GallerySkillFile {
 
 const MAX_FILES = 60;
 const MAX_BYTES = 2 * 1024 * 1024;
-
-export function isSafeSkillName(name: string): boolean {
-  return /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(name);
-}
-
-/** Make a gallery file path relative to the skill's own folder, or null when it is unsafe. */
-export function skillRelativePath(name: string, file: string): string | null {
-  let rel = file.replace(/\\/g, '/').replace(/^\.\//, '');
-  for (const prefix of [`skills/${name}/`, `${name}/`]) {
-    if (rel.startsWith(prefix)) rel = rel.slice(prefix.length);
-  }
-  if (!rel || rel.startsWith('/') || rel.split('/').some((p) => p === '..' || p === '')) return null;
-  return rel;
-}
 
 export type InstallResult =
   | { ok: true; dir: string; written: string[] }
