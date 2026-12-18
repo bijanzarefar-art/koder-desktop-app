@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
 import { IPC_CHANNELS, type KoderDesktopApi } from '../shared/ipc';
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
@@ -26,6 +26,7 @@ const koderApi: KoderDesktopApi = {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_SETTINGS),
     setLocale: (locale) => ipcRenderer.invoke(IPC_CHANNELS.APP_SET_LOCALE, locale),
     setTheme: (theme) => ipcRenderer.invoke(IPC_CHANNELS.APP_SET_THEME, theme),
+    setResources: (input) => ipcRenderer.invoke(IPC_CHANNELS.APP_SET_RESOURCES, input),
     setDefaultCloudWorkspace: (workspaceName) =>
       ipcRenderer.invoke(IPC_CHANNELS.APP_SET_DEFAULT_CLOUD_WORKSPACE, workspaceName),
     openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.APP_OPEN_EXTERNAL, url),
@@ -45,6 +46,7 @@ const koderApi: KoderDesktopApi = {
     search: (query) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_SEARCH, query),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_CREATE, input),
     delete: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_DELETE, sessionId),
+    rename: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_RENAME, input),
     getMessages: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_GET_MESSAGES, sessionId),
     sendMessage: (params) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_SEND_MESSAGE, params),
     cancelTurn: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_CANCEL_TURN, sessionId),
@@ -77,6 +79,13 @@ const koderApi: KoderDesktopApi = {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.STATUS_GET),
     setBudget: (usd) => ipcRenderer.invoke(IPC_CHANNELS.STATUS_SET_BUDGET, usd),
   },
+  pathForFile: (file) => {
+    try {
+      return webUtils.getPathForFile(file);
+    } catch {
+      return '';
+    }
+  },
   team: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.TEAM_GET),
     invite: (input) => ipcRenderer.invoke(IPC_CHANNELS.TEAM_INVITE, input),
@@ -104,6 +113,10 @@ const koderApi: KoderDesktopApi = {
     read: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_READ, input),
     write: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_WRITE, input),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_CREATE, input),
+  },
+  coder: {
+    get: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.CODER_GET, workspaceId),
+    set: (input) => ipcRenderer.invoke(IPC_CHANNELS.CODER_SET, input),
   },
   gallery: {
     list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_LIST, workspaceId),

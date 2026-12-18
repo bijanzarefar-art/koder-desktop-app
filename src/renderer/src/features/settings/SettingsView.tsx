@@ -19,6 +19,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import type { AuthStatus, WorkspaceRecord } from '@shared/types';
+import { ResourceProfilesPanel } from '../workspaces/ResourceProfilesPanel';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { useTheme } from '@renderer/theme/ThemeContext';
 import { Badge } from '@renderer/components/ui/badge';
@@ -363,6 +364,9 @@ export function SettingsView(props: SettingsViewProps) {
                   <Plus className="h-3.5 w-3.5" />
                   <span>{t.settings.newProject}</span>
                 </Button>
+              </div>
+              <div className="mt-6">
+                <ResourceProfilesPanel />
               </div>
               {props.workspaces.length === 0 ? (
                 <p className="mt-8 text-sm text-muted-foreground text-start">{t.settings.noProjects}</p>

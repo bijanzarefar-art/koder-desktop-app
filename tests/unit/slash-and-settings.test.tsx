@@ -141,9 +141,10 @@ describe('Slash commands in the composer', () => {
     const onAssistantModeChange = vi.fn();
     renderChat({ onAssistantModeChange });
 
-    fireEvent.click(screen.getByTestId('chat-settings-btn'));
-    expect(screen.getByTestId('chat-settings-panel')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('assistant-mode-switch'));
+    expect(screen.queryByTestId('chat-settings-btn')).toBeNull();
+    const assist = screen.getByTestId('assistant-mode-btn');
+    expect(assist.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(assist);
     expect(onAssistantModeChange).toHaveBeenCalledWith(true);
 
     fireEvent.click(screen.getByTestId('workspace-selector'));

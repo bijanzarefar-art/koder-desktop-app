@@ -217,7 +217,7 @@ export class KoderRepositories {
         input.cloudWorkspace ?? null,
         input.defaultMode ?? 'local',
         input.permissionPolicy ?? 'ask',
-        input.resourcePreset ?? 'balanced',
+        input.resourcePreset ?? 'default',
         input.localOnly ? 1 : 0,
         input.pinned ? 1 : 0,
         now,
@@ -585,6 +585,8 @@ export class KoderRepositories {
       serverUrl: 'https://api.foldrun.io',
       defaultCloudWorkspace: null,
       trayPaused: false,
+      defaultResources: 'balanced',
+      resourceProfiles: [],
     };
     const row = this.db
       .prepare("SELECT value_json FROM app_settings WHERE key = 'app_settings'")

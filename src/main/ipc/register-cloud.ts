@@ -8,6 +8,7 @@ import { FoldrunApiError, type FoldrunOpenApiClient } from '../cloud/openapi-cli
 import type { KoderRepositories } from '../db/repositories';
 import { createEval, listEvals, readEval, writeEval } from '../files/eval-files';
 import { createAgent, listAgents, readAgent, writeAgent } from '../files/agent-files';
+import { readCoderSettings, setCoderSetting } from '../files/coder-model';
 import { installGallerySkill, isSkillInstalled } from '../files/gallery-install';
 import { deleteProjectFile, listProjectFiles, readProjectFile, writeProjectFile } from '../files/project-files';
 import type { KoderCliOps } from '../koder/cli-ops';
@@ -288,6 +289,15 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.EVALS_RUN, (_ev, raw: unknown) => {
     const p = z.object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), lastOnly: z.boolean() }).parse(raw);
     return cliOps.runEval(workspaceRoot(p.workspaceId), p.name, p.lastOnly);
+  });
+
+  // --- The project's model and effort (agents/coder/agent.md) ---
+  ipcMain.handle(IPC_CHANNELS.CODER_GET, (_ev, id: unknown) => readCoderSettings(workspaceRoot(id)));
+  ipcMain.handle(IPC_CHANNELS.CODER_SET, (_ev, raw: unknown) => {
+    const p = z
+      .object({ workspaceId: z.string().min(1), key: z.enum(['model', 'effort']), value: z.string().max(80).nullable() })
+      .parse(raw);
+    return setCoderSetting(workspaceRoot(p.workspaceId), p.key, p.value);
   });
 
   // --- Agents (agent.md) ---

@@ -11,6 +11,7 @@ import { BdiToken } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
+import { ResourcePicker } from './ResourcePicker';
 import { cn } from '@renderer/lib/utils';
 
 export type WorkspacePatch = {
@@ -134,19 +135,11 @@ export function ProjectSettingsPanel({
         <label className="text-[11px] font-medium text-muted-foreground" htmlFor={`res-${variant}-${workspace.id}`}>
           {t.composer.resources}
         </label>
-        <select
+        <ResourcePicker
           id={`res-${variant}-${workspace.id}`}
           value={workspace.resourcePreset}
-          onChange={(e) =>
-            void onUpdate({ id: workspace.id, resourcePreset: e.target.value as ResourcePreset })
-          }
-          dir="ltr"
-          className="h-8 w-full rounded-lg border border-border bg-background px-2 font-mono text-[11px] text-foreground"
-        >
-          <option value="balanced">resources: balanced</option>
-          <option value="cpu=2,memory=4Gi">cpu=2,memory=4Gi</option>
-          <option value="off">resources: off</option>
-        </select>
+          onChange={(preset) => void onUpdate({ id: workspace.id, resourcePreset: preset })}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2">

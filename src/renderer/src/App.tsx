@@ -3,6 +3,7 @@ import {
   CalendarClock,
   ChevronRight,
   Code2,
+  FolderPlus,
   GitBranch,
   MessageSquare,
   Plus,
@@ -42,6 +43,10 @@ import { CodeView } from './features/code/CodeView';
 import { AuthModal } from './features/auth/AuthModal';
 import { BudgetBar, StatusChip } from './features/status/StatusChip';
 import { SettingsView, type SettingsSection } from './features/settings/SettingsView';
+import { InlineRename } from './components/InlineRename';
+import { ProjectSessionTree } from './features/code/ProjectSessionTree';
+import { CommandPalette } from './features/palette/CommandPalette';
+import { exportChatMarkdown, exportFileName, type PaletteItem } from './lib/comforts';
 import { ProjectSetupModal } from './features/workspaces/ProjectSetupModal';
 import { FlowsInboxView } from './features/flows/FlowsInboxView';
 import { SchedulesView } from './features/schedules/SchedulesView';
@@ -104,6 +109,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     serverUrl: 'https://api.foldrun.io',
   });
   const [skillsTick, setSkillsTick] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [status, setStatus] = useState<StatusSnapshot | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -128,6 +134,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
   const handleAppCommand = (command: AppSlashCommand) => {
     if (command === 'new') void handleCreateSession(assistantDefault);
+    else if (command.startsWith('settings:')) openSettings(command.slice('settings:'.length) as SettingsSection);
     else openSettings('general');
   };
 
@@ -348,17 +355,49 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     }
   };
 
-  const handleCreateSession = async (assistantMode: boolean) => {
+  // Cmd+K (Ctrl+K on Windows) opens the command palette.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const exportActiveChat = () => {
+    if (!activeSession) return;
+    const md = exportChatMarkdown(activeSession, messagesBySession[activeSession.id] ?? []);
+    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = exportFileName(activeSession);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleCreateSession = async (assistantMode: boolean, workspaceId?: string) => {
     const mode = activeModule === 'code' ? 'code' : 'chat';
     if (!window.koderApi) return;
+    if (workspaceId) setActiveWorkspaceId(workspaceId);
     const created = await window.koderApi.sessions.create({
-      workspaceId: activeWorkspace?.id ?? null,
+      workspaceId: workspaceId ?? activeWorkspace?.id ?? null,
       mode,
       title: `${mode === 'code' ? 'Code' : 'Chat'} · ${new Date().toLocaleTimeString()}`,
       assistantMode,
     });
     setSessions((prev) => [created, ...prev]);
     setActiveSessionId(created.id);
+  };
+
+  const handleRenameSession = async (id: string, title: string) => {
+    if (!window.koderApi) return;
+    const updated = await window.koderApi.sessions.rename({ id, title });
+    setSessions((prev) => prev.map((x) => (x.id === id ? { ...x, title: updated.title } : x)));
   };
 
   const handleDeleteSession = async (id: string) => {
@@ -487,8 +526,30 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     );
   };
 
+  const paletteItems: PaletteItem[] = [
+    { id: 'new-chat', label: t.palette.newChat, group: t.palette.actions, run: () => void handleCreateSession(assistantDefault) },
+    ...(activeSession ? [{ id: 'export', label: t.palette.exportChat, group: t.palette.actions, keywords: 'download save markdown', run: exportActiveChat }] : []),
+    { id: 'go-chat', label: t.palette.goChat, group: t.palette.actions, run: () => goToModule('chat') },
+    { id: 'go-code', label: t.palette.goCode, group: t.palette.actions, run: () => goToModule('code') },
+    ...(['general', 'models', 'files', 'agents', 'evals', 'deploy', 'vault', 'team', 'gallery', 'projects', 'connectors', 'skills', 'account'] as SettingsSection[]).map(
+      (id): PaletteItem => ({ id: `page-${id}`, label: t.settings[id], group: t.palette.pages, keywords: id, run: () => openSettings(id) }),
+    ),
+    ...workspaces.map((w): PaletteItem => ({ id: `ws-${w.id}`, label: w.name, group: t.palette.projects, run: () => setActiveWorkspaceId(w.id) })),
+    ...sessions.slice(0, 30).map((s): PaletteItem => ({
+      id: `chat-${s.id}`,
+      label: s.title || s.id,
+      group: t.palette.chats,
+      run: () => {
+        setSettingsOpen(false);
+        setActiveModule(s.mode === 'code' ? 'code' : 'chat');
+        setActiveSessionId(s.id);
+      },
+    })),
+  ];
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground" dir={dir}>
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} items={paletteItems} />
       <aside
         data-testid="app-sidebar"
         className="flex w-64 shrink-0 flex-col border-e border-border bg-sidebar p-3"
@@ -507,19 +568,32 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="new-session-btn"
-          onClick={() => {
-            goToModule(activeModule === 'code' ? 'code' : 'chat');
-            void handleCreateSession(assistantDefault);
-          }}
-          className="mb-3 w-full justify-start"
-        >
-          <Plus className="h-4 w-4 text-primary" />
-          <span>{t.sidebar.newChat}</span>
-        </Button>
+        {activeModule === 'code' && !settingsOpen ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="new-project-btn"
+            onClick={() => setProjectModal({ open: true, editing: null })}
+            className="mb-3 w-full justify-start"
+          >
+            <FolderPlus className="h-4 w-4 text-primary" />
+            <span>{t.sidebar.newProject}</span>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="new-session-btn"
+            onClick={() => {
+              goToModule(activeModule === 'code' ? 'code' : 'chat');
+              void handleCreateSession(assistantDefault);
+            }}
+            className="mb-3 w-full justify-start"
+          >
+            <Plus className="h-4 w-4 text-primary" />
+            <span>{t.sidebar.newChat}</span>
+          </Button>
+        )}
 
         <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground text-start">
           {t.sidebar.automation}
@@ -529,7 +603,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         </nav>
 
         <div className="mb-1 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <span>{t.sidebar.recents}</span>
+          <span>{activeModule === 'code' && !settingsOpen ? t.sidebar.projects : t.sidebar.recents}</span>
         </div>
         <div className="relative mb-2">
           <Search className="pointer-events-none absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
@@ -537,10 +611,32 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             dir="auto"
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder={t.sidebar.searchChats}
+            placeholder={activeModule === 'code' && !settingsOpen ? t.sidebar.searchSessions : t.sidebar.searchChats}
             className="h-8 bg-card ps-8 text-xs"
           />
         </div>
+        {activeModule === 'code' && !settingsOpen ? (
+          <ProjectSessionTree
+            workspaces={workspaces}
+            sessions={sessions}
+            activeWorkspaceId={activeWorkspace?.id ?? null}
+            activeSessionId={sessionPageActive ? (activeSession?.id ?? null) : null}
+            searching={searchQuery.trim().length > 0}
+            onSelectSession={(sess) => {
+              setSettingsOpen(false);
+              if (sess.workspaceId) setActiveWorkspaceId(sess.workspaceId);
+              setActiveSessionId(sess.id);
+            }}
+            onNewSession={(wsId) => {
+              goToModule('code');
+              void handleCreateSession(assistantDefault, wsId);
+            }}
+            onDeleteSession={(id) => void handleDeleteSession(id)}
+            onRenameSession={handleRenameSession}
+            onEditProject={(w) => setProjectModal({ open: true, editing: w })}
+            onAddProject={() => setProjectModal({ open: true, editing: null })}
+          />
+        ) : (
         <div data-testid="session-list" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
           {filteredSessions.length === 0 && (
             <div className="px-2.5 py-2 text-xs text-muted-foreground text-start">
@@ -557,20 +653,18 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
-              <button
-                type="button"
-                dir="auto"
-                onClick={() => {
+              <InlineRename
+                testId={`session-title-${s.id}`}
+                value={s.title}
+                onRename={(title) => handleRenameSession(s.id, title)}
+                onOpen={() => {
                   setSettingsOpen(false);
                   setActiveSessionId(s.id);
                   if (activeModule !== 'chat' && activeModule !== 'code') {
                     setActiveModule(s.mode === 'code' ? 'code' : 'chat');
                   }
                 }}
-                className="min-w-0 flex-1 truncate text-start cursor-pointer"
-              >
-                {s.title}
-              </button>
+              />
               <button
                 type="button"
                 aria-label={t.common.delete}
@@ -582,6 +676,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             </div>
           ))}
         </div>
+        )}
 
         <div className="mt-2 space-y-2 border-t border-border pt-3">
           <div className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">

@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { estimateContextTokens } from '@renderer/lib/comforts';
+import { ContextMeter } from './ContextMeter';
 import {
   AlertTriangle,
   ArrowUp,
@@ -7,15 +9,16 @@ import {
   ChevronDown,
   ChevronUp,
   Cloud,
+  FileText,
   FolderOpen,
   FolderPlus,
   Laptop,
   Paperclip,
+  Plug,
   Plus,
-  Settings,
-  SlidersHorizontal,
   Sparkles,
   Square,
+  Store,
   Wrench,
 } from 'lucide-react';
 import type {
@@ -31,14 +34,15 @@ import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
-import { Popover, Switch } from '@renderer/components/ui/primitives';
+import { ModelPicker } from './ModelPicker';
+import { Popover } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
 import {
   ProjectSettingsPanel,
   type WorkspacePatch,
 } from '../workspaces/ProjectSettingsPanel';
 
-export type AppSlashCommand = 'new' | 'settings';
+export type AppSlashCommand = 'new' | 'settings' | 'settings:connectors' | 'settings:skills' | 'settings:gallery' | 'settings:files';
 
 interface SlashItem {
   id: string;
@@ -166,6 +170,18 @@ export function ChatView({
   const [slashDismissed, setSlashDismissed] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [plusView, setPlusView] = useState<'main' | 'skills'>('main');
+  const localSkills = useMemo(() => skills.filter((sk) => sk.scope === 'local'), [skills]);
+  const contextTokens = useMemo(() => estimateContextTokens(messages, draft), [messages, draft]);
+
+  const addDroppedFiles = (files: FileList | null) => {
+    if (!files || !window.koderApi) return;
+    const paths = Array.from(files).map((f) => window.koderApi?.pathForFile(f) ?? '').filter(Boolean);
+    if (paths.length === 0) return;
+    setAttachments((prev) => [...prev, ...paths.filter((p) => !prev.includes(p))]);
+    composerRef.current?.focus();
+  };
 
   const handleAddMissingCoder = async (wsName: string) => {
     if (!window.koderApi) return;
@@ -250,7 +266,24 @@ export function ChatView({
   const needsProject = mode === 'code' && !activeWorkspace;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-background">
+    <div
+      className={cn('flex min-h-0 flex-1 flex-col bg-background', dragging && 'ring-2 ring-inset ring-primary/50')}
+      data-testid="chat-dropzone"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragging(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setDragging(false);
+        addDroppedFiles(e.dataTransfer.files);
+      }}
+    >
       {activeSession?.crashed && (
         <div className="flex items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
           <span className="flex items-center gap-2">
@@ -510,81 +543,133 @@ export function ChatView({
               className="min-h-13 resize-none border-0 bg-transparent px-1 py-1 shadow-none focus-visible:ring-0"
             />
 
+            {(messages.length > 0 || draft.length > 0) && <ContextMeter tokens={contextTokens} />}
+
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap items-center gap-1">
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  aria-label={t.chat.attachFile}
-                  title={t.chat.attachFile}
-                  onClick={() => setShowAttachInput((v) => !v)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  data-testid="slash-trigger-btn"
-                  aria-label={t.composer.slashHint}
-                  title={t.composer.slashHint}
-                  onClick={() => {
-                    setDraft((prev) => (/(?:^|\s)\/[^\s]*$/.test(prev) ? prev : `${prev}${prev && !/\s$/.test(prev) ? ' ' : ''}/`));
-                    setSlashDismissed(false);
-                    composerRef.current?.focus();
-                  }}
-                  className="font-mono text-base text-muted-foreground hover:text-foreground"
-                >
-                  /
-                </Button>
-
                 <Popover
-                  panelTestId="chat-settings-panel"
+                  panelTestId="plus-menu"
+                  className="w-64"
                   trigger={({ open, toggle }) => (
                     <Button
                       type="button"
-                      size="sm"
+                      size="icon"
                       variant={open ? 'secondary' : 'ghost'}
-                      data-testid="chat-settings-btn"
-                      onClick={toggle}
+                      data-testid="plus-menu-btn"
+                      aria-label={t.composer.plusMenu}
+                      title={t.composer.plusMenu}
+                      onClick={() => {
+                        setPlusView('main');
+                        toggle();
+                      }}
                       className="text-muted-foreground hover:text-foreground"
                     >
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                      <span>{t.composer.chatSettings}</span>
+                      <Plus className="h-4 w-4" />
                     </Button>
                   )}
                 >
-                  <div className="space-y-3 p-1 text-start">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-xs font-medium">
-                          <Bot className="h-3.5 w-3.5 text-primary" />
-                          <span>{t.common.assistantMode}</span>
+                  {(close) =>
+                    plusView === 'skills' ? (
+                      <div className="space-y-0.5 p-1 text-start" data-testid="plus-skills-view">
+                        <button
+                          type="button"
+                          data-testid="plus-back"
+                          onClick={() => setPlusView('main')}
+                          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs font-semibold hover:bg-accent cursor-pointer"
+                        >
+                          <ChevronDown className="h-3.5 w-3.5 rotate-90 rtl:-rotate-90" />
+                          <span>{t.composer.plusSkills}</span>
+                        </button>
+                        <div className="max-h-56 overflow-y-auto">
+                          {localSkills.length === 0 && (
+                            <p className="px-2 py-1.5 text-[11px] text-muted-foreground">{t.composer.noSkills}</p>
+                          )}
+                          {localSkills.map((sk) => (
+                            <button
+                              key={`${sk.kind ?? 'skill'}:${sk.path}`}
+                              type="button"
+                              data-testid={`plus-skill-${sk.name}`}
+                              onClick={() => {
+                                close();
+                                setPlusView('main');
+                                setDraft((prev) => `${prev}${prev && !/\s$/.test(prev) ? ' ' : ''}/${sk.name} `);
+                                composerRef.current?.focus();
+                              }}
+                              className="block w-full rounded-md px-2 py-1.5 text-start hover:bg-accent cursor-pointer"
+                            >
+                              <span className="block text-xs font-medium" dir="ltr">/{sk.name}</span>
+                              {sk.description && (
+                                <span dir="auto" className="line-clamp-2 block text-[11px] text-muted-foreground">{sk.description}</span>
+                              )}
+                            </button>
+                          ))}
                         </div>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          {t.settings.defaultAssistantHint}
-                        </p>
+                        <button
+                          type="button"
+                          data-testid="plus-add-skill"
+                          onClick={() => {
+                            close();
+                            setPlusView('main');
+                            onAppCommand('settings:skills');
+                          }}
+                          className="mt-1 flex w-full items-center gap-2 rounded-md border-t border-border px-2 py-1.5 text-start text-xs text-primary hover:bg-accent cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>{t.composer.addSkill}</span>
+                        </button>
                       </div>
-                      <Switch
-                        data-testid="assistant-mode-switch"
-                        checked={assistantMode}
-                        onCheckedChange={onAssistantModeChange}
-                        aria-label={t.common.assistantMode}
-                      />
+                    ) : (
+                    <div className="space-y-0.5 p-1 text-start">
+                      {[
+                        { id: 'attach', icon: Paperclip, label: t.chat.attachFile, run: () => setShowAttachInput(true) },
+                        { id: 'connectors', icon: Plug, label: t.composer.plusConnectors, run: () => onAppCommand('settings:connectors') },
+                        { id: 'skills', icon: Sparkles, label: t.composer.plusSkills, run: () => undefined },
+                        { id: 'gallery', icon: Store, label: t.composer.plusGallery, run: () => onAppCommand('settings:gallery') },
+                        { id: 'files', icon: FileText, label: t.composer.plusFiles, run: () => onAppCommand('settings:files') },
+                      ].map(({ id, icon: Icon, label, run }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          data-testid={`plus-${id}`}
+                          onClick={() => {
+                            if (id === 'skills') {
+                              setPlusView('skills');
+                              return;
+                            }
+                            close();
+                            run();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs hover:bg-accent cursor-pointer"
+                        >
+                          <Icon className="h-3.5 w-3.5 text-primary" />
+                          <span>{label}</span>
+                        </button>
+                      ))}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onAppCommand('settings')}
-                      className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
-                    >
-                      <Settings className="h-3.5 w-3.5" />
-                      <span>{t.sidebar.settings}</span>
-                    </button>
-                  </div>
+                    )
+                  }
                 </Popover>
+
+                <button
+                  type="button"
+                  data-testid="assistant-mode-btn"
+                  role="switch"
+                  aria-checked={assistantMode}
+                  aria-label={t.common.assistantMode}
+                  title={`${t.common.assistantMode}: ${t.settings.defaultAssistantHint}`}
+                  onClick={() => onAssistantModeChange(!assistantMode)}
+                  className={cn(
+                    'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-200',
+                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    assistantMode
+                      ? 'border-primary/40 bg-primary/10 text-primary'
+                      : 'border-transparent text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
+                >
+                  <Bot className="h-3.5 w-3.5" />
+                  <span>{t.composer.assistantShort}</span>
+                  {assistantMode && <Check className="h-3 w-3" aria-hidden="true" />}
+                </button>
 
                 <Popover
                   panelTestId="project-settings-panel"
@@ -709,6 +794,8 @@ export function ChatView({
                 )}
               </div>
 
+              <div className="flex items-center gap-1">
+              <ModelPicker workspaceId={activeWorkspace?.id ?? null} />
               {liveState.streaming ? (
                 <Button
                   type="button"
@@ -732,6 +819,7 @@ export function ChatView({
                   <ArrowUp className="h-4 w-4" />
                 </Button>
               )}
+              </div>
             </div>
           </div>
         </div>

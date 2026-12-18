@@ -1,3 +1,4 @@
+import { resolveResources } from '../../shared/resources';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -242,7 +243,7 @@ export class LocalScheduler {
       workspacePath,
       mode: 'local',
       permissionPolicy: sched.permissionPolicy,
-      resourcePreset: workspace?.resourcePreset ?? 'balanced',
+      resourcePreset: resolveResources(workspace?.resourcePreset, settings),
       localOnly: workspace?.localOnly ?? false,
       headlessPrompt: sched.prompt,
     });

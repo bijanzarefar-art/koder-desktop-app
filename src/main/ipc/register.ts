@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { DEFAULT_RESOURCES, isResourceSpec, isValidProfileName } from '../../shared/resources';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { UpdaterStatus } from '../../shared/types';
@@ -11,13 +12,15 @@ import { validateExternalUrl } from '../security/url-policy';
 const LocaleSchema = z.enum(['fa', 'en']);
 const ThemeSchema = z.enum(['light', 'dark']);
 
+const ResourcePresetSchema = z.string().refine((v) => v === DEFAULT_RESOURCES || isResourceSpec(v), 'Not a valid resource limit');
+
 const CreateWorkspaceSchema = z.object({
   name: z.string().min(1).max(120),
   localPath: z.string().min(1),
   cloudWorkspace: z.string().nullable().optional(),
   defaultMode: z.enum(['local', 'cloud']).optional(),
   permissionPolicy: z.enum(['ask', 'auto_approve']).optional(),
-  resourcePreset: z.enum(['balanced', 'cpu=2,memory=4Gi', 'off']).optional(),
+  resourcePreset: ResourcePresetSchema.optional(),
   localOnly: z.boolean().optional(),
   pinned: z.boolean().optional(),
 });
@@ -28,7 +31,7 @@ const UpdateWorkspaceSchema = z.object({
   cloudWorkspace: z.string().nullable().optional(),
   defaultMode: z.enum(['local', 'cloud']).optional(),
   permissionPolicy: z.enum(['ask', 'auto_approve']).optional(),
-  resourcePreset: z.enum(['balanced', 'cpu=2,memory=4Gi', 'off']).optional(),
+  resourcePreset: ResourcePresetSchema.optional(),
   localOnly: z.boolean().optional(),
   pinned: z.boolean().optional(),
 });
@@ -67,6 +70,23 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.APP_SET_THEME, (_ev, rawTheme: unknown) => {
     const theme = ThemeSchema.parse(rawTheme);
     return repos.saveAppSettings({ theme });
+  });
+  ipcMain.handle(IPC_CHANNELS.APP_SET_RESOURCES, (_ev, raw: unknown) => {
+    const p = z
+      .object({
+        defaultResources: z.string().refine(isResourceSpec, 'Not a valid resource limit'),
+        profiles: z
+          .array(z.object({ name: z.string().refine(isValidProfileName), spec: z.string().refine(isResourceSpec) }))
+          .max(30),
+      })
+      .parse(raw);
+    const names = new Set<string>();
+    for (const pr of p.profiles) {
+      const key = pr.name.toLowerCase();
+      if (names.has(key)) throw new Error(`Two profiles are named "${pr.name}"`);
+      names.add(key);
+    }
+    return repos.saveAppSettings({ defaultResources: p.defaultResources, resourceProfiles: p.profiles });
   });
   ipcMain.handle(IPC_CHANNELS.APP_SET_DEFAULT_CLOUD_WORKSPACE, (_ev, rawWs: unknown) => {
     const defaultCloudWorkspace = z.string().nullable().parse(rawWs);
@@ -137,6 +157,10 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.SESSION_CREATE, (_ev, rawInput: unknown) => {
     const parsed = CreateSessionSchema.parse(rawInput);
     return repos.createSession(parsed);
+  });
+  ipcMain.handle(IPC_CHANNELS.SESSION_RENAME, (_ev, raw: unknown) => {
+    const p = z.object({ id: z.string().min(1), title: z.string().trim().min(1).max(120) }).parse(raw);
+    return repos.updateSessionMeta(p.id, { title: p.title });
   });
   ipcMain.handle(IPC_CHANNELS.SESSION_DELETE, async (_ev, rawId: unknown) => {
     const id = z.string().min(1).parse(rawId);

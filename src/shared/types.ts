@@ -5,7 +5,14 @@ export type AppModule = 'chat' | 'code' | 'connectors' | 'skills' | 'flows' | 's
 
 export type WorkspaceMode = 'local' | 'cloud';
 export type PermissionPolicy = 'ask' | 'auto_approve';
-export type ResourcePreset = 'balanced' | 'cpu=2,memory=4Gi' | 'off';
+/** `default` (follow the app's default profile) or a spec such as `balanced`, `off`, `cpu=2,memory=4Gi`. */
+export type ResourcePreset = string;
+
+/** A named CPU/memory limit the user saved. */
+export interface ResourceProfile {
+  name: string;
+  spec: string;
+}
 
 export interface WorkspaceRecord {
   id: string;
@@ -396,6 +403,10 @@ export interface AppSettings {
   serverUrl: string;
   defaultCloudWorkspace: string | null;
   trayPaused: boolean;
+  /** The spec projects follow when they are set to `default`. */
+  defaultResources: string;
+  /** The user's own named profiles, beside the built-in ones. */
+  resourceProfiles: ResourceProfile[];
 }
 
 /** Providers the Desktop app offers first; koder knows more (`foldrun docs providers`). */
@@ -595,4 +606,12 @@ export interface TeamInviteResult {
   link: string;
   sent: boolean;
   sendError?: string;
+}
+
+/** A project's model and effort, kept in its coder agent file. */
+export interface CoderSettings {
+  /** False until koder has created `agents/coder/agent.md` (on the first message). */
+  exists: boolean;
+  model?: string;
+  effort?: string;
 }

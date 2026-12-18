@@ -10,6 +10,8 @@ import type {
   CreateLocalScheduleInput,
   CreateWorkspaceInput,
   AgentFileSummary,
+  ResourceProfile,
+  CoderSettings,
   DeployAction,
   SecretEntry,
   TeamInviteInput,
@@ -49,6 +51,7 @@ export const IPC_CHANNELS = {
   APP_GET_SETTINGS: 'app:get-settings',
   APP_SET_LOCALE: 'app:set-locale',
   APP_SET_THEME: 'app:set-theme',
+  APP_SET_RESOURCES: 'app:set-resources',
   APP_SET_DEFAULT_CLOUD_WORKSPACE: 'app:set-default-cloud-workspace',
   APP_OPEN_EXTERNAL: 'app:open-external',
   APP_GET_UPDATER_STATUS: 'app:get-updater-status',
@@ -65,6 +68,7 @@ export const IPC_CHANNELS = {
   SESSION_SEARCH: 'session:search',
   SESSION_CREATE: 'session:create',
   SESSION_DELETE: 'session:delete',
+  SESSION_RENAME: 'session:rename',
   SESSION_GET_MESSAGES: 'session:get-messages',
   SESSION_SEND_MESSAGE: 'session:send-message',
   SESSION_CANCEL_TURN: 'session:cancel-turn',
@@ -107,6 +111,8 @@ export const IPC_CHANNELS = {
   AGENTS_READ: 'agents:read',
   AGENTS_WRITE: 'agents:write',
   AGENTS_CREATE: 'agents:create',
+  CODER_GET: 'coder:get',
+  CODER_SET: 'coder:set',
 
   GALLERY_LIST: 'gallery:list',
   GALLERY_INSTALL: 'gallery:install',
@@ -170,6 +176,7 @@ export interface KoderDesktopApi {
     getSettings: () => Promise<AppSettings>;
     setLocale: (locale: AppLocale) => Promise<AppSettings>;
     setTheme: (theme: ThemeMode) => Promise<AppSettings>;
+    setResources: (input: { defaultResources: string; profiles: ResourceProfile[] }) => Promise<AppSettings>;
     setDefaultCloudWorkspace: (workspaceName: string | null) => Promise<AppSettings>;
     openExternal: (url: string) => Promise<void>;
     getUpdaterStatus: () => Promise<UpdaterStatus>;
@@ -193,6 +200,7 @@ export interface KoderDesktopApi {
       assistantMode?: boolean;
     }) => Promise<SessionRecord>;
     delete: (sessionId: string) => Promise<void>;
+    rename: (input: { id: string; title: string }) => Promise<SessionRecord>;
     getMessages: (sessionId: string) => Promise<MessageRecord[]>;
     sendMessage: (params: SendMessageParams) => Promise<{ accepted: boolean }>;
     cancelTurn: (sessionId: string) => Promise<void>;
@@ -233,6 +241,8 @@ export interface KoderDesktopApi {
     get: () => Promise<StatusSnapshot>;
     setBudget: (usd: number | null) => Promise<StatusSnapshot>;
   };
+  /** The disk path of a dropped file (empty when the browser gives none). */
+  pathForFile: (file: File) => string;
   team: {
     get: () => Promise<TeamSnapshot>;
     invite: (input: TeamInviteInput) => Promise<TeamInviteResult>;
@@ -260,6 +270,10 @@ export interface KoderDesktopApi {
     read: (input: { workspaceId: string; path: string }) => Promise<string>;
     write: (input: { workspaceId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
     create: (input: { workspaceId: string; base: string; name: string }) => Promise<{ path: string }>;
+  };
+  coder: {
+    get: (workspaceId: string) => Promise<CoderSettings>;
+    set: (input: { workspaceId: string; key: 'model' | 'effort'; value: string | null }) => Promise<CoderSettings>;
   };
   gallery: {
     list: (workspaceId: string | null) => Promise<GalleryEntry[]>;

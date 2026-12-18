@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Brain, Check, ChevronDown } from 'lucide-react';
+import type { CoderSettings } from '@shared/types';
+import { useI18n } from '@renderer/i18n/I18nContext';
+import { Popover } from '@renderer/components/ui/primitives';
+import { cn } from '@renderer/lib/utils';
+
+export const MODEL_CHOICES = [
+  { id: 'sonnet', label: 'Sonnet' },
+  { id: 'opus', label: 'Opus' },
+  { id: 'fable', label: 'Fable' },
+  { id: 'haiku', label: 'Haiku' },
+] as const;
+export const EFFORT_CHOICES = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+export function modelLabel(model: string | undefined): string {
+  if (!model) return 'Default';
+  return MODEL_CHOICES.find((m) => m.id === model)?.label ?? model;
+}
+
+/** Model and effort of this project, shown in the composer. They live in the project's coder agent file. */
+export function ModelPicker({ workspaceId }: { workspaceId: string | null }) {
+  const { t } = useI18n();
+  const [settings, setSettings] = useState<CoderSettings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!workspaceId || !window.koderApi?.coder) {
+      setSettings(null);
+      return;
+    }
+    try {
+      setSettings(await window.koderApi.coder.get(workspaceId));
+    } catch {
+      setSettings(null);
+    }
+  }, [workspaceId]);
+
+  useEffect(() => {
+    setError(null);
+    void load();
+  }, [load]);
+
+  if (!workspaceId) return null;
+
+  const change = async (key: 'model' | 'effort', value: string | null) => {
+    if (!window.koderApi?.coder) return;
+    setError(null);
+    try {
+      setSettings(await window.koderApi.coder.set({ workspaceId, key, value }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed');
+    }
+  };
+
+  const exists = settings?.exists === true;
+  const item = (active: boolean, label: string, onClick: () => void, testId: string) => (
+    <button
+      key={testId}
+      type="button"
+      data-testid={testId}
+      disabled={!exists}
+      onClick={onClick}
+      className={cn(
+        'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs',
+        exists ? 'hover:bg-accent cursor-pointer' : 'opacity-50',
+      )}
+    >
+      <span dir="ltr">{label}</span>
+      {active && <Check className="h-3.5 w-3.5 text-primary" />}
+    </button>
+  );
+
+  return (
+    <Popover
+      align="end"
+      className="w-56"
+      panelTestId="model-picker-panel"
+      trigger={({ toggle }) => (
+        <button
+          type="button"
+          data-testid="model-picker-btn"
+          aria-label={t.composer.modelPicker}
+          title={t.composer.modelPicker}
+          onClick={() => {
+            void load();
+            toggle();
+          }}
+          className="flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
+        >
+          <span dir="ltr" className="font-medium">{modelLabel(settings?.model)}</span>
+          {settings?.effort && <span dir="ltr" className="text-[10px] opacity-70">· {settings.effort}</span>}
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      )}
+    >
+      <div className="p-1 text-start">
+        {!exists && <p data-testid="model-picker-hint" className="px-2 py-1.5 text-[11px] text-muted-foreground">{t.composer.modelAfterFirst}</p>}
+        <div className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t.composer.modelLabel}</div>
+        {MODEL_CHOICES.map((m) => item(settings?.model === m.id, m.label, () => void change('model', m.id), `model-${m.id}`))}
+        {settings?.model && !MODEL_CHOICES.some((m) => m.id === settings.model) &&
+          item(true, settings.model, () => undefined, 'model-custom')}
+        <div className="mt-1 flex items-center gap-1 border-t border-border px-2 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <Brain className="h-3 w-3" />
+          <span>{t.composer.effortLabel}</span>
+        </div>
+        {item(!settings?.effort, t.composer.effortDefault, () => void change('effort', null), 'effort-default')}
+        {EFFORT_CHOICES.map((e) => item(settings?.effort === e, e, () => void change('effort', e), `effort-${e}`))}
+        {error && <p role="alert" className="px-2 py-1.5 text-[11px] text-destructive">{error}</p>}
+        <p className="px-2 pb-1 pt-2 text-[10px] text-muted-foreground">{t.composer.modelNote}</p>
+      </div>
+    </Popover>
+  );
+}

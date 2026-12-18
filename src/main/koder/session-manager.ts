@@ -1,3 +1,4 @@
+import { resolveResources } from '../../shared/resources';
 import { randomUUID } from 'node:crypto';
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -139,7 +140,7 @@ export class SessionManager {
       workspacePath,
       mode: workspace?.defaultMode ?? 'local',
       permissionPolicy: workspace?.permissionPolicy ?? 'ask',
-      resourcePreset: workspace?.resourcePreset ?? 'balanced',
+      resourcePreset: resolveResources(workspace?.resourcePreset, settings),
       localOnly: workspace?.localOnly ?? false,
       cloudWorkspace: workspace?.cloudWorkspace ?? settings.defaultCloudWorkspace ?? null,
       contextId: session.koderContextId,

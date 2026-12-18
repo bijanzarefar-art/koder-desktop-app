@@ -286,6 +286,19 @@ export interface TranslationDict {
     done: string;
     note: string;
   };
+  palette: {
+    title: string;
+    placeholder: string;
+    none: string;
+    actions: string;
+    pages: string;
+    chats: string;
+    projects: string;
+    newChat: string;
+    exportChat: string;
+    goChat: string;
+    goCode: string;
+  };
   models: {
     title: string;
     hint: string;
@@ -342,6 +355,25 @@ export interface TranslationDict {
     accountHint: string;
     about: string;
   };
+  resources: {
+    title: string;
+    hint: string;
+    defaultProfile: string;
+    useDefault: string;
+    custom: string;
+    memory: string;
+    apply: string;
+    invalid: string;
+    myProfiles: string;
+    noProfiles: string;
+    profileName: string;
+    add: string;
+    specHint: string;
+    light: string;
+    balanced: string;
+    most: string;
+    off: string;
+  };
   sidebar: {
     newChat: string;
     recents: string;
@@ -349,8 +381,34 @@ export interface TranslationDict {
     automation: string;
     settings: string;
     searchChats: string;
+    rename: string;
+    editProject: string;
+    projects: string;
+    noProjects: string;
+    noSessions: string;
+    noProjectGroup: string;
+    addProject: string;
+    newProject: string;
+    newSessionIn: string;
+    searchSessions: string;
   };
   composer: {
+    plusMenu: string;
+    assistantShort: string;
+    modelPicker: string;
+    modelLabel: string;
+    effortLabel: string;
+    effortDefault: string;
+    modelNote: string;
+    modelAfterFirst: string;
+    noSkills: string;
+    addSkill: string;
+    plusConnectors: string;
+    plusSkills: string;
+    plusGallery: string;
+    plusFiles: string;
+    context: string;
+    contextHint: string;
     chatSettings: string;
     projectSettings: string;
     project: string;
@@ -678,6 +736,19 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       done: 'تمام',
       note: 'نقش مالک منتقل می‌شود، نه تنظیم؛ انتقال و ساخت مدیر در داشبورد انجام می‌شود. بعضی کارهای تیم فقط با ورود شخصی خودتان کار می‌کنند.',
     },
+    palette: {
+      title: 'پالت فرمان',
+      placeholder: 'یک فرمان، صفحه یا گفتگو را جست‌وجو کنید…',
+      none: 'چیزی پیدا نشد.',
+      actions: 'کارها',
+      pages: 'صفحه‌های تنظیمات',
+      chats: 'گفتگوها',
+      projects: 'پروژه‌ها',
+      newChat: 'گفتگوی جدید',
+      exportChat: 'خروجی گرفتن از این گفتگو (Markdown)',
+      goChat: 'رفتن به گفتگو',
+      goCode: 'رفتن به کد',
+    },
     models: {
       title: 'مدل‌ها (حالت API)',
       hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
@@ -734,6 +805,25 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       accountHint: 'ورود به حساب Foldrun برای فلوها، زمان‌بندی ابری و کتابخانه.',
       about: 'درباره',
     },
+    resources: {
+      title: 'پروفایل‌های منابع',
+      hint: 'سقف CPU و حافظه‌ای که koder روی این کامپیوتر می‌تواند بگیرد. هر پروژه پروفایل پیش‌فرض را دنبال می‌کند یا پروفایل خودش را دارد.',
+      defaultProfile: 'پروفایل پیش‌فرض',
+      useDefault: 'پیش‌فرض',
+      custom: 'سفارشی…',
+      memory: 'حافظه',
+      apply: 'اعمال',
+      invalid: 'مقدار نامعتبر است. مثال: CPU برابر 2 و حافظه 4Gi.',
+      myProfiles: 'پروفایل‌های من',
+      noProfiles: 'هنوز پروفایل شخصی نساخته‌اید.',
+      profileName: 'نام پروفایل',
+      add: 'افزودن',
+      specHint: 'حافظه با Mi یا Gi، مثل 512Mi یا 4Gi. هر دو یا یکی از CPU و حافظه را می‌توانید بنویسید.',
+      light: 'سبک',
+      balanced: 'متعادل',
+      most: 'حداکثر',
+      off: 'بدون سقف',
+    },
     sidebar: {
       newChat: 'گفتگوی جدید',
       recents: 'اخیر',
@@ -741,8 +831,34 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       automation: 'اتوماسیون',
       settings: 'تنظیمات',
       searchChats: 'جستجو در گفتگوها...',
+      rename: 'تغییر نام',
+      editProject: 'ویرایش پروژه',
+      projects: 'پروژه‌ها',
+      noProjects: 'هنوز پروژه‌ای نیست',
+      noSessions: 'هنوز گفتگویی نیست',
+      noProjectGroup: 'بدون پروژه',
+      addProject: 'افزودن پروژه',
+      newProject: 'پروژه‌ی جدید',
+      newSessionIn: 'گفتگوی جدید در {project}',
+      searchSessions: 'جستجو در گفتگوهای کد...',
     },
     composer: {
+      plusMenu: 'افزودن',
+      assistantShort: 'دستیار',
+      modelPicker: 'مدل و میزان تفکر',
+      modelLabel: 'مدل',
+      effortLabel: 'میزان تفکر',
+      effortDefault: 'پیش‌فرض مدل',
+      modelNote: 'برای همین پروژه است و از پیام بعدی اعمال می‌شود.',
+      modelAfterFirst: 'پس از اولین پیام در این پروژه، koder عامل را می‌سازد و بعد می‌توانید مدل را انتخاب کنید.',
+      noSkills: 'مهارتی در این پروژه نیست.',
+      addSkill: 'افزودن مهارت…',
+      plusConnectors: 'اتصال‌ها و MCP',
+      plusSkills: 'مهارت‌ها',
+      plusGallery: 'گالری (نصب مهارت)',
+      plusFiles: 'فایل‌های پروژه',
+      context: 'زمینه',
+      contextHint: 'تخمین تقریبی اندازه‌ی گفتگو نسبت به پنجره‌ی زمینه (حدود هر چهار نویسه یک توکن). koder شمار دقیق نمی‌دهد.',
       chatSettings: 'تنظیمات گفتگو',
       projectSettings: 'تنظیمات پروژه',
       project: 'پروژه',
@@ -1068,6 +1184,19 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       done: 'Done',
       note: 'The owner role is transferred, not set; transfers and making admins are done in the dashboard. Some team actions work only from your own sign-in.',
     },
+    palette: {
+      title: 'Command palette',
+      placeholder: 'Search a command, page or chat…',
+      none: 'Nothing found.',
+      actions: 'Actions',
+      pages: 'Settings pages',
+      chats: 'Chats',
+      projects: 'Projects',
+      newChat: 'New chat',
+      exportChat: 'Export this chat (Markdown)',
+      goChat: 'Go to Chat',
+      goCode: 'Go to Code',
+    },
     models: {
       title: 'Models (API mode)',
       hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
@@ -1124,6 +1253,25 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       accountHint: 'Sign in to Foldrun for flows, cloud schedules and the library.',
       about: 'About',
     },
+    resources: {
+      title: 'Resource profiles',
+      hint: 'The CPU and memory koder may use on this computer. A project follows the default profile, or has its own.',
+      defaultProfile: 'Default profile',
+      useDefault: 'Default',
+      custom: 'Custom…',
+      memory: 'Memory',
+      apply: 'Apply',
+      invalid: 'Not a valid limit. For example CPU 2 and memory 4Gi.',
+      myProfiles: 'My profiles',
+      noProfiles: 'You have not made a profile yet.',
+      profileName: 'Profile name',
+      add: 'Add',
+      specHint: 'Memory ends in Mi or Gi, like 512Mi or 4Gi. You may give CPU, memory, or both.',
+      light: 'Light',
+      balanced: 'Balanced',
+      most: 'Most',
+      off: 'No limit',
+    },
     sidebar: {
       newChat: 'New chat',
       recents: 'Recents',
@@ -1131,8 +1279,34 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       automation: 'Automation',
       settings: 'Settings',
       searchChats: 'Search chats...',
+      rename: 'Rename',
+      editProject: 'Edit project',
+      projects: 'Projects',
+      noProjects: 'No projects yet',
+      noSessions: 'No conversations yet',
+      noProjectGroup: 'No project',
+      addProject: 'Add project',
+      newProject: 'New project',
+      newSessionIn: 'New conversation in {project}',
+      searchSessions: 'Search code conversations...',
     },
     composer: {
+      plusMenu: 'Add',
+      assistantShort: 'Assist',
+      modelPicker: 'Model and effort',
+      modelLabel: 'Model',
+      effortLabel: 'Effort',
+      effortDefault: 'Model default',
+      modelNote: 'Applies to this project, from the next message.',
+      modelAfterFirst: 'Send a first message in this project: koder creates its agent, then you can pick a model here.',
+      noSkills: 'No skills in this project yet.',
+      addSkill: 'Add a skill…',
+      plusConnectors: 'Connectors & MCP',
+      plusSkills: 'Skills',
+      plusGallery: 'Gallery (install a skill)',
+      plusFiles: 'Project files',
+      context: 'Context',
+      contextHint: 'A rough estimate of the chat\'s size against the context window (about four characters a token). koder does not report exact counts.',
       chatSettings: 'Chat settings',
       projectSettings: 'Project settings',
       project: 'Project',

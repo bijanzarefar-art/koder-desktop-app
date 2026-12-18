@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
   cloud_workspace TEXT,
   default_mode TEXT NOT NULL DEFAULT 'local' CHECK (default_mode IN ('local', 'cloud')),
   permission_policy TEXT NOT NULL DEFAULT 'ask' CHECK (permission_policy IN ('ask', 'auto_approve')),
-  resource_preset TEXT NOT NULL DEFAULT 'balanced' CHECK (resource_preset IN ('balanced', 'cpu=2,memory=4Gi', 'off')),
+  resource_preset TEXT NOT NULL DEFAULT 'default',
   local_only INTEGER NOT NULL DEFAULT 0,
   pinned INTEGER NOT NULL DEFAULT 0,
   last_opened_at INTEGER NOT NULL
