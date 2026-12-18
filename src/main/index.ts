@@ -1,0 +1,296 @@
+import path from 'node:path';
+import { app, BrowserWindow, ipcMain, Notification, powerMonitor, safeStorage, session, shell } from 'electron';
+import { IPC_CHANNELS } from '../shared/ipc';
+import { FoldrunOpenApiClient } from './cloud/openapi-client';
+import { openDatabase } from './db/database';
+import { KoderRepositories } from './db/repositories';
+import { registerCoreIpcHandlers } from './ipc/register';
+import { registerCloudIpcHandlers } from './ipc/register-cloud';
+import { registerScheduleIpcHandlers } from './ipc/register-schedules';
+import { KoderCliOps } from './koder/cli-ops';
+import { ProcessTreeManager } from './koder/process-tree';
+import { SessionManager } from './koder/session-manager';
+import { StatusTracker } from './status/status-tracker';
+import { LocalScheduler } from './scheduler/local-scheduler';
+import { type SafeCryptoAdapter, SecretStore } from './security/secret-store';
+import { buildCspHeader, validateExternalUrl } from './security/url-policy';
+import { SystemTrayManager } from './tray/system-tray';
+import { AppAutoUpdater } from './updater/auto-updater';
+
+let mainWindow: BrowserWindow | null = null;
+let sessionManager: SessionManager | null = null;
+let localScheduler: LocalScheduler | null = null;
+let trayManager: SystemTrayManager | null = null;
+let statusTracker: StatusTracker | null = null;
+let autoUpdater: AppAutoUpdater | null = null;
+let isQuitting = false;
+const processTree = new ProcessTreeManager();
+
+function createCryptoAdapter(): SafeCryptoAdapter {
+  const isE2e = process.env['KODER_E2E'] === '1';
+  return {
+    isEncryptionAvailable: () => safeStorage.isEncryptionAvailable() || isE2e,
+    encryptString: (plainText: string) => {
+      if (safeStorage.isEncryptionAvailable()) {
+        return safeStorage.encryptString(plainText);
+      }
+      return Buffer.from(plainText, 'utf8');
+    },
+    decryptString: (encrypted: Buffer) => {
+      if (safeStorage.isEncryptionAvailable()) {
+        return safeStorage.decryptString(encrypted);
+      }
+      return encrypted.toString('utf8');
+    },
+  };
+}
+
+function createMainWindow(): BrowserWindow {
+  const isDev = Boolean(process.env['ELECTRON_RENDERER_URL']);
+  const win = new BrowserWindow({
+    width: 1320,
+    height: 840,
+    minWidth: 960,
+    minHeight: 640,
+    show: false,
+    title: 'Koder Desktop',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+    },
+  });
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = validateExternalUrl(url);
+      void shell.openExternal(parsed.toString());
+    } catch {
+      // Blocked non-https popup
+    }
+    return { action: 'deny' };
+  });
+
+  win.webContents.on('will-navigate', (event, url) => {
+    const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
+    const isAllowedDev = isDev && rendererUrl && url.startsWith(rendererUrl);
+    const isAllowedProd = !isDev && url.startsWith('file://');
+    if (!isAllowedDev && !isAllowedProd) {
+      event.preventDefault();
+    }
+  });
+
+  win.on('close', (event) => {
+    if (
+      !isQuitting &&
+      process.env['KODER_E2E'] !== '1' &&
+      trayManager?.shouldKeepAliveInTray()
+    ) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
+
+  win.once('ready-to-show', () => {
+    win.show();
+  });
+
+  if (isDev && process.env['ELECTRON_RENDERER_URL']) {
+    void win.loadURL(process.env['ELECTRON_RENDERER_URL']);
+  } else {
+    void win.loadFile(path.join(__dirname, '../renderer/index.html'));
+  }
+
+  return win;
+}
+
+app.whenReady().then(() => {
+  const isDev = Boolean(process.env['ELECTRON_RENDERER_URL']);
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [buildCspHeader(isDev)],
+      },
+    });
+  });
+
+  const userDataDir = app.getPath('userData');
+  const db = openDatabase(path.join(userDataDir, 'koder.sqlite'));
+  const repos = new KoderRepositories(db);
+  const secretStore = new SecretStore(
+    path.join(userDataDir, 'secrets.enc.json'),
+    createCryptoAdapter(),
+  );
+
+  statusTracker = new StatusTracker(
+    (snapshot) => {
+      mainWindow?.webContents.send(IPC_CHANNELS.EVENT_STATUS, snapshot);
+      trayManager?.setStatus(snapshot.running, snapshot.waiting);
+      if (process.platform === 'darwin') app.dock?.setBadge(snapshot.waiting > 0 ? String(snapshot.waiting) : '');
+      else app.setBadgeCount(snapshot.waiting);
+    },
+    (notice) => {
+      if (process.env['KODER_E2E'] === '1' || !Notification.isSupported()) return;
+      if (mainWindow?.isFocused()) return; // the person is looking at it already
+      const title =
+        notice.kind === 'approval'
+          ? 'Koder: approval needed'
+          : notice.kind === 'failed'
+            ? 'Koder: a chat failed'
+            : 'Koder: a chat finished';
+      const body = notice.kind === 'approval' ? `${notice.text} file(s) wait for your review` : notice.text.slice(0, 140);
+      const n = new Notification({ title, body });
+      n.on('click', () => {
+        if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow();
+        mainWindow.show();
+        mainWindow.focus();
+        mainWindow.webContents.send(IPC_CHANNELS.EVENT_OPEN_SESSION, notice.sessionId);
+      });
+      n.show();
+    },
+  );
+
+  sessionManager = new SessionManager(
+    repos,
+    secretStore,
+    processTree,
+    {
+      onStreamEvent: (packet) => {
+        mainWindow?.webContents.send(IPC_CHANNELS.EVENT_STREAM, packet);
+        statusTracker?.onStream(packet);
+      },
+      onDiffReady: (bundle) => {
+        mainWindow?.webContents.send(IPC_CHANNELS.EVENT_DIFF_READY, bundle);
+        statusTracker?.onDiffReady(bundle);
+      },
+      onDiffResolved: (id) => statusTracker?.onDiffResolved(id),
+      onAuthRequired: () => {
+        mainWindow?.webContents.send(IPC_CHANNELS.EVENT_AUTH_REQUIRED);
+      },
+    },
+    path.join(userDataDir, 'chat-workspace'),
+  );
+
+  const cliOps = new KoderCliOps(repos, secretStore, processTree);
+  const apiClient = new FoldrunOpenApiClient(
+    () => repos.getAppSettings().serverUrl,
+    secretStore,
+    () => {
+      mainWindow?.webContents.send(IPC_CHANNELS.EVENT_AUTH_REQUIRED);
+    },
+  );
+
+  const scheduleLogsDir = path.join(userDataDir, 'schedule-logs');
+  localScheduler = new LocalScheduler(repos, secretStore, processTree, scheduleLogsDir, {
+    onScheduleUpdated: () => {
+      mainWindow?.webContents.send(IPC_CHANNELS.EVENT_SCHEDULE_UPDATED);
+      trayManager?.refreshMenu();
+    },
+    onNotify: (title, body) => {
+      if (process.env['KODER_E2E'] !== '1' && Notification.isSupported()) {
+        new Notification({ title, body }).show();
+      }
+    },
+  });
+
+  autoUpdater = new AppAutoUpdater(
+    () => Boolean(sessionManager?.hasActiveRuns() || localScheduler?.hasActiveRuns()),
+    (status) => {
+      mainWindow?.webContents.send(IPC_CHANNELS.EVENT_UPDATER_STATUS, status);
+    },
+  );
+  autoUpdater.init();
+
+  ipcMain.handle(IPC_CHANNELS.STATUS_GET, () => statusTracker!.snapshot());
+  ipcMain.handle(IPC_CHANNELS.STATUS_SET_BUDGET, (_ev, raw: unknown) => {
+    const usd = raw === null ? null : Number(raw);
+    if (usd !== null && (!Number.isFinite(usd) || usd < 0)) throw new Error('Invalid budget');
+    statusTracker!.setBudgetUsd(usd);
+    return statusTracker!.snapshot();
+  });
+
+  registerCoreIpcHandlers({
+    repos,
+    sessionManager,
+    getWindow: () => mainWindow,
+    runWorkspaceCheck: (wsPath) => cliOps.checkWorkspace(wsPath),
+    getUpdaterStatus: () => autoUpdater?.getStatus() ?? { state: 'idle' },
+    installUpdate: () =>
+      autoUpdater ? autoUpdater.installIfIdle() : Promise.resolve({ installed: false }),
+  });
+  registerCloudIpcHandlers({
+    repos,
+    secretStore,
+    apiClient,
+    cliOps,
+    getWindow: () => mainWindow,
+  });
+  registerScheduleIpcHandlers(repos, localScheduler, apiClient, scheduleLogsDir);
+
+  mainWindow = createMainWindow();
+
+  if (process.env['KODER_E2E'] !== '1') {
+    trayManager = new SystemTrayManager(
+      repos,
+      localScheduler,
+      () => {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+          mainWindow = createMainWindow();
+        } else {
+          mainWindow.show();
+          mainWindow.focus();
+        }
+      },
+      () => {
+        isQuitting = true;
+        app.quit();
+      },
+    );
+    trayManager.init();
+  }
+
+  localScheduler.start();
+  powerMonitor.on('resume', () => {
+    void localScheduler?.handleWakeOrStartup(Date.now());
+  });
+
+  app.on('activate', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      mainWindow = createMainWindow();
+    } else {
+      mainWindow.show();
+    }
+  });
+});
+
+let cleaningUp = false;
+app.on('before-quit', (event) => {
+  isQuitting = true;
+  if (cleaningUp) return;
+  localScheduler?.stop();
+  trayManager?.destroy();
+  if (processTree.hasActive() || sessionManager?.hasActiveRuns()) {
+    event.preventDefault();
+    cleaningUp = true;
+    void Promise.resolve(sessionManager?.shutdown())
+      .then(() => processTree.killAll())
+      .finally(() => {
+        app.quit();
+      });
+  }
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    if (
+      process.env['KODER_E2E'] === '1' ||
+      !trayManager?.shouldKeepAliveInTray()
+    ) {
+      app.quit();
+    }
+  }
+});

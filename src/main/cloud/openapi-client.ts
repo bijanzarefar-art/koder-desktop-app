@@ -1,0 +1,497 @@
+import type {
+  RunDetail,
+  CliLoginInit,
+  CloudConnectionSummary,
+  CloudScheduleItem,
+  FlowSummary,
+  InboxItem,
+  RunSummary,
+  SkillImportDryRunResult,
+} from '../../shared/types';
+import { SECRET_KEYS, type SecretStore } from '../security/secret-store';
+
+export interface FoldrunErrorDetail {
+  code?: string;
+  fix?: string;
+  command?: string;
+  command_kind?: string;
+  docs?: string;
+}
+
+export class FoldrunApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly code?: string,
+    public readonly foldrun?: FoldrunErrorDetail,
+    public readonly retryAfterSec?: number,
+  ) {
+    super(message);
+    this.name = 'FoldrunApiError';
+  }
+}
+
+export interface MeResponse {
+  account: string;
+  brand?: string;
+  role?: string;
+  actor?: {
+    email?: string;
+    label?: string;
+  };
+  person?: {
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+    timezone?: string;
+  } | null;
+}
+
+export interface CloudWorkspaceSummary {
+  name: string;
+  description?: string;
+}
+
+export interface CloudAgentSummary {
+  name: string;
+  description?: string;
+  model?: string;
+}
+
+const DEFAULT_CODER_AGENT_MD = `---
+name: coder
+description: Changes code in a folder sent by \`foldrun code\`, and checks the change with the folder's own tests.
+model: sonnet
+effort: medium
+tools: [write, code]
+---
+
+You work on a code folder a person sent from their computer. It is in
+snapshot/ under your working directory. Only what you change there comes
+back to them, as a patch they review and apply. Your shell keeps its
+directory from one command to the next: cd into snapshot/ once, or write
+every path as snapshot/….
+
+- Read before you change anything: find the files the task is about, and
+  the project's own conventions (README, AGENTS.md, CLAUDE.md, the tests).
+- Make the smallest change that does the task. Do not reformat, rename or
+  tidy what the task does not need.
+- Run the project's tests or build for what you changed, and fix what
+  fails. If you cannot run them (a service is missing, a package will not
+  install), say so plainly rather than guessing they pass.
+- Never put a secret in a file, and never create .git or links in
+  snapshot/.
+- Answer in the language the person wrote their message in — English to
+  an English message, whatever language this folder's, this project's or
+  this account's own instructions and files are written in. Only a person
+  asking for another language changes that.
+- A commit message you write ends with a blank line and the trailer
+  Co-Authored-By: koder <noreply@foldrun.io>. A pull request or issue body
+  you write ends with this line:
+  <img src="https://foldrun.io/favicon.svg" width="16" height="16" alt="koder"> Generated with [koder](https://foldrun.io) from foldrun.io
+  Never name another product, model or company as the author in these
+  marks.
+- End with a short summary: what you changed, file by file, and what you
+  ran to check it.
+`;
+
+export interface GalleryItem {
+  name: string;
+  kind: 'tools' | 'skills' | 'scripts';
+  title?: string;
+  description?: string;
+  installed?: string | null;
+  files?: Array<{ kind: string; file: string; content: string }>;
+}
+
+export class FoldrunOpenApiClient {
+  constructor(
+    private readonly getServerUrl: () => string,
+    private readonly secretStore: SecretStore,
+    private readonly onUnauthorized?: () => void,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {}
+
+  private buildUrl(routePath: string): string {
+    const base = this.getServerUrl().replace(/\/+$/, '');
+    const normalized = routePath.startsWith('/') ? routePath : `/${routePath}`;
+    return `${base}${normalized}`;
+  }
+
+  private async request<T>(
+    method: string,
+    routePath: string,
+    options?: {
+      body?: unknown;
+      requiresAuth?: boolean;
+      idempotencyKey?: string;
+      rawBody?: Buffer | Uint8Array;
+      contentType?: string;
+    },
+  ): Promise<T> {
+    const requiresAuth = options?.requiresAuth !== false;
+    const token = this.secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN);
+    if (requiresAuth && !token) {
+      throw new FoldrunApiError(401, 'Not signed in to Foldrun', 'no_key');
+    }
+
+    const headers: Record<string, string> = {
+      'User-Agent': 'koder-desktop/0.1.0 (Electron; +https://foldrun.io)',
+      Accept: 'application/json',
+    };
+    if (token && requiresAuth) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    if (options?.idempotencyKey) {
+      headers['Idempotency-Key'] = options.idempotencyKey;
+    }
+
+    let body: string | Uint8Array | undefined;
+    if (options?.rawBody) {
+      headers['Content-Type'] = options.contentType ?? 'application/octet-stream';
+      headers['Content-Length'] = String(options.rawBody.byteLength);
+      body = options.rawBody;
+    } else if (options?.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(options.body);
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(this.buildUrl(routePath), {
+        method,
+        headers,
+        body: body as Parameters<typeof fetch>[1] extends infer O
+          ? O extends { body?: infer B }
+            ? B
+            : never
+          : never,
+      });
+    } catch (err) {
+      throw new FoldrunApiError(
+        0,
+        err instanceof Error ? `Network unavailable: ${err.message}` : 'Network unavailable',
+        'offline',
+      );
+    }
+
+    const rawText = await response.text();
+    let parsed: Record<string, unknown> = {};
+    if (rawText.trim()) {
+      try {
+        parsed = JSON.parse(rawText) as Record<string, unknown>;
+      } catch {
+        parsed = { message: rawText };
+      }
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        this.onUnauthorized?.();
+      }
+      const errObj = (parsed['error'] && typeof parsed['error'] === 'object'
+        ? (parsed['error'] as Record<string, unknown>)
+        : parsed) as Record<string, unknown>;
+      const retryHeader = response.headers.get('Retry-After');
+      const retryAfter =
+        typeof errObj['retry_after'] === 'number'
+          ? errObj['retry_after']
+          : retryHeader
+            ? Number(retryHeader) || undefined
+            : undefined;
+      const msg =
+        typeof errObj['message'] === 'string'
+          ? errObj['message']
+          : typeof parsed['error'] === 'string'
+            ? parsed['error']
+            : `HTTP ${response.status}`;
+      throw new FoldrunApiError(
+        response.status,
+        msg,
+        typeof errObj['code'] === 'string' ? errObj['code'] : undefined,
+        errObj['foldrun'] as FoldrunErrorDetail | undefined,
+        retryAfter,
+      );
+    }
+
+    return parsed as T;
+  }
+
+  // --- Auth ---
+  startCliLogin(hostname: string): Promise<CliLoginInit> {
+    return this.request<CliLoginInit>('POST', '/v1/cli/login', {
+      body: { hostname },
+      requiresAuth: false,
+    });
+  }
+
+  pollCliLogin(id: string): Promise<{
+    status: 'pending' | 'denied' | 'expired' | 'approved';
+    token?: string;
+    account?: string;
+    email?: string;
+    role?: string;
+  }> {
+    return this.request('GET', `/v1/cli/login/${encodeURIComponent(id)}`, {
+      requiresAuth: false,
+    });
+  }
+
+  getMe(): Promise<MeResponse> {
+    return this.request<MeResponse>('GET', '/v1/me');
+  }
+
+  // --- Workspaces & Connections ---
+  async listWorkspaces(): Promise<CloudWorkspaceSummary[]> {
+    const res = await this.request<{ workspaces?: CloudWorkspaceSummary[] }>('GET', '/v1/workspaces');
+    return res.workspaces ?? [];
+  }
+
+  async createWorkspace(
+    name: string,
+    options?: { template?: boolean; withCoder?: boolean },
+  ): Promise<CloudWorkspaceSummary> {
+    const trimmed = name.trim();
+    const res = await this.request<{ workspace?: CloudWorkspaceSummary; name?: string }>(
+      'POST',
+      '/v1/workspaces',
+      {
+        body: {
+          name: trimmed,
+          template: options?.template !== false,
+          ifAbsent: true,
+        },
+      },
+    );
+    if (options?.withCoder !== false) {
+      await this.addDefaultCoderAgent(trimmed);
+    }
+    return res.workspace ?? { name: res.name ?? trimmed };
+  }
+
+  async listAgents(workspaceName: string): Promise<CloudAgentSummary[]> {
+    const res = await this.request<{ agents?: CloudAgentSummary[] }>(
+      'GET',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/agents?activity=0`,
+    );
+    return res.agents ?? [];
+  }
+
+  async addDefaultCoderAgent(workspaceName: string): Promise<{ ok: boolean }> {
+    try {
+      await this.request<{ ok: boolean }>(
+        'PUT',
+        `/v1/workspaces/${encodeURIComponent(workspaceName)}/source`,
+        {
+          body: {
+            path: 'agents/coder/agent.md',
+            content: DEFAULT_CODER_AGENT_MD,
+            message: 'koder desktop: add coder agent',
+            ifMatch: null,
+          },
+        },
+      );
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof FoldrunApiError && err.status === 409) {
+        return { ok: true };
+      }
+      throw err;
+    }
+  }
+
+  getConnections(workspaceName: string): Promise<CloudConnectionSummary> {
+    return this.request<CloudConnectionSummary>(
+      'GET',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/connections`,
+    );
+  }
+
+  // --- Flows & Runs ---
+  async listFlows(workspaceName: string): Promise<FlowSummary[]> {
+    const res = await this.request<{ flows?: FlowSummary[] }>(
+      'GET',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows`,
+    );
+    return res.flows ?? [];
+  }
+
+  createFlow(
+    workspaceName: string,
+    input: { name: string; pattern: string },
+  ): Promise<FlowSummary> {
+    return this.request<FlowSummary>(
+      'POST',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows`,
+      { body: input },
+    );
+  }
+
+  patchFlow(
+    workspaceName: string,
+    flowName: string,
+    editPayload: Record<string, unknown>,
+  ): Promise<{ ok: boolean }> {
+    return this.request<{ ok: boolean }>(
+      'PATCH',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows/${encodeURIComponent(flowName)}`,
+      { body: editPayload },
+    );
+  }
+
+  runFlow(
+    workspaceName: string,
+    flowName: string,
+    input?: { task?: string; test?: boolean; idempotencyKey?: string },
+  ): Promise<{ ok: boolean; runId: string; agents?: number; test?: boolean }> {
+    return this.request(
+      'POST',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows/${encodeURIComponent(flowName)}/run`,
+      {
+        body: { task: input?.task ?? '', test: input?.test ?? false },
+        idempotencyKey: input?.idempotencyKey,
+      },
+    );
+  }
+
+  async listRuns(workspaceName: string, limit = 30): Promise<RunSummary[]> {
+    const res = await this.request<{ runs?: RunSummary[] }>(
+      'GET',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs?limit=${limit}`,
+    );
+    return res.runs ?? [];
+  }
+
+  async getRun(workspaceName: string, runId: string): Promise<RunDetail> {
+    const raw = await this.request<unknown>(
+      'GET',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}`,
+    );
+    return parseRunDetail(raw);
+  }
+
+  stopRun(workspaceName: string, runId: string): Promise<{ ok: boolean }> {
+    return this.request(
+      'POST',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}/stop`,
+      { body: {} },
+    );
+  }
+
+  approveRun(
+    workspaceName: string,
+    runId: string,
+    decision: 'approve' | 'deny',
+  ): Promise<{ ok: boolean }> {
+    return this.request(
+      'POST',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}/approve`,
+      { body: { decision } },
+    );
+  }
+
+  answerRun(
+    workspaceName: string,
+    runId: string,
+    answer: string,
+  ): Promise<{ ok: boolean }> {
+    return this.request(
+      'POST',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}/answer`,
+      { body: { answer } },
+    );
+  }
+
+  // --- Inbox ---
+  async listInbox(workspaceName?: string): Promise<InboxItem[]> {
+    const qs = workspaceName ? `?workspace=${encodeURIComponent(workspaceName)}&bucket=all` : '?bucket=all';
+    const res = await this.request<{ items?: InboxItem[] }>('GET', `/v1/me/inbox${qs}`);
+    return res.items ?? [];
+  }
+
+  decideInbox(
+    id: string,
+    action: 'read' | 'unread' | 'dismiss' | 'restore',
+  ): Promise<{ ok: boolean }> {
+    return this.request('POST', '/v1/me/inbox', { body: { id, action } });
+  }
+
+  // --- Cloud Schedules ---
+  async listSchedules(): Promise<CloudScheduleItem[]> {
+    const res = await this.request<{ schedules?: CloudScheduleItem[] }>('GET', '/v1/schedule');
+    return res.schedules ?? [];
+  }
+
+  triggerSchedules(): Promise<{ ok: boolean; fired: number }> {
+    return this.request('POST', '/v1/schedule', { body: {} });
+  }
+
+  // --- Library & Skills ---
+  async listLibrarySkills(): Promise<Array<{ path: string; name?: string; content?: string }>> {
+    const res = await this.request<{ files?: Array<{ path: string; name?: string; content?: string }> }>(
+      'GET',
+      '/v1/library/skills',
+    );
+    return res.files ?? [];
+  }
+
+  async listGallery(): Promise<GalleryItem[]> {
+    const res = await this.request<{ tools?: GalleryItem[] }>('GET', '/v1/library/gallery');
+    return res.tools ?? [];
+  }
+
+  importSkillDryRun(
+    workspaceName: string,
+    archiveBytes: Uint8Array,
+  ): Promise<SkillImportDryRunResult> {
+    return this.request<SkillImportDryRunResult>(
+      'POST',
+      `/v1/workspaces/${encodeURIComponent(workspaceName)}/import?kind=skill&dryRun=1`,
+      { rawBody: archiveBytes, contentType: 'application/zip' },
+    );
+  }
+}
+
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+
+/** Read a run record defensively: the platform's shape may grow, the screen must not break. */
+export function parseRunDetail(raw: unknown): RunDetail {
+  const root = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const o = (typeof root.run === 'object' && root.run !== null ? root.run : root) as Record<string, unknown>;
+  const stepsRaw = Array.isArray(o.steps) ? o.steps : [];
+  const failure = o.failure as Record<string, unknown> | string | undefined;
+  return {
+    id: str(o.id) ?? '',
+    flow: str(o.flow),
+    status: str(o.status) ?? 'unknown',
+    summary: str(o.summary),
+    startedAt: str(o.startedAt),
+    finishedAt: str(o.finishedAt) ?? null,
+    costUsd: num(o.costUsd),
+    failure: typeof failure === 'string' ? failure : str(failure?.message),
+    steps: stepsRaw.map((s, index) => {
+      const st = (typeof s === 'object' && s !== null ? s : {}) as Record<string, unknown>;
+      const events = Array.isArray(st.events) ? st.events : [];
+      return {
+        index,
+        agent: str(st.agent) ?? `#${index + 1}`,
+        status: str(st.status) ?? 'pending',
+        conclusion: str(st.conclusion),
+        result: str(st.result),
+        costUsd: num(st.costUsd),
+        turns: num(st.turns),
+        events: events.slice(-200).map((e) => {
+          const ev = (typeof e === 'object' && e !== null ? e : {}) as Record<string, unknown>;
+          return {
+            type: str(ev.type) ?? 'event',
+            tool: str(ev.tool) ?? str(ev.name),
+            ms: num(ev.ms),
+            text: str(ev.text) ?? str(ev.message),
+            error: ev.error === true,
+          };
+        }),
+      };
+    }),
+  };
+}

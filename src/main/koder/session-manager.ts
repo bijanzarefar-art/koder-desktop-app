@@ -1,0 +1,323 @@
+import { randomUUID } from 'node:crypto';
+import type { ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import type {
+  KoderStreamEvent,
+  PendingDiffBundle,
+  RendererStreamPacket,
+  SessionRecord,
+  ToolEventRecord,
+} from '../../shared/types';
+import type { KoderRepositories } from '../db/repositories';
+import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret-store';
+import { DiffEngine } from './diff-engine';
+import { resolveKoderEntry } from './paths';
+import { buildKoderArgs, PermissionGateMachine } from './permission-gate';
+import { ProcessTreeManager } from './process-tree';
+import { StreamJsonParser } from './stream-parser';
+
+interface ActiveTurnState {
+  child: ChildProcess;
+  sessionId: string;
+  cancelled: boolean;
+  assistantTextChunks: string[];
+  toolEvents: ToolEventRecord[];
+  stderrLines: string[];
+  finished: boolean;
+}
+
+export interface SessionManagerCallbacks {
+  onStreamEvent: (packet: RendererStreamPacket) => void;
+  onDiffReady: (bundle: PendingDiffBundle) => void;
+  onDiffResolved?: (sessionId: string) => void;
+  onAuthRequired: () => void;
+}
+
+export class SessionManager {
+  private readonly activeTurns = new Map<string, ActiveTurnState>();
+  private readonly gate = new PermissionGateMachine();
+  private readonly diffEngine = new DiffEngine();
+
+  constructor(
+    private readonly repos: KoderRepositories,
+    private readonly secretStore: SecretStore,
+    private readonly processTree: ProcessTreeManager,
+    private readonly callbacks: SessionManagerCallbacks,
+    private readonly defaultChatDir: string = os.tmpdir(),
+  ) {}
+
+  hasActiveRuns(): boolean {
+    return this.activeTurns.size > 0;
+  }
+
+  getPendingDiff(sessionId: string): PendingDiffBundle | null {
+    return this.diffEngine.getPending(sessionId);
+  }
+
+  approveDiff(sessionId: string): void {
+    this.diffEngine.approvePending(sessionId);
+    this.callbacks.onDiffResolved?.(sessionId);
+    if (this.gate.getState(sessionId) === 'awaiting_approval') {
+      this.gate.approve(sessionId);
+    }
+  }
+
+  rejectDiff(sessionId: string): void {
+    this.diffEngine.rejectAndRevert(sessionId);
+    this.callbacks.onDiffResolved?.(sessionId);
+    if (this.gate.getState(sessionId) === 'awaiting_approval') {
+      this.gate.reject(sessionId);
+    }
+  }
+
+  resumeSession(sessionId: string): SessionRecord {
+    return this.repos.updateSessionMeta(sessionId, { crashed: false });
+  }
+
+  async cancelTurn(sessionId: string): Promise<void> {
+    const active = this.activeTurns.get(sessionId);
+    if (!active) return;
+    active.cancelled = true;
+    const closedPromise = new Promise<void>((resolve) => {
+      active.child.once('close', () => resolve());
+      setTimeout(resolve, 1000);
+    });
+    await this.processTree.killProcessTree(active.child.pid);
+    await closedPromise;
+    this.activeTurns.delete(sessionId);
+  }
+
+  async shutdown(): Promise<void> {
+    for (const active of this.activeTurns.values()) {
+      active.cancelled = true;
+    }
+    await this.processTree.killAll();
+    this.activeTurns.clear();
+  }
+
+  async sendMessage(params: {
+    sessionId: string;
+    text: string;
+    attachments?: string[];
+  }): Promise<{ accepted: boolean }> {
+    const session = this.repos.getSession(params.sessionId);
+    if (!session) {
+      throw new Error(`Session not found: ${params.sessionId}`);
+    }
+    if (this.activeTurns.has(session.id)) {
+      throw new Error('A turn is already running for this session');
+    }
+
+    const workspace = session.workspaceId ? this.repos.getWorkspace(session.workspaceId) : null;
+    const workspacePath = workspace?.localPath ?? this.defaultChatDir;
+    if (!workspace) {
+      fs.mkdirSync(workspacePath, { recursive: true });
+    } else if (!fs.existsSync(workspacePath)) {
+      throw new Error(`Workspace folder does not exist: ${workspacePath}`);
+    }
+
+    if (session.mode === 'code' && workspace) {
+      await this.diffEngine.capturePreTurnSnapshot(session.id, workspace.localPath);
+    }
+
+    // Persist user turn in SQLite first
+    this.repos.addMessage({
+      sessionId: session.id,
+      role: 'user',
+      content: {
+        text: params.text,
+        attachments: params.attachments,
+      },
+    });
+
+    const settings = this.repos.getAppSettings();
+    const token = this.secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN);
+    const koderEntry = resolveKoderEntry();
+
+    const args = buildKoderArgs({
+      workspacePath,
+      mode: workspace?.defaultMode ?? 'local',
+      permissionPolicy: workspace?.permissionPolicy ?? 'ask',
+      resourcePreset: workspace?.resourcePreset ?? 'balanced',
+      localOnly: workspace?.localOnly ?? false,
+      cloudWorkspace: workspace?.cloudWorkspace ?? settings.defaultCloudWorkspace ?? null,
+      contextId: session.koderContextId,
+      continueSession: Boolean(session.crashed && !session.koderContextId),
+    });
+
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      FOLDRUN_URL: settings.serverUrl,
+      ...(token ? { FOLDRUN_TOKEN: token } : {}),
+    };
+
+    const spawnCmd = koderEntry === 'koder' ? 'koder' : process.execPath;
+    const spawnArgs = koderEntry === 'koder' ? args : [koderEntry, ...args];
+
+    const child = this.processTree.spawnDetachedGroup(spawnCmd, spawnArgs, {
+      cwd: workspacePath,
+      env: childEnv,
+    });
+
+    const turnState: ActiveTurnState = {
+      child,
+      sessionId: session.id,
+      cancelled: false,
+      assistantTextChunks: [],
+      toolEvents: [],
+      stderrLines: [],
+      finished: false,
+    };
+    this.activeTurns.set(session.id, turnState);
+
+    const parser = new StreamJsonParser();
+
+    const handleEvent = (ev: KoderStreamEvent) => {
+      if (ev.type === 'system' && ev.session_id) {
+        this.repos.updateSessionMeta(session.id, {
+          koderContextId: ev.session_id,
+          crashed: false,
+        });
+      } else if (ev.type === 'message') {
+        turnState.assistantTextChunks.push(ev.text);
+      } else if (ev.type === 'tool_call') {
+        turnState.toolEvents.push({
+          id: ev.call ?? randomUUID(),
+          callId: ev.call,
+          tool: ev.tool,
+          agent: ev.agent,
+          subagent: ev.subagent,
+          status: 'running',
+          timestamp: ev.t ?? new Date().toISOString(),
+          inputPreview: ev.input !== undefined ? JSON.stringify(ev.input).slice(0, 300) : undefined,
+        });
+      } else if (ev.type === 'tool_result') {
+        const existing = turnState.toolEvents.find(
+          (t) => (ev.call && t.callId === ev.call) || (t.tool === ev.tool && t.status === 'running'),
+        );
+        const outputPreview =
+          ev.output !== undefined
+            ? redactSecrets(
+                typeof ev.output === 'string' ? ev.output : JSON.stringify(ev.output),
+                this.secretStore.listAllSecretValues(),
+              ).slice(0, 400)
+            : undefined;
+        if (existing) {
+          existing.status = ev.error ? 'error' : 'completed';
+          existing.ms = ev.ms;
+          existing.outputPreview = outputPreview;
+        } else {
+          turnState.toolEvents.push({
+            id: ev.call ?? randomUUID(),
+            callId: ev.call,
+            tool: ev.tool,
+            agent: ev.agent,
+            subagent: ev.subagent,
+            status: ev.error ? 'error' : 'completed',
+            ms: ev.ms,
+            timestamp: ev.t ?? new Date().toISOString(),
+            outputPreview,
+          });
+        }
+      } else if (ev.type === 'result') {
+        turnState.finished = true;
+        if (ev.session_id) {
+          this.repos.updateSessionMeta(session.id, {
+            koderContextId: ev.session_id,
+            crashed: false,
+          });
+        }
+        const finalText = ev.result || turnState.assistantTextChunks.join('\n\n');
+        this.repos.addMessage({
+          sessionId: session.id,
+          role: 'assistant',
+          content: {
+            text: redactSecrets(finalText, this.secretStore.listAllSecretValues()),
+            error: ev.error
+              ? redactSecrets(ev.error, this.secretStore.listAllSecretValues())
+              : undefined,
+            costUsd: ev.cost_usd,
+            runId: ev.run_id,
+            applied: ev.applied,
+          },
+          toolEvents: turnState.toolEvents,
+        });
+      }
+
+      this.callbacks.onStreamEvent({
+        sessionId: session.id,
+        event: ev,
+      });
+    };
+
+    child.stdout?.on('data', (chunk: Buffer) => {
+      for (const ev of parser.push(chunk)) {
+        handleEvent(ev);
+      }
+    });
+
+    child.stderr?.on('data', (chunk: Buffer) => {
+      const text = redactSecrets(chunk.toString('utf8'), this.secretStore.listAllSecretValues());
+      turnState.stderrLines.push(text);
+      if (/\b401\b|authentication_error|key_revoked|key_expired/i.test(text)) {
+        this.callbacks.onAuthRequired();
+      }
+    });
+
+    child.once('close', async (code) => {
+      for (const ev of parser.flush()) {
+        handleEvent(ev);
+      }
+      this.activeTurns.delete(session.id);
+
+      if (!turnState.finished) {
+        const stderrSummary = turnState.stderrLines.join('').trim();
+        const isCancelled = turnState.cancelled;
+        if (!isCancelled) {
+          this.repos.updateSessionMeta(session.id, { crashed: true });
+        }
+        const syntheticResult: KoderStreamEvent = {
+          type: 'result',
+          status: isCancelled ? 'cancelled' : 'failed',
+          is_error: !isCancelled,
+          result: turnState.assistantTextChunks.join('\n\n'),
+          error: isCancelled
+            ? 'Turn cancelled'
+            : stderrSummary || `koder process exited unexpectedly (code ${String(code)})`,
+        };
+        handleEvent(syntheticResult);
+      }
+
+      if (session.mode === 'code' && workspace) {
+        const diffBundle = await this.diffEngine.computePostTurnDiff(
+          session.id,
+          workspace.id,
+          workspace.localPath,
+        );
+        if (diffBundle && this.gate.requiresManualApproval(workspace.permissionPolicy, true)) {
+          this.gate.markPending(session.id);
+          this.callbacks.onDiffReady(diffBundle);
+        } else if (diffBundle) {
+          this.callbacks.onDiffReady(diffBundle);
+        }
+      }
+    });
+
+    const attachmentNote =
+      params.attachments && params.attachments.length > 0
+        ? `\n\n[Attached files: ${params.attachments.join(', ')}]`
+        : '';
+
+    const payload = JSON.stringify({
+      type: 'user',
+      text: `${params.text}${attachmentNote}`,
+    });
+
+    child.stdin?.write(`${payload}\n`, 'utf8');
+    child.stdin?.end();
+
+    return { accepted: true };
+  }
+}

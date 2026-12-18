@@ -1,0 +1,774 @@
+import type { AppLocale, AppModule } from '@shared/types';
+
+export interface TranslationDict {
+  appName: string;
+  tagline: string;
+  directionLabel: string;
+  switchLanguage: string;
+  modules: Record<AppModule, string>;
+  moduleDescriptions: Record<AppModule, string>;
+  common: {
+    local: string;
+    cloud: string;
+    ask: string;
+    autoApprove: string;
+    connected: string;
+    offline: string;
+    signIn: string;
+    signOut: string;
+    openFolder: string;
+    newSession: string;
+    searchPlaceholder: string;
+    send: string;
+    cancel: string;
+    save: string;
+    delete: string;
+    edit: string;
+    close: string;
+    approve: string;
+    reject: string;
+    runNow: string;
+    enable: string;
+    enabled: string;
+    disabled: string;
+    noWorkspace: string;
+    selectWorkspace: string;
+    assistantMode: string;
+    inspectDiff: string;
+    confirm: string;
+    loading: string;
+    refresh: string;
+    copy: string;
+    copied: string;
+  };
+  chat: {
+    emptyTitle: string;
+    emptySubtitle: string;
+    inputPlaceholder: string;
+    attachFile: string;
+    insertSkill: string;
+    crashedBanner: string;
+    resumeSession: string;
+    sessionsTitle: string;
+  };
+  code: {
+    headerTitle: string;
+    permissionAskDesc: string;
+    permissionAutoDesc: string;
+    autoApproveWarningTitle: string;
+    autoApproveWarningBody: string;
+    cloudSwitchTitle: string;
+    cloudSwitchBody: string;
+    resourceLimit: string;
+    diffDrawerTitle: string;
+    noPendingDiffs: string;
+    approveAndApply: string;
+    rejectAndRevert: string;
+    gitMode: string;
+    snapshotMode: string;
+    runCheck: string;
+  };
+  connectors: {
+    title: string;
+    localMcpTitle: string;
+    cloudConnectionsTitle: string;
+    addConnector: string;
+    oauthConnect: string;
+    transport: string;
+    target: string;
+    argsLabel: string;
+    envKeysLabel: string;
+    noConnectors: string;
+  };
+  skills: {
+    title: string;
+    localSkills: string;
+    cloudLibrary: string;
+    importSkill: string;
+    importHint: string;
+    dryRunButton: string;
+    installButton: string;
+    editSkill: string;
+    findingsTitle: string;
+    noSkills: string;
+  };
+  flows: {
+    title: string;
+    flowsTab: string;
+    runsTab: string;
+    inboxTab: string;
+    newFlow: string;
+    pattern: string;
+    runFlow: string;
+    testRun: string;
+    stepperTitle: string;
+    addStep: string;
+    inboxEmpty: string;
+    answerPrompt: string;
+  };
+  schedules: {
+    title: string;
+    allTab: string;
+    localTab: string;
+    cloudTab: string;
+    newSchedule: string;
+    scheduleName: string;
+    cronExpression: string;
+    simpleMode: string;
+    rawCronMode: string;
+    nextRuns: string;
+    missedPolicy: string;
+    missedSkip: string;
+    missedRunOnce: string;
+    timeoutSec: string;
+    triggerCloud: string;
+    runHistory: string;
+    viewLog: string;
+    noSchedules: string;
+  };
+  status: {
+    running: string;
+    waiting: string;
+    idle: string;
+    chats: string;
+    nothingRunning: string;
+    needsApproval: string;
+    budget: string;
+    budgetHint: string;
+    budgetNear: string;
+    budgetOver: string;
+  };
+  runs: {
+    title: string;
+    details: string;
+    live: string;
+    trail: string;
+    output: string;
+    noOutput: string;
+    turns: string;
+  };
+  files: {
+    title: string;
+    hint: string;
+    noProject: string;
+    projectRoot: string;
+    empty: string;
+    pick: string;
+    unsaved: string;
+    notEditable: string;
+    newFile: string;
+    newHint: string;
+    create: string;
+    discard: string;
+    deleteTitle: string;
+    deleteBody: string;
+  };
+  models: {
+    title: string;
+    hint: string;
+    signInFirst: string;
+    current: string;
+    sourceFoldrun: string;
+    sourceOwn: string;
+    notChosen: string;
+    keySaved: string;
+    foldrunTitle: string;
+    foldrunHint: string;
+    ownTitle: string;
+    ownHint: string;
+    byokOff: string;
+    keyStorage: string;
+    saveAndUse: string;
+    switchToOwn: string;
+    removeKey: string;
+    showPrices: string;
+    perChatHint: string;
+    confirmTitle: string;
+    confirmBody: string;
+  };
+  settings: {
+    title: string;
+    models: string;
+    files: string;
+    back: string;
+    general: string;
+    chat: string;
+    projects: string;
+    connectors: string;
+    skills: string;
+    account: string;
+    appearance: string;
+    theme: string;
+    themeLight: string;
+    themeDark: string;
+    language: string;
+    languageHint: string;
+    defaultAssistant: string;
+    defaultAssistantHint: string;
+    permissionTitle: string;
+    permissionHint: string;
+    projectsHint: string;
+    noProjects: string;
+    newProject: string;
+    accountHint: string;
+    about: string;
+  };
+  sidebar: {
+    newChat: string;
+    recents: string;
+    noChats: string;
+    automation: string;
+    settings: string;
+    searchChats: string;
+  };
+  composer: {
+    chatSettings: string;
+    projectSettings: string;
+    project: string;
+    noProject: string;
+    slashHint: string;
+    noCommands: string;
+    skill: string;
+    command: string;
+    manageProject: string;
+    runMode: string;
+    permission: string;
+    resources: string;
+  };
+  auth: {
+    title: string;
+    serverUrl: string;
+    apiKeyTab: string;
+    browserLoginTab: string;
+    apiKeyLabel: string;
+    startBrowserLogin: string;
+    waitingApproval: string;
+    deviceCodeLabel: string;
+    openVerifyUrl: string;
+  };
+}
+
+export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
+  fa: {
+    appName: 'Koder Desktop',
+    tagline: 'دستیار کدنویسی بومی روی موتور koder',
+    directionLabel: 'RTL (فارسی)',
+    switchLanguage: 'EN / فارسی',
+    modules: {
+      chat: 'گفتگو (Chat)',
+      code: 'کدنویسی (Code)',
+      connectors: 'اتصال‌ها و MCP',
+      skills: 'مهارت‌ها (Skills)',
+      flows: 'فلوها و صندوق تایید',
+      schedules: 'زمان‌بندی‌ها',
+    },
+    moduleDescriptions: {
+      chat: 'گفتگوی جریانی با تاریخچه آفلاین، ضمیمه فایل و دستورهای /skill',
+      code: 'کار روی فولدر محلی یا ابری همراه با نمایش زنده Diff و دروازه مجوز Ask',
+      connectors: 'مدیریت سرورهای MCP (stdio / SSE / Streamable HTTP) و اتصال OAuth',
+      skills: 'مدیریت و ویرایش SKILL.md، کتابخانه ابری و ایمپورت امن بسته‌های مهارت',
+      flows: 'ساخت و اجرای مرحله‌ای Flowها (Stepper) و مدیریت صندوق تاییدها',
+      schedules: 'زمان‌بندی هیبریدی لوکال (System Tray با croner) و ابری (Foldrun Cloud)',
+    },
+    common: {
+      local: 'لوکال',
+      cloud: 'ابری (Cloud)',
+      ask: 'تایید دستی (Ask)',
+      autoApprove: 'تایید خودکار',
+      connected: 'متصل',
+      offline: 'آفلاین',
+      signIn: 'اتصال حساب Foldrun',
+      signOut: 'خروج از حساب',
+      openFolder: 'باز کردن فولدر',
+      newSession: 'سشن جدید',
+      searchPlaceholder: 'جستجو در سشن‌ها...',
+      send: 'ارسال',
+      cancel: 'توقف / لغو',
+      save: 'ذخیره',
+      delete: 'حذف',
+      edit: 'ویرایش',
+      close: 'بستن',
+      approve: 'تایید',
+      reject: 'رد',
+      runNow: 'اجرای فوری',
+      enable: 'فعال‌سازی',
+      enabled: 'فعال',
+      disabled: 'غیرفعال',
+      noWorkspace: 'فولدری انتخاب نشده',
+      selectWorkspace: 'انتخاب Workspace',
+      assistantMode: 'حالت koder assistant',
+      inspectDiff: 'بررسی تغییرات (Diff)',
+      confirm: 'تایید و ادامه',
+      loading: 'در حال بارگذاری...',
+      refresh: 'بروزرسانی',
+      copy: 'کپی',
+      copied: 'کپی شد',
+    },
+    chat: {
+      emptyTitle: 'گفتگوی جدید را آغاز کنید',
+      emptySubtitle: 'پیام خود را به فارسی یا انگلیسی بنویسید؛ بلوک‌های کد و مسیرها به‌صورت خودکار LTR نمایش داده می‌شوند.',
+      inputPlaceholder: 'پیام خود را بنویسید... (برای مهارت‌ها و دستورها \u2066/\u2069 بزنید)',
+      attachFile: 'ضمیمه فایل',
+      insertSkill: 'افزودن \u2066/skill\u2069',
+      crashedBanner: 'پردازش قبلی koder به‌طور غیرمنتظره متوقف شد. تاریخچه محفوظ است.',
+      resumeSession: 'ادامه سشن (--continue)',
+      sessionsTitle: 'تاریخچه گفتگوها',
+    },
+    code: {
+      headerTitle: 'محیط کدنویسی محلی / ابری',
+      permissionAskDesc: 'پیش از اعمال تغییرات یا اجرای دستور، تایید شما گرفته می‌شود.',
+      permissionAutoDesc: 'هشدار: تغییرات بدون پرسش اعمال می‌شوند (--yes).',
+      autoApproveWarningTitle: 'فعال‌سازی حالت Auto-approve؟',
+      autoApproveWarningBody: 'در این حالت koder با پرچم --yes اجرا می‌شود و فایل‌های داخل این Workspace را بدون پرسش تغییر می‌دهد. آیا مطمئن هستید؟',
+      cloudSwitchTitle: 'ارسال Workspace به Cloud Sandbox؟',
+      cloudSwitchBody: 'با جابه‌جایی به حالت Cloud، اسنپ‌شات کد این فولدر با تایید شما به پلتفرم Foldrun ارسال می‌شود.',
+      resourceLimit: 'سقف منابع',
+      diffDrawerTitle: 'بررسی و تایید تغییرات (Diff & Patch)',
+      noPendingDiffs: 'تغییری در انتظار تایید نیست.',
+      approveAndApply: 'تایید و اعمال تغییرات',
+      rejectAndRevert: 'رد و بازگردانی',
+      gitMode: 'Git Diff',
+      snapshotMode: 'اسنپ‌شات بدون Git',
+      runCheck: 'بررسی امنیتی (koder check)',
+    },
+    connectors: {
+      title: 'مدیریت اتصال‌ها و سرورهای MCP',
+      localMcpTitle: 'سرورهای MCP محلی',
+      cloudConnectionsTitle: 'اتصال‌های ثبت‌شده در فضای ابری',
+      addConnector: 'افزودن سرور MCP',
+      oauthConnect: 'اتصال OAuth با koder connect',
+      transport: 'پروتکل انتقال',
+      target: 'مسیر دستور یا آدرس URL',
+      argsLabel: 'آرگومان‌ها (با فاصله)',
+      envKeysLabel: 'نام متغیرهای محیطی (بدون مقدار محرمانه)',
+      noConnectors: 'هنوز سرور MCP محلی ثبت نشده است.',
+    },
+    skills: {
+      title: 'مهارت‌ها (Skills)',
+      localSkills: 'مهارت‌های Workspace محلی',
+      cloudLibrary: 'کتابخانه و گالری ابری',
+      importSkill: 'ایمپورت مهارت (.skill / .zip / claude: / codex:)',
+      importHint: 'پیش از نصب، بررسی امنیتی koder import --dry-run اجرا می‌شود.',
+      dryRunButton: 'پیش‌نمایش و بررسی امنیتی',
+      installButton: 'نصب نهایی مهارت',
+      editSkill: 'ویرایش SKILL.md',
+      findingsTitle: 'نتایج بررسی امنیتی ایمپورت',
+      noSkills: 'مهارتی یافت نشد.',
+    },
+    flows: {
+      title: 'Workflows (Stepper) و صندوق تاییدها',
+      flowsTab: 'فلوها (Stepper)',
+      runsTab: 'تاریخچه اجراها',
+      inboxTab: 'صندوق تاییدها (Inbox)',
+      newFlow: 'ایجاد Flow جدید',
+      pattern: 'الگو (Pattern)',
+      runFlow: 'اجرای Flow',
+      testRun: 'اجرای آزمایشی',
+      stepperTitle: 'گام‌های ترتیبی Flow',
+      addStep: 'افزودن گام',
+      inboxEmpty: 'موردی در انتظار تایید یا پاسخ شما نیست.',
+      answerPrompt: 'پاسخ خود را وارد کنید...',
+    },
+    schedules: {
+      title: 'زمان‌بندی یکپارچه (Local Tray + Cloud)',
+      allTab: 'همه',
+      localTab: 'لوکال (System Tray)',
+      cloudTab: 'ابری (Foldrun Cloud)',
+      newSchedule: 'ایجاد زمان‌بندی محلی',
+      scheduleName: 'نام زمان‌بندی',
+      cronExpression: 'عبارت Cron (همیشه LTR)',
+      simpleMode: 'سازنده ساده',
+      rawCronMode: 'عبارت Cron',
+      nextRuns: '۳ زمان اجرای بعدی',
+      missedPolicy: 'سیاست اجراهای ازدست‌رفته (Sleep/Wake)',
+      missedSkip: 'رد کردن (Skip - پیش‌فرض)',
+      missedRunOnce: 'اجرای یک‌بار پس از بیداری (Run Once)',
+      timeoutSec: 'سقف زمان اجرا (ثانیه)',
+      triggerCloud: 'اجرای نوبت زمان‌بندی ابری اکنون',
+      runHistory: 'تاریخچه اجراها',
+      viewLog: 'مشاهده لاگ',
+      noSchedules: 'زمان‌بندی محلی ثبت نشده است.',
+    },
+    status: {
+      running: '{n} در حال اجرا',
+      waiting: '{n} منتظر تایید',
+      idle: 'آماده',
+      chats: 'گفتگوهای فعال',
+      nothingRunning: 'اکنون چیزی در حال اجرا نیست.',
+      needsApproval: 'منتظر تایید شما',
+      budget: 'سقف هزینه (دلار)',
+      budgetHint: 'برای همین نشست برنامه؛ با ۰ برداشته می‌شود. نزدیک ۸۰٪ هشدار می‌دهد.',
+      budgetNear: 'هزینه {cost} از سقف {budget} نزدیک است.',
+      budgetOver: 'هزینه {cost} از سقف {budget} گذشت.',
+    },
+    runs: {
+      title: 'جزئیات اجرا',
+      details: 'جزئیات',
+      live: 'زنده',
+      trail: 'ردپای ابزارها',
+      output: 'خروجی',
+      noOutput: 'هنوز خروجی‌ای نیست.',
+      turns: 'نوبت',
+    },
+    files: {
+      title: 'فایل‌های پروژه',
+      hint: 'دانش، حافظه، وضعیت و فضای ذخیره‌ی پروژه و فایل AGENTS.md؛ بخوانید و ویرایش کنید.',
+      noProject: 'ابتدا یک پروژه را انتخاب کنید.',
+      projectRoot: 'ریشه‌ی پروژه',
+      empty: 'خالی',
+      pick: 'یک فایل را انتخاب کنید.',
+      unsaved: 'ذخیره‌نشده',
+      notEditable: 'این فایل متنی نیست یا بزرگ است؛ اینجا قابل ویرایش نیست.',
+      newFile: 'فایل جدید',
+      newHint: 'مسیر نسبی، مثلاً knowledge/notes.md (فقط knowledge، memory، state یا storage).',
+      create: 'ایجاد',
+      discard: 'تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟',
+      deleteTitle: 'حذف فایل؟',
+      deleteBody: 'این فایل برای همیشه حذف می‌شود:',
+    },
+    models: {
+      title: 'مدل‌ها (حالت API)',
+      hint: 'koder با کلید Anthropic یا OpenAI کار می‌کند. انتخاب شما برای کل حساب اعمال می‌شود.',
+      signInFirst: 'برای تنظیم مدل، ابتدا وارد حساب Foldrun شوید.',
+      current: 'مدل فعلی',
+      sourceFoldrun: 'مدل‌های Foldrun (اعتباری)',
+      sourceOwn: 'کلید شخصی',
+      notChosen: 'هنوز انتخاب نشده',
+      keySaved: 'کلید ذخیره‌شده:',
+      foldrunTitle: 'مدل‌های Foldrun (پرداخت با اعتبار)',
+      foldrunHint: 'بدون نیاز به حساب ارائه‌دهنده؛ هزینه توکن‌ها از اعتبار حساب کسر می‌شود.',
+      ownTitle: 'کلید API شخصی',
+      ownHint: 'کلید خودتان؛ هزینه را ارائه‌دهنده از شما می‌گیرد.',
+      byokOff: 'در این پلتفرم، استفاده از کلید شخصی توسط مدیر غیرفعال است؛ فقط مدل‌های Foldrun در دسترس‌اند.',
+      keyStorage: 'کلید از طریق ورودی استاندارد به گاو‌صندوق رمزگذاری‌شده حساب Foldrun ارسال می‌شود؛ در این برنامه، فایل یا لاگی ذخیره نمی‌شود.',
+      saveAndUse: 'ذخیره و استفاده',
+      switchToOwn: 'استفاده از کلید ذخیره‌شده',
+      removeKey: 'حذف کلید',
+      showPrices: 'نمایش قیمت مدل‌ها',
+      perChatHint: 'مدل هر عامل با /model در خود koder یا خط model: در agent.md تعیین می‌شود.',
+      confirmTitle: 'تغییر مدل حساب؟',
+      confirmBody: 'همه عامل‌های این حساب از این پس با مدل انتخابی اجرا می‌شوند و هزینه از اعتبار حساب کسر می‌شود.',
+    },
+    settings: {
+      title: 'تنظیمات',
+      models: 'مدل‌ها (API)',
+      files: 'فایل‌های پروژه',
+      back: 'بازگشت به برنامه',
+      general: 'عمومی',
+      chat: 'گفتگو',
+      projects: 'پروژه‌ها',
+      connectors: 'اتصال‌ها و MCP',
+      skills: 'مهارت‌ها',
+      account: 'حساب',
+      appearance: 'ظاهر',
+      theme: 'پوسته',
+      themeLight: 'روشن',
+      themeDark: 'شب',
+      language: 'زبان',
+      languageHint: 'فارسی با چیدمان RTL و انگلیسی با چیدمان LTR.',
+      defaultAssistant: 'حالت koder assistant برای گفتگوهای جدید',
+      defaultAssistantHint: 'گفتگوهای تازه با حالت دستیار آغاز می‌شوند.',
+      permissionTitle: 'مجوزها',
+      permissionHint: 'پیش‌فرض هر پروژه «تایید دستی» است؛ تایید خودکار را در تنظیمات همان پروژه فعال کنید.',
+      projectsHint: 'پوشه‌های محلی و پروژه‌های ابری، مجوزها و منابع هر پروژه.',
+      noProjects: 'هنوز پروژه‌ای ندارید.',
+      newProject: 'پروژه جدید',
+      accountHint: 'ورود به حساب Foldrun برای فلوها، زمان‌بندی ابری و کتابخانه.',
+      about: 'درباره',
+    },
+    sidebar: {
+      newChat: 'گفتگوی جدید',
+      recents: 'اخیر',
+      noChats: 'هنوز گفتگویی نیست',
+      automation: 'اتوماسیون',
+      settings: 'تنظیمات',
+      searchChats: 'جستجو در گفتگوها...',
+    },
+    composer: {
+      chatSettings: 'تنظیمات گفتگو',
+      projectSettings: 'تنظیمات پروژه',
+      project: 'پروژه',
+      noProject: 'بدون پروژه',
+      slashHint: 'برای مهارت‌ها و دستورها / بزنید',
+      noCommands: 'مهارت یا دستوری یافت نشد.',
+      skill: 'مهارت',
+      command: 'دستور',
+      manageProject: 'مدیریت پروژه',
+      runMode: 'حالت اجرا',
+      permission: 'مجوز',
+      resources: 'سقف منابع',
+    },
+    auth: {
+      title: 'احراز هویت Foldrun / CloudAgent',
+      serverUrl: 'آدرس سرور پلتفرم',
+      apiKeyTab: 'کلید API (ذخیره در Keychain)',
+      browserLoginTab: 'ورود از طریق مرورگر (OAuth / Device)',
+      apiKeyLabel: 'کلید API (هرگز در فایل یا SQLite ذخیره نمی‌شود)',
+      startBrowserLogin: 'شروع ورود با مرورگر',
+      waitingApproval: 'در انتظار تایید در مرورگر...',
+      deviceCodeLabel: 'کد تایید دستگاه',
+      openVerifyUrl: 'باز کردن لینک تایید',
+    },
+  },
+  en: {
+    appName: 'Koder Desktop',
+    tagline: 'Native Desktop Workspace for the koder Engine',
+    directionLabel: 'LTR (English)',
+    switchLanguage: 'فارسی / EN',
+    modules: {
+      chat: 'Chat',
+      code: 'Code',
+      connectors: 'Connectors & MCP',
+      skills: 'Skills',
+      flows: 'Flows & Inbox',
+      schedules: 'Schedules',
+    },
+    moduleDescriptions: {
+      chat: 'Streaming conversations with offline SQLite history, attachments, and /skill commands',
+      code: 'Local & Cloud folder coding with live Diff & Approval Drawer',
+      connectors: 'Manage MCP servers (stdio, SSE, Streamable HTTP) and OAuth connections',
+      skills: 'Browse, edit SKILL.md, and securely import .skill / .zip / claude: / codex: packages',
+      flows: 'Sequential Stepper workflows, run traces, and Inbox approvals',
+      schedules: 'Hybrid Local System Tray (croner) and Cloud scheduling',
+    },
+    common: {
+      local: 'Local',
+      cloud: 'Cloud',
+      ask: 'Ask (Default)',
+      autoApprove: 'Auto-approve',
+      connected: 'Connected',
+      offline: 'Offline',
+      signIn: 'Connect Foldrun Account',
+      signOut: 'Sign Out',
+      openFolder: 'Open Folder',
+      newSession: 'New Session',
+      searchPlaceholder: 'Search sessions...',
+      send: 'Send',
+      cancel: 'Cancel',
+      save: 'Save',
+      delete: 'Delete',
+      edit: 'Edit',
+      close: 'Close',
+      approve: 'Approve',
+      reject: 'Reject',
+      runNow: 'Run Now',
+      enable: 'Enable',
+      enabled: 'Enabled',
+      disabled: 'Disabled',
+      noWorkspace: 'No workspace selected',
+      selectWorkspace: 'Select Workspace',
+      assistantMode: 'koder assistant mode',
+      inspectDiff: 'Inspect Diff',
+      confirm: 'Confirm',
+      loading: 'Loading...',
+      refresh: 'Refresh',
+      copy: 'Copy',
+      copied: 'Copied',
+    },
+    chat: {
+      emptyTitle: 'Start a new conversation',
+      emptySubtitle: 'Write in English or Persian/Arabic; code blocks and file paths stay strictly LTR.',
+      inputPlaceholder: 'Message koder... (type / for skills and commands)',
+      attachFile: 'Attach file',
+      insertSkill: 'Insert /skill',
+      crashedBanner: 'The previous koder process exited unexpectedly. History is preserved.',
+      resumeSession: 'Resume (--continue)',
+      sessionsTitle: 'Session History',
+    },
+    code: {
+      headerTitle: 'Code Workspace',
+      permissionAskDesc: 'Explicit approval required before applying file changes or commands.',
+      permissionAutoDesc: 'Warning: edits and commands auto-apply inside sandbox (--yes).',
+      autoApproveWarningTitle: 'Enable Auto-approve?',
+      autoApproveWarningBody: 'This runs koder with --yes and modifies files in this workspace without prompting. Proceed?',
+      cloudSwitchTitle: 'Switch Workspace to Cloud Sandbox?',
+      cloudSwitchBody: 'Switching to Cloud sends a snapshot of this folder to Foldrun with your confirmation.',
+      resourceLimit: 'Resource limit',
+      diffDrawerTitle: 'Diff & Approval Drawer',
+      noPendingDiffs: 'No pending changes to review.',
+      approveAndApply: 'Approve & Apply',
+      rejectAndRevert: 'Reject & Revert',
+      gitMode: 'Git Diff',
+      snapshotMode: 'Non-Git Snapshot Diff',
+      runCheck: 'Security Check (koder check)',
+    },
+    connectors: {
+      title: 'Connectors & MCP Servers',
+      localMcpTitle: 'Local MCP Servers',
+      cloudConnectionsTitle: 'Cloud Workspace Connections',
+      addConnector: 'Add MCP Server',
+      oauthConnect: 'OAuth Connect (koder connect)',
+      transport: 'Transport',
+      target: 'Command or URL',
+      argsLabel: 'Arguments (space-separated)',
+      envKeysLabel: 'Environment variable names (never secret values)',
+      noConnectors: 'No local MCP connectors configured yet.',
+    },
+    skills: {
+      title: 'Skills Manager',
+      localSkills: 'Local Workspace Skills',
+      cloudLibrary: 'Cloud Library & Gallery',
+      importSkill: 'Import Skill (.skill / .zip / claude: / codex:)',
+      importHint: 'Runs koder import --dry-run security inspection before installing.',
+      dryRunButton: 'Run Security Dry-Run',
+      installButton: 'Install Skill',
+      editSkill: 'Edit SKILL.md',
+      findingsTitle: 'Import Security Findings',
+      noSkills: 'No skills found.',
+    },
+    flows: {
+      title: 'Flows (Stepper) & Inbox',
+      flowsTab: 'Flows (Stepper)',
+      runsTab: 'Run History',
+      inboxTab: 'Inbox / Approvals',
+      newFlow: 'New Flow',
+      pattern: 'Pattern',
+      runFlow: 'Run Flow',
+      testRun: 'Test Run',
+      stepperTitle: 'Sequential Flow Steps',
+      addStep: 'Add Step',
+      inboxEmpty: 'No pending approvals or questions in your inbox.',
+      answerPrompt: 'Enter your answer...',
+    },
+    schedules: {
+      title: 'Hybrid Schedules (Local Tray + Cloud)',
+      allTab: 'All',
+      localTab: 'Local (System Tray)',
+      cloudTab: 'Cloud (Foldrun)',
+      newSchedule: 'New Local Schedule',
+      scheduleName: 'Schedule Name',
+      cronExpression: 'Cron Expression (LTR)',
+      simpleMode: 'Simple Builder',
+      rawCronMode: 'Raw Cron',
+      nextRuns: 'Next 3 Scheduled Runs',
+      missedPolicy: 'Missed Run Policy (Sleep/Wake)',
+      missedSkip: 'Skip missed runs (default)',
+      missedRunOnce: 'Run once on wake',
+      timeoutSec: 'Timeout (seconds)',
+      triggerCloud: 'Tick Cloud Scheduler Now',
+      runHistory: 'Run History',
+      viewLog: 'View Log',
+      noSchedules: 'No local schedules configured.',
+    },
+    status: {
+      running: '{n} running',
+      waiting: '{n} waiting',
+      idle: 'Ready',
+      chats: 'Active chats',
+      nothingRunning: 'Nothing is running at the moment.',
+      needsApproval: 'Waiting for your approval',
+      budget: 'Cost cap (USD)',
+      budgetHint: 'Counts this app session; enter 0 to remove. Warns at 80%.',
+      budgetNear: 'Cost {cost} is close to your {budget} cap.',
+      budgetOver: 'Cost {cost} is over your {budget} cap.',
+    },
+    runs: {
+      title: 'Run details',
+      details: 'Details',
+      live: 'Live',
+      trail: 'Tool trail',
+      output: 'Output',
+      noOutput: 'No output yet.',
+      turns: 'turns',
+    },
+    files: {
+      title: 'Project files',
+      hint: 'The project\'s knowledge, memory, state and storage, and AGENTS.md: read and edit them.',
+      noProject: 'Choose a project first.',
+      projectRoot: 'Project root',
+      empty: 'Empty',
+      pick: 'Pick a file to view it.',
+      unsaved: 'Unsaved',
+      notEditable: 'This is not a text file, or it is too large to edit here.',
+      newFile: 'New file',
+      newHint: 'A relative path, e.g. knowledge/notes.md (only knowledge, memory, state or storage).',
+      create: 'Create',
+      discard: 'Unsaved changes will be lost. Continue?',
+      deleteTitle: 'Delete this file?',
+      deleteBody: 'This file will be deleted for good:',
+    },
+    models: {
+      title: 'Models (API mode)',
+      hint: 'koder runs on Anthropic or OpenAI models. Your choice applies to the whole account.',
+      signInFirst: 'Sign in to Foldrun to set the model.',
+      current: 'Current model',
+      sourceFoldrun: 'Foldrun models (credits)',
+      sourceOwn: 'Own API key',
+      notChosen: 'Not chosen yet',
+      keySaved: 'Key saved:',
+      foldrunTitle: 'Foldrun\'s models (billed in credits)',
+      foldrunHint: 'No provider account needed; tokens are paid from your account credits.',
+      ownTitle: 'Your own API key',
+      ownHint: 'Your key; the provider bills you directly.',
+      byokOff: 'Your own key is switched off on this platform by its admin, so only Foldrun\'s models can be used.',
+      keyStorage: 'The key is sent over stdin to your Foldrun account\'s encrypted vault. This app never writes it to a file, the database or a log.',
+      saveAndUse: 'Save & use',
+      switchToOwn: 'Use the saved key',
+      removeKey: 'Remove key',
+      showPrices: 'Show model prices',
+      perChatHint: 'Each agent\'s model is set with /model in koder, or the model: line in agent.md.',
+      confirmTitle: 'Change the account model?',
+      confirmBody: 'Every agent in this account will run on this model from now on, billed from your credits.',
+    },
+    settings: {
+      title: 'Settings',
+      models: 'Models (API)',
+      files: 'Project files',
+      back: 'Back to app',
+      general: 'General',
+      chat: 'Chat',
+      projects: 'Projects',
+      connectors: 'Connectors & MCP',
+      skills: 'Skills',
+      account: 'Account',
+      appearance: 'Appearance',
+      theme: 'Theme',
+      themeLight: 'Light',
+      themeDark: 'Night',
+      language: 'Language',
+      languageHint: 'Persian uses an RTL layout, English uses LTR.',
+      defaultAssistant: 'koder assistant mode for new chats',
+      defaultAssistantHint: 'New chats start in assistant mode.',
+      permissionTitle: 'Permissions',
+      permissionHint: 'Every project defaults to Ask. Turn on Auto-approve in that project\'s own settings.',
+      projectsHint: 'Local folders and cloud projects, with their permissions and resources.',
+      noProjects: 'No projects yet.',
+      newProject: 'New project',
+      accountHint: 'Sign in to Foldrun for flows, cloud schedules and the library.',
+      about: 'About',
+    },
+    sidebar: {
+      newChat: 'New chat',
+      recents: 'Recents',
+      noChats: 'No chats yet',
+      automation: 'Automation',
+      settings: 'Settings',
+      searchChats: 'Search chats...',
+    },
+    composer: {
+      chatSettings: 'Chat settings',
+      projectSettings: 'Project settings',
+      project: 'Project',
+      noProject: 'No project',
+      slashHint: 'Type / for skills and commands',
+      noCommands: 'No matching skill or command.',
+      skill: 'Skill',
+      command: 'Command',
+      manageProject: 'Manage project',
+      runMode: 'Run mode',
+      permission: 'Permission',
+      resources: 'Resource limit',
+    },
+    auth: {
+      title: 'Foldrun / CloudAgent Authentication',
+      serverUrl: 'Platform URL',
+      apiKeyTab: 'API Key (OS Keychain)',
+      browserLoginTab: 'Browser Login (Device Flow)',
+      apiKeyLabel: 'API Key (stored only in OS Keychain via safeStorage)',
+      startBrowserLogin: 'Start Browser Login',
+      waitingApproval: 'Waiting for browser approval...',
+      deviceCodeLabel: 'Verification Code',
+      openVerifyUrl: 'Open Verification URL',
+    },
+  },
+};

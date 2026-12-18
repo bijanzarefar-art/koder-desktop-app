@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f1713;
+  --sidebar: #f6f9f7;
+  --card: #ffffff;
+  --card-foreground: #0f1713;
+  --muted: #f1f5f2;
+  --muted-foreground: #55645c;
+  --border: #e2e8e4;
+  --primary: #16a34a;
+  --primary-foreground: #ffffff;
+  --secondary: #ebf1ed;
+  --secondary-foreground: #17231d;
+  --accent: #edf6f0;
+  --accent-foreground: #0f1713;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --warning: #b45309;
+}
+
+.dark {
+  --background: #0b100d;
+  --foreground: #edf3ef;
+  --sidebar: #101713;
+  --card: #141d18;
+  --card-foreground: #edf3ef;
+  --muted: #18231d;
+  --muted-foreground: #8fa397;
+  --border: #223028;
+  --primary: #22c55e;
+  --primary-foreground: #052e16;
+  --secondary: #1b2820;
+  --secondary-foreground: #e2ece6;
+  --accent: #182920;
+  --accent-foreground: #edf3ef;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --success: #22c55e;
+  --warning: #f59e0b;
+}
+
+@theme inline {
+  --font-sans: "Inter", "Vazirmatn", "SF Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  * {
+    border-color: var(--color-border);
+  }
+}
+
+.bidi-isolate {
+  unicode-bidi: isolate;
+}
+
+.font-serif-display {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, "Vazirmatn", serif;
+}

@@ -1,0 +1,102 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+export interface SafeCryptoAdapter {
+  isEncryptionAvailable(): boolean;
+  encryptString(plainText: string): Buffer;
+  decryptString(encrypted: Buffer): string;
+}
+
+export const SECRET_KEYS = {
+  FOLDRUN_TOKEN: 'foldrun_token',
+} as const;
+
+export type SecretKeyName = (typeof SECRET_KEYS)[keyof typeof SECRET_KEYS] | `mcp:${string}`;
+
+export class SecretStore {
+  private cache: Record<string, string> = {};
+
+  constructor(
+    private readonly filePath: string,
+    private readonly cryptoAdapter: SafeCryptoAdapter,
+  ) {
+    this.load();
+  }
+
+  private load(): void {
+    if (!fs.existsSync(this.filePath)) {
+      this.cache = {};
+      return;
+    }
+    try {
+      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as Record<string, string>;
+      this.cache = typeof raw === 'object' && raw !== null ? raw : {};
+    } catch {
+      this.cache = {};
+    }
+  }
+
+  private persist(): void {
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    fs.writeFileSync(this.filePath, JSON.stringify(this.cache, null, 2), { mode: 0o600 });
+    try {
+      fs.chmodSync(this.filePath, 0o600);
+    } catch {
+      // chmod best-effort on Windows
+    }
+  }
+
+  setSecret(key: SecretKeyName, value: string): void {
+    if (!value) {
+      this.deleteSecret(key);
+      return;
+    }
+    if (!this.cryptoAdapter.isEncryptionAvailable()) {
+      throw new Error('OS Keychain / safeStorage encryption is unavailable on this host');
+    }
+    const encrypted = this.cryptoAdapter.encryptString(value);
+    this.cache[key] = encrypted.toString('base64');
+    this.persist();
+  }
+
+  getSecret(key: SecretKeyName): string | null {
+    const encoded = this.cache[key];
+    if (!encoded) return null;
+    if (!this.cryptoAdapter.isEncryptionAvailable()) {
+      return null;
+    }
+    try {
+      return this.cryptoAdapter.decryptString(Buffer.from(encoded, 'base64'));
+    } catch {
+      return null;
+    }
+  }
+
+  deleteSecret(key: SecretKeyName): void {
+    if (key in this.cache) {
+      delete this.cache[key];
+      this.persist();
+    }
+  }
+
+  listAllSecretValues(): string[] {
+    const values: string[] = [];
+    for (const key of Object.keys(this.cache)) {
+      const val = this.getSecret(key as SecretKeyName);
+      if (val && val.length >= 6) {
+        values.push(val);
+      }
+    }
+    return values;
+  }
+}
+
+export function redactSecrets(input: string, secrets: string[]): string {
+  let output = input;
+  for (const secret of secrets) {
+    if (secret && secret.length >= 6) {
+      output = output.split(secret).join('[REDACTED]');
+    }
+  }
+  return output;
+}

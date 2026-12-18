@@ -1,0 +1,138 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { PendingDiffBundle, RendererStreamPacket } from '../../src/shared/types';
+import { openDatabase } from '../../src/main/db/database';
+import { KoderRepositories } from '../../src/main/db/repositories';
+import { ProcessTreeManager } from '../../src/main/koder/process-tree';
+import { SessionManager } from '../../src/main/koder/session-manager';
+import { SECRET_KEYS, SecretStore } from '../../src/main/security/secret-store';
+
+const tempDirs: string[] = [];
+
+afterEach(() => {
+  delete process.env['KODER_CLI_PATH'];
+  for (const dir of tempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function createHarness() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-int-'));
+  tempDirs.push(dir);
+  const wsDir = path.join(dir, 'workspace با فاصله');
+  fs.mkdirSync(wsDir, { recursive: true });
+  fs.writeFileSync(path.join(wsDir, 'app.ts'), 'export const v = 1;\n', 'utf8');
+
+  process.env['KODER_CLI_PATH'] = path.resolve(process.cwd(), 'tests/fixtures/mock-koder.mjs');
+
+  const db = openDatabase(path.join(dir, 'test.sqlite'));
+  const repos = new KoderRepositories(db);
+  const secretStore = new SecretStore(path.join(dir, 'sec.enc.json'), {
+    isEncryptionAvailable: () => true,
+    encryptString: (s) => Buffer.from(s, 'utf8'),
+    decryptString: (b) => b.toString('utf8'),
+  });
+  secretStore.setSecret(SECRET_KEYS.FOLDRUN_TOKEN, 'secret_tok_integration_123456');
+
+  const events: RendererStreamPacket[] = [];
+  const diffs: PendingDiffBundle[] = [];
+  let authRequiredCount = 0;
+
+  const processTree = new ProcessTreeManager();
+  const manager = new SessionManager(repos, secretStore, processTree, {
+    onStreamEvent: (p) => events.push(p),
+    onDiffReady: (d) => diffs.push(d),
+    onAuthRequired: () => {
+      authRequiredCount += 1;
+    },
+  });
+
+  const ws = repos.createWorkspace({ name: 'Integration WS', localPath: wsDir });
+  return { dir, wsDir, db, repos, secretStore, processTree, manager, ws, events, diffs, getAuthCount: () => authRequiredCount };
+}
+
+async function waitFor(predicate: () => boolean, timeoutMs = 6000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  throw new Error('Timed out waiting for condition');
+}
+
+describe('SessionManager integration with mock koder stream-json CLI', () => {
+  it('streams code turn events, captures Ask-mode diff, and supports approve/reject', async () => {
+    const h = createHarness();
+    const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'code', title: 'Edit test' });
+
+    await h.manager.sendMessage({
+      sessionId: session.id,
+      text: 'TRIGGER_EDIT:app.ts:export const v = 2;\\n',
+    });
+
+    await waitFor(() => h.diffs.length === 1);
+    expect(h.events.some((e) => e.event.type === 'tool_call')).toBe(true);
+    expect(h.events.some((e) => e.event.type === 'result' && e.event.status === 'completed')).toBe(true);
+    expect(fs.readFileSync(path.join(h.wsDir, 'app.ts'), 'utf8')).toBe('export const v = 2;\n');
+
+    h.manager.rejectDiff(session.id);
+    expect(fs.readFileSync(path.join(h.wsDir, 'app.ts'), 'utf8')).toBe('export const v = 1;\n');
+    expect(h.manager.getPendingDiff(session.id)).toBeNull();
+    h.db.close();
+  });
+
+  it('redacts leaked secrets from stderr/outputs and triggers authRequired on 401', async () => {
+    const h = createHarness();
+    const s1 = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Secret leak check' });
+
+    await h.manager.sendMessage({ sessionId: s1.id, text: 'TRIGGER_SECRET_LEAK' });
+    await waitFor(() => h.events.some((e) => e.sessionId === s1.id && e.event.type === 'result'));
+
+    const msgs = h.repos.listMessages(s1.id);
+    const assistant = msgs.find((m) => m.role === 'assistant');
+    expect(assistant?.content.text).not.toContain('secret_tok_integration_123456');
+    expect(assistant?.content.text).toContain('[REDACTED]');
+
+    const s2 = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: '401 check' });
+    await h.manager.sendMessage({ sessionId: s2.id, text: 'TRIGGER_401' });
+    await waitFor(
+      () =>
+        h.getAuthCount() === 1 &&
+        h.events.some((e) => e.sessionId === s2.id && e.event.type === 'result'),
+    );
+    await h.manager.shutdown();
+    h.db.close();
+  });
+
+  it('marks session crashed on unexpected exit and recovers via resume', async () => {
+    const h = createHarness();
+    const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Crash test' });
+
+    await h.manager.sendMessage({ sessionId: session.id, text: 'TRIGGER_CRASH' });
+    await waitFor(() => h.events.some((e) => e.event.type === 'result' && e.event.is_error));
+
+    const crashedSession = h.repos.getSession(session.id)!;
+    expect(crashedSession.crashed).toBe(true);
+    expect(crashedSession.koderContextId).toBeTruthy();
+
+    const resumed = h.manager.resumeSession(session.id);
+    expect(resumed.crashed).toBe(false);
+    h.db.close();
+  });
+
+  it('terminates full process tree on cancelTurn with zero orphan processes', async () => {
+    const h = createHarness();
+    const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Slow test' });
+
+    await h.manager.sendMessage({ sessionId: session.id, text: 'TRIGGER_SLOW' });
+    await waitFor(() => h.events.some((e) => e.event.type === 'message'));
+
+    expect(h.processTree.hasActive()).toBe(true);
+    await h.manager.cancelTurn(session.id);
+    expect(h.processTree.hasActive()).toBe(false);
+    await h.manager.shutdown();
+    h.db.close();
+  });
+});
