@@ -5,6 +5,8 @@ import type { CoderSettings } from '../../shared/types';
 /** koder keeps a project's model and effort in the frontmatter of its coder agent. */
 const CODER_REL = 'agents/coder/agent.md';
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9./:@_-]{0,80}$/;
+/** Words the platform no longer takes as a model: a check and the deploy refuse them. */
+const RETIRED_MODELS = ['fast', 'default', 'max'];
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 
 function coderFile(root: string): string {
@@ -28,7 +30,7 @@ export function readCoderSettings(root: string): CoderSettings {
 /** Change one line of the frontmatter (null removes it), leaving everything else as it was. */
 export function setCoderSetting(root: string, key: 'model' | 'effort', value: string | null): CoderSettings {
   if (value !== null) {
-    if (key === 'model' && !MODEL_RE.test(value)) throw new Error('Not a valid model name');
+    if (key === 'model' && (!MODEL_RE.test(value) || RETIRED_MODELS.includes(value.toLowerCase()))) throw new Error('Not a valid model name');
     if (key === 'effort' && !(EFFORTS as readonly string[]).includes(value)) throw new Error('Not a valid effort');
   }
   const abs = coderFile(root);

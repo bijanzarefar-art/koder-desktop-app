@@ -41,5 +41,7 @@ describe('coder model settings', () => {
     expect(file(root)).toBe('---\r\nname: coder\r\nmodel: haiku\r\n---\r\nBody\r\n');
     expect(() => setCoderSetting(root, 'model', 'x\ninjected: 1')).toThrow();
     expect(() => setCoderSetting(root, 'effort', 'extreme')).toThrow();
+    for (const retired of ['fast', 'default', 'max', 'MAX']) expect(() => setCoderSetting(root, 'model', retired)).toThrow(/valid model/);
+    for (const ok of ['sonnet', 'opus-5.5', 'openai/gpt-5.5']) expect(() => setCoderSetting(root, 'model', ok)).not.toThrow();
   });
 });
