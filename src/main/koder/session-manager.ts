@@ -10,7 +10,7 @@ import type {
   SessionRecord,
   ToolEventRecord,
 } from '../../shared/types';
-import type { KoderRepositories } from '../db/repositories';
+import type { SessionStore, SettingsReader, WorkspaceLookup } from '../ports/stores';
 import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret-store';
 import { DiffEngine } from './diff-engine';
 import { resolveKoderEntry } from './paths';
@@ -41,7 +41,7 @@ export class SessionManager {
   private readonly diffEngine = new DiffEngine();
 
   constructor(
-    private readonly repos: KoderRepositories,
+    private readonly repos: SessionStore & SettingsReader & WorkspaceLookup,
     private readonly secretStore: SecretStore,
     private readonly processTree: ProcessTreeManager,
     private readonly callbacks: SessionManagerCallbacks,

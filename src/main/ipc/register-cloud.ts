@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import os from 'node:os';
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
@@ -10,6 +8,7 @@ import { createEval, listEvals, readEval, writeEval } from '../files/eval-files'
 import { createAgent, listAgents, readAgent, writeAgent } from '../files/agent-files';
 import { readCoderSettings, setCoderSetting } from '../files/coder-model';
 import { installGallerySkill, isSkillInstalled } from '../files/gallery-install';
+import { projectFolder, requireProjectFolder } from '../files/project-locator';
 import { deleteProjectFile, listProjectFiles, readProjectFile, writeProjectFile } from '../files/project-files';
 import type { KoderCliOps } from '../koder/cli-ops';
 import { SECRET_KEYS, type SecretStore } from '../security/secret-store';
@@ -140,7 +139,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
       .toString()
       .replace(/\/+$/, '');
     repos.saveAppSettings({ serverUrl });
-    return apiClient.startCliLogin(os.hostname());
+    return apiClient.startCliLogin();
   });
 
   ipcMain.handle(IPC_CHANNELS.AUTH_POLL_DEVICE_LOGIN, async (_ev, rawInput: unknown) => {
@@ -332,7 +331,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
       description: item.description ?? '',
       accountCopy: item.installed ?? null,
       installedInProject:
-        item.kind === 'skills' && ws && fs.existsSync(ws.localPath) ? isSkillInstalled(ws.localPath, item.name) : false,
+        item.kind === 'skills' && ws && projectFolder(repos, ws.id) ? isSkillInstalled(ws.localPath, item.name) : false,
       installable: item.kind === 'skills' && (item.files?.length ?? 0) > 0,
     }));
   });
@@ -340,11 +339,11 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     const p = z
       .object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), overwrite: z.boolean().optional() })
       .parse(raw);
-    const ws = repos.getWorkspace(p.workspaceId);
-    if (!ws || !fs.existsSync(ws.localPath)) return { ok: false, reason: 'no-project' };
+    const folder = projectFolder(repos, p.workspaceId);
+    if (!folder) return { ok: false, reason: 'no-project' };
     const item = (await apiClient.listGallery()).find((g) => g.name === p.name && g.kind === 'skills');
     if (!item) return { ok: false, reason: 'not-found' };
-    const res = installGallerySkill(ws.localPath, item.name, item.files ?? [], p.overwrite ?? false);
+    const res = installGallerySkill(folder, item.name, item.files ?? [], p.overwrite ?? false);
     return res.ok ? { ok: true, written: res.written.length } : { ok: false, reason: res.reason };
   });
   ipcMain.handle(IPC_CHANNELS.GALLERY_UPGRADE, (_ev, raw: unknown) =>
@@ -352,11 +351,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   );
 
   // --- Project files (knowledge, memory, state, storage, AGENTS.md) ---
-  const workspaceRoot = (id: unknown): string => {
-    const ws = repos.getWorkspace(z.string().min(1).parse(id));
-    if (!ws || !fs.existsSync(ws.localPath)) throw new Error('Project folder not found');
-    return ws.localPath;
-  };
+  const workspaceRoot = (id: unknown): string => requireProjectFolder(repos, z.string().min(1).parse(id));
   const FileRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(500) });
   ipcMain.handle(IPC_CHANNELS.FILES_LIST, (_ev, id: unknown) => listProjectFiles(workspaceRoot(id)));
   ipcMain.handle(IPC_CHANNELS.FILES_READ, (_ev, raw: unknown) => {

@@ -8,12 +8,14 @@ import { Button } from '@renderer/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card';
 import { Input, Textarea } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 interface SkillsViewProps {
   workspaceId: string | null;
 }
 
 export function SkillsView({ workspaceId }: SkillsViewProps) {
+  const api = useApi();
   const { t } = useI18n();
   const [skills, setSkills] = useState<SkillSummary[]>([]);
   const [importSource, setImportSource] = useState('');
@@ -22,18 +24,18 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
   const [editingSkill, setEditingSkill] = useState<{ name: string; content: string } | null>(null);
 
   const loadSkills = useCallback(async () => {
-    if (!window.koderApi) return;
-    const list = await window.koderApi.skills.list(workspaceId);
+    if (!api) return;
+    const list = await api.skills.list(workspaceId);
     setSkills(list);
-  }, [workspaceId]);
+  }, [workspaceId, api]);
 
   useEffect(() => {
     void loadSkills();
   }, [loadSkills]);
 
   const handlePickArchive = async () => {
-    if (!window.koderApi) return;
-    const picked = await window.koderApi.skills.pickArchive();
+    if (!api) return;
+    const picked = await api.skills.pickArchive();
     if (picked) {
       setImportSource(picked);
       setDryRun(null);
@@ -41,9 +43,9 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
   };
 
   const handleDryRun = async () => {
-    if (!window.koderApi || !importSource.trim()) return;
+    if (!api || !importSource.trim()) return;
     setImportResult(null);
-    const res = await window.koderApi.skills.importDryRun({
+    const res = await api.skills.importDryRun({
       workspaceId,
       source: importSource.trim(),
     });
@@ -51,8 +53,8 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
   };
 
   const handleInstall = async () => {
-    if (!window.koderApi || !importSource.trim()) return;
-    const res = await window.koderApi.skills.importApply({
+    if (!api || !importSource.trim()) return;
+    const res = await api.skills.importApply({
       workspaceId,
       source: importSource.trim(),
       overwrite: true,
@@ -63,8 +65,8 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
   };
 
   const handleSaveSkill = async () => {
-    if (!window.koderApi || !workspaceId || !editingSkill) return;
-    await window.koderApi.skills.saveLocal({
+    if (!api || !workspaceId || !editingSkill) return;
+    await api.skills.saveLocal({
       workspaceId,
       name: editingSkill.name,
       content: editingSkill.content,

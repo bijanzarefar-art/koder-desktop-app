@@ -1,6 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { ipcMain } from 'electron';
+import { readLogUnder } from '../files/project-locator';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { FoldrunOpenApiClient } from '../cloud/openapi-client';
@@ -55,13 +54,7 @@ export function registerScheduleIpcHandlers(
   });
 
   ipcMain.handle(IPC_CHANNELS.SCHEDULE_READ_LOG, (_ev, rawPath: unknown) => {
-    const requested = path.resolve(z.string().min(1).parse(rawPath));
-    const safeRoot = path.resolve(logsDir);
-    if (!requested.startsWith(safeRoot + path.sep)) {
-      throw new Error('Disallowed schedule log path');
-    }
-    if (!fs.existsSync(requested)) return '';
-    return fs.readFileSync(requested, 'utf8');
+    return readLogUnder(logsDir, z.string().min(1).parse(rawPath));
   });
 
   ipcMain.handle(IPC_CHANNELS.SCHEDULE_PREVIEW_CRON, (_ev, raw: unknown) => {

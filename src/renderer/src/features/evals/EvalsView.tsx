@@ -8,8 +8,10 @@ import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) {
+  const api = useApi();
   const { t } = useI18n();
   const [evals, setEvals] = useState<EvalFileSummary[]>([]);
   const [selected, setSelected] = useState<EvalFileSummary | null>(null);
@@ -26,16 +28,16 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const dirty = editing && content !== original;
 
   const refresh = useCallback(async () => {
-    if (!wsId || !window.koderApi) return;
+    if (!wsId || !api) return;
     try {
-      const list = await window.koderApi.evals.list(wsId);
+      const list = await api.evals.list(wsId);
       setEvals(list);
       setSelected((cur) => (cur ? (list.find((e) => e.path === cur.path) ?? null) : null));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }
-  }, [wsId]);
+  }, [wsId, api]);
 
   useEffect(() => {
     setSelected(null);
@@ -49,9 +51,9 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
     setSelected(ev);
     setResult(null);
     setEditing(false);
-    if (wsId && window.koderApi) {
+    if (wsId && api) {
       try {
-        const text = await window.koderApi.evals.read({ workspaceId: wsId, path: ev.path });
+        const text = await api.evals.read({ workspaceId: wsId, path: ev.path });
         setContent(text);
         setOriginal(text);
       } catch (e) {
@@ -61,11 +63,11 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   };
 
   const run = async (lastOnly: boolean) => {
-    if (!wsId || !selected || !window.koderApi) return;
+    if (!wsId || !selected || !api) return;
     setRunning(lastOnly ? 'last' : 'run');
     setResult(null);
     try {
-      setResult(await window.koderApi.evals.run({ workspaceId: wsId, name: selected.file, lastOnly }));
+      setResult(await api.evals.run({ workspaceId: wsId, name: selected.file, lastOnly }));
     } catch (e) {
       setResult({ ok: false, error: true, cases: [], output: e instanceof Error ? e.message : 'Failed' });
     } finally {
@@ -74,9 +76,9 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   };
 
   const save = async () => {
-    if (!wsId || !selected || !window.koderApi) return;
+    if (!wsId || !selected || !api) return;
     try {
-      await window.koderApi.evals.write({ workspaceId: wsId, path: selected.path, content });
+      await api.evals.write({ workspaceId: wsId, path: selected.path, content });
       setOriginal(content);
       setError(null);
       await refresh();
@@ -86,12 +88,12 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   };
 
   const create = async () => {
-    if (!wsId || !draft || !window.koderApi) return;
+    if (!wsId || !draft || !api) return;
     try {
-      const res = await window.koderApi.evals.create({ workspaceId: wsId, name: draft.name, agent: draft.agent });
+      const res = await api.evals.create({ workspaceId: wsId, name: draft.name, agent: draft.agent });
       setDraft(null);
       await refresh();
-      const list = await window.koderApi.evals.list(wsId);
+      const list = await api.evals.list(wsId);
       const made = list.find((e) => e.path === res.path);
       if (made) {
         await pick(made);
@@ -105,7 +107,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const openDraft = async () => {
     let agent = '';
     try {
-      if (wsId && window.koderApi) agent = (await window.koderApi.agents.list(wsId))[0]?.folder ?? '';
+      if (wsId && api) agent = (await api.agents.list(wsId))[0]?.folder ?? '';
     } catch {
       /* the person can type the agent */
     }

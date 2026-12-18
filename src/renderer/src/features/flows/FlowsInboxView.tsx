@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/u
 import { Input } from '@renderer/components/ui/input';
 import { RunDetailDialog } from './RunDetailDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 interface FlowsInboxViewProps {
   cloudWorkspaceName: string | null;
@@ -16,6 +17,7 @@ interface FlowsInboxViewProps {
 }
 
 export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxViewProps) {
+  const api = useApi();
   const { t } = useI18n();
   const [flows, setFlows] = useState<FlowSummary[]>([]);
   const [selectedFlowName, setSelectedFlowName] = useState<string | null>(null);
@@ -30,14 +32,14 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
   const [runTask, setRunTask] = useState('');
 
   const loadAll = useCallback(async () => {
-    if (!window.koderApi || !connected) return;
+    if (!api || !connected) return;
     try {
-      const inboxItems = await window.koderApi.flows.listInbox(cloudWorkspaceName ?? undefined);
+      const inboxItems = await api.flows.listInbox(cloudWorkspaceName ?? undefined);
       setInbox(inboxItems);
       if (cloudWorkspaceName) {
         const [flowList, runList] = await Promise.all([
-          window.koderApi.flows.list(cloudWorkspaceName),
-          window.koderApi.flows.listRuns(cloudWorkspaceName),
+          api.flows.list(cloudWorkspaceName),
+          api.flows.listRuns(cloudWorkspaceName),
         ]);
         setFlows(flowList);
         setRuns(runList);
@@ -48,7 +50,7 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
     } catch {
       // ignore offline errors
     }
-  }, [connected, cloudWorkspaceName, selectedFlowName]);
+  }, [connected, cloudWorkspaceName, selectedFlowName, api]);
 
   useEffect(() => {
     void loadAll();
@@ -57,8 +59,8 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
   const activeFlow = flows.find((f) => f.name === selectedFlowName) ?? flows[0] ?? null;
 
   const handleCreateFlow = async () => {
-    if (!window.koderApi || !cloudWorkspaceName || !newFlowName.trim()) return;
-    await window.koderApi.flows.create({
+    if (!api || !cloudWorkspaceName || !newFlowName.trim()) return;
+    await api.flows.create({
       workspaceName: cloudWorkspaceName,
       name: newFlowName.trim(),
       pattern: newPattern,
@@ -68,8 +70,8 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
   };
 
   const handleRunFlow = async (test: boolean) => {
-    if (!window.koderApi || !cloudWorkspaceName || !activeFlow) return;
-    await window.koderApi.flows.run({
+    if (!api || !cloudWorkspaceName || !activeFlow) return;
+    await api.flows.run({
       workspaceName: cloudWorkspaceName,
       flowName: activeFlow.name,
       task: runTask,
@@ -83,8 +85,8 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
     item: InboxItem,
     action: 'approve' | 'deny' | 'answer' | 'dismiss',
   ) => {
-    if (!window.koderApi) return;
-    await window.koderApi.flows.decideInbox({
+    if (!api) return;
+    await api.flows.decideInbox({
       workspaceName: item.workspace,
       runId: item.runId,
       inboxId: item.id,
@@ -296,7 +298,7 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
                         size="sm"
                         variant="destructive"
                         onClick={() =>
-                          void window.koderApi?.flows.stopRun({
+                          void api?.flows.stopRun({
                             workspaceName: cloudWorkspaceName,
                             runId: run.id,
                           })

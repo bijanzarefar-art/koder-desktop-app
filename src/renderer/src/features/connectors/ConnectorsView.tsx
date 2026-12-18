@@ -8,6 +8,7 @@ import { Button } from '@renderer/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent, Switch } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 interface ConnectorsViewProps {
   cloudWorkspaceName: string | null;
@@ -15,6 +16,7 @@ interface ConnectorsViewProps {
 }
 
 export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsViewProps) {
+  const api = useApi();
   const { t } = useI18n();
   const [localConnectors, setLocalConnectors] = useState<LocalConnectorRecord[]>([]);
   const [cloudSummary, setCloudSummary] = useState<CloudConnectionSummary | null>(null);
@@ -27,26 +29,26 @@ export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsView
   const [oauthMessage, setOauthMessage] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    if (!window.koderApi) return;
-    const local = await window.koderApi.connectors.listLocal();
+    if (!api) return;
+    const local = await api.connectors.listLocal();
     setLocalConnectors(local);
     if (connected && cloudWorkspaceName) {
       try {
-        const cloud = await window.koderApi.connectors.listCloud(cloudWorkspaceName);
+        const cloud = await api.connectors.listCloud(cloudWorkspaceName);
         setCloudSummary(cloud);
       } catch {
         setCloudSummary(null);
       }
     }
-  }, [connected, cloudWorkspaceName]);
+  }, [connected, cloudWorkspaceName, api]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
   const handleSave = async () => {
-    if (!window.koderApi || !name.trim() || !target.trim()) return;
-    await window.koderApi.connectors.saveLocal({
+    if (!api || !name.trim() || !target.trim()) return;
+    await api.connectors.saveLocal({
       id: '',
       name: name.trim(),
       transport,
@@ -67,20 +69,20 @@ export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsView
   };
 
   const handleToggle = async (item: LocalConnectorRecord, enabled: boolean) => {
-    if (!window.koderApi) return;
-    await window.koderApi.connectors.saveLocal({ ...item, enabled });
+    if (!api) return;
+    await api.connectors.saveLocal({ ...item, enabled });
     await loadData();
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.connectors.deleteLocal(id);
+    if (!api) return;
+    await api.connectors.deleteLocal(id);
     await loadData();
   };
 
   const handleOauthConnect = async (serverName?: string) => {
-    if (!window.koderApi || !cloudWorkspaceName) return;
-    const res = await window.koderApi.connectors.connectOauthMcp({
+    if (!api || !cloudWorkspaceName) return;
+    const res = await api.connectors.connectOauthMcp({
       workspaceName: cloudWorkspaceName,
       serverName,
     });

@@ -7,6 +7,7 @@ import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 const AREAS = ['root', 'knowledge', 'memory', 'state', 'storage'] as const;
 
@@ -15,6 +16,7 @@ function formatSize(n: number): string {
 }
 
 export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | null }) {
+  const api = useApi();
   const { t } = useI18n();
   const [files, setFiles] = useState<ProjectFileEntry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -30,14 +32,14 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
   const dirty = selected !== null && editable && content !== original;
 
   const refresh = useCallback(async () => {
-    if (!wsId || !window.koderApi) return;
+    if (!wsId || !api) return;
     try {
-      setFiles(await window.koderApi.files.list(wsId));
+      setFiles(await api.files.list(wsId));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }
-  }, [wsId]);
+  }, [wsId, api]);
 
   useEffect(() => {
     setSelected(null);
@@ -47,11 +49,11 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
   }, [refresh]);
 
   const open = async (path: string) => {
-    if (!wsId || !window.koderApi) return;
+    if (!wsId || !api) return;
     if (dirty && !window.confirm(t.files.discard)) return;
     setBusy(true);
     try {
-      const res = await window.koderApi.files.read({ workspaceId: wsId, path });
+      const res = await api.files.read({ workspaceId: wsId, path });
       setSelected(path);
       setContent(res.content);
       setOriginal(res.content);
@@ -65,10 +67,10 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
   };
 
   const save = async (path: string, text: string) => {
-    if (!wsId || !window.koderApi) return false;
+    if (!wsId || !api) return false;
     setBusy(true);
     try {
-      await window.koderApi.files.write({ workspaceId: wsId, path, content: text });
+      await api.files.write({ workspaceId: wsId, path, content: text });
       setOriginal(text);
       setError(null);
       await refresh();
@@ -228,9 +230,9 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
               variant="destructive"
               data-testid="confirm-delete-file-btn"
               onClick={async () => {
-                if (!wsId || !selected || !window.koderApi) return;
+                if (!wsId || !selected || !api) return;
                 try {
-                  await window.koderApi.files.remove({ workspaceId: wsId, path: selected });
+                  await api.files.remove({ workspaceId: wsId, path: selected });
                   setSelected(null);
                   setContent('');
                   setOriginal('');

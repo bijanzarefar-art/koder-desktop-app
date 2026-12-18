@@ -22,6 +22,7 @@ import type {
   WorkspaceMode,
   WorkspaceRecord,
 } from '../../shared/types';
+import type { ScheduleStore, SessionStore, SettingsStore, WorkspaceLookup } from '../ports/stores';
 
 interface WorkspaceRow {
   id: string;
@@ -175,7 +176,7 @@ function mapConnector(row: ConnectorRow): LocalConnectorRecord {
   };
 }
 
-export class KoderRepositories {
+export class KoderRepositories implements SettingsStore, WorkspaceLookup, SessionStore, ScheduleStore {
   constructor(private readonly db: Database.Database) {}
 
   // --- Workspaces ---

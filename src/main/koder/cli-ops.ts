@@ -12,14 +12,14 @@ import type {
   SkillImportDryRunResult,
   SkillSummary,
 } from '../../shared/types';
-import type { KoderRepositories } from '../db/repositories';
+import type { SettingsReader } from '../ports/stores';
 import { SECRET_KEYS, type SecretStore } from '../security/secret-store';
 import { resolveKoderEntry } from './paths';
 import { ProcessTreeManager } from './process-tree';
 
 export class KoderCliOps {
   constructor(
-    private readonly repos: KoderRepositories,
+    private readonly repos: SettingsReader,
     private readonly secretStore: SecretStore,
     private readonly processTree: ProcessTreeManager,
   ) {}

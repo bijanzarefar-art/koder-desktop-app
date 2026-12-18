@@ -6,11 +6,13 @@ import { Badge } from '@renderer/components/ui/badge';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 const ROLES: TeamRole[] = ['viewer', 'editor', 'admin'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function TeamView() {
+  const api = useApi();
   const { t } = useI18n();
   const [team, setTeam] = useState<TeamSnapshot>({ members: [], invites: [] });
   const [loading, setLoading] = useState(false);
@@ -25,17 +27,17 @@ export function TeamView() {
   const [removing, setRemoving] = useState<{ id: string; email: string } | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setLoading(true);
     try {
-      setTeam(await window.koderApi.team.get());
+      setTeam(await api.team.get());
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     void refresh();
@@ -61,11 +63,11 @@ export function TeamView() {
   };
 
   const invite = async () => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setBusy(true);
     try {
       const list = projects.split(',').map((p) => p.trim()).filter(Boolean);
-      const res = await window.koderApi.team.invite({ email, role, ...(list.length ? { workspaces: list } : {}), send });
+      const res = await api.team.invite({ email, role, ...(list.length ? { workspaces: list } : {}), send });
       setIssued(res);
       setError(null);
       await refresh();
@@ -115,7 +117,7 @@ export function TeamView() {
                     aria-label={t.team.role}
                     data-testid={`role-${m.email}`}
                     value={m.role}
-                    onChange={(e) => void guard(() => window.koderApi!.team.setRole({ id: m.id, role: e.target.value as TeamRole }))}
+                    onChange={(e) => void guard(() => api!.team.setRole({ id: m.id, role: e.target.value as TeamRole }))}
                     className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                   >
                     {ROLES.map((r) => <option key={r} value={r}>{t.team.roles[r]}</option>)}
@@ -138,7 +140,7 @@ export function TeamView() {
               <li key={i.id} className="flex items-center gap-2 px-3 py-2" data-testid={`invite-${i.id}`}>
                 <bdi dir="ltr" className="text-xs">{i.email ?? t.team.anyoneWithLink}</bdi>
                 <Badge variant="outline">{i.role}</Badge>
-                <Button type="button" size="sm" variant="outline" className="ms-auto" data-testid={`revoke-${i.id}`} onClick={() => void guard(() => window.koderApi!.team.revokeInvite(i.id))}>
+                <Button type="button" size="sm" variant="outline" className="ms-auto" data-testid={`revoke-${i.id}`} onClick={() => void guard(() => api!.team.revokeInvite(i.id))}>
                   {t.team.revoke}
                 </Button>
               </li>
@@ -197,7 +199,7 @@ export function TeamView() {
           </p>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setRemoving(null)}>{t.common.cancel}</Button>
-            <Button type="button" variant="destructive" data-testid="remove-confirm" onClick={() => { const id = removing?.id; setRemoving(null); if (id) void guard(() => window.koderApi!.team.remove(id)); }}>
+            <Button type="button" variant="destructive" data-testid="remove-confirm" onClick={() => { const id = removing?.id; setRemoving(null); if (id) void guard(() => api!.team.remove(id)); }}>
               {t.team.remove}
             </Button>
           </div>

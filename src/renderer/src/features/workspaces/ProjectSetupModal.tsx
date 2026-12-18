@@ -11,6 +11,7 @@ import { useI18n } from '@renderer/i18n/I18nContext';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 interface ProjectSetupModalProps {
   open: boolean;
@@ -46,6 +47,7 @@ export function ProjectSetupModal({
   onCreateProject,
   onUpdateProject,
 }: ProjectSetupModalProps) {
+  const api = useApi();
   const { t } = useI18n();
   const isEditing = editingWorkspace !== null;
 
@@ -88,8 +90,8 @@ export function ProjectSetupModal({
       setWithCoder(true);
     }
 
-    if (connected && window.koderApi?.auth.listCloudWorkspaces) {
-      void window.koderApi.auth
+    if (connected && api?.auth.listCloudWorkspaces) {
+      void api.auth
         .listCloudWorkspaces()
         .then((opts) => {
           setCloudOptions(opts);
@@ -100,11 +102,11 @@ export function ProjectSetupModal({
         })
         .catch(() => undefined);
     }
-  }, [open, editingWorkspace, connected]);
+  }, [open, editingWorkspace, connected, api]);
 
   const handleBrowseFolder = async () => {
-    if (!window.koderApi) return;
-    const picked = await window.koderApi.workspaces.pickFolder();
+    if (!api) return;
+    const picked = await api.workspaces.pickFolder();
     if (!picked) return;
     setLocalPath(picked);
     const base = picked.split(/[/\\]/).filter(Boolean).pop() ?? '';
@@ -136,8 +138,8 @@ export function ProjectSetupModal({
         if (!targetCloudName) {
           throw new Error('Please enter a valid Foldrun project slug (letters, digits, dashes).');
         }
-        if (connected && window.koderApi?.auth.createCloudWorkspace) {
-          const created = await window.koderApi.auth.createCloudWorkspace({
+        if (connected && api?.auth.createCloudWorkspace) {
+          const created = await api.auth.createCloudWorkspace({
             name: targetCloudName,
             withCoder,
           });

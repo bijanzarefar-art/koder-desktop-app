@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { AppLocale, TextDirection } from '@shared/types';
 import { TRANSLATIONS, type TranslationDict } from './translations';
+import { useApi } from '../api/ApiContext';
 
 interface I18nContextValue {
   locale: AppLocale;
@@ -19,6 +20,7 @@ export function I18nProvider({
   initialLocale?: AppLocale;
   children: React.ReactNode;
 }) {
+  const api = useApi();
   const [locale, setLocaleState] = useState<AppLocale>(initialLocale);
   const dir: TextDirection = locale === 'fa' ? 'rtl' : 'ltr';
 
@@ -29,7 +31,7 @@ export function I18nProvider({
 
   const setLocale = (next: AppLocale) => {
     setLocaleState(next);
-    void window.koderApi?.app.setLocale(next).catch(() => undefined);
+    void api?.app.setLocale(next).catch(() => undefined);
   };
 
   const toggleLocale = () => {

@@ -6,6 +6,7 @@ import { BdiToken } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent, Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 interface AuthModalProps {
   open: boolean;
@@ -15,6 +16,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: AuthModalProps) {
+  const api = useApi();
   const { t } = useI18n();
   const [serverUrl, setServerUrl] = useState(authStatus.serverUrl || 'https://api.foldrun.io');
   const [apiKey, setApiKey] = useState('');
@@ -26,18 +28,18 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
   const [projectStatus, setProjectStatus] = useState<string | null>(null);
 
   const loadCloudProjects = useCallback(async () => {
-    if (!window.koderApi || !authStatus.connected) return;
+    if (!api || !authStatus.connected) return;
     try {
       const [settings, list] = await Promise.all([
-        window.koderApi.app.getSettings(),
-        window.koderApi.auth.listCloudWorkspaces(),
+        api.app.getSettings(),
+        api.auth.listCloudWorkspaces(),
       ]);
       setCloudProjects(list);
       setSelectedProject(settings.defaultCloudWorkspace ?? list[0]?.name ?? '');
     } catch {
       // ignore if offline
     }
-  }, [authStatus.connected]);
+  }, [authStatus.connected, api]);
 
   useEffect(() => {
     if (open && authStatus.connected) {
@@ -49,7 +51,7 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
     if (!deviceInit || !open) return;
     const intervalMs = Math.max(1500, (deviceInit.interval || 2) * 1000);
     const timer = setInterval(() => {
-      void window.koderApi?.auth
+      void api?.auth
         .pollDeviceLogin({ serverUrl, id: deviceInit.id })
         .then((res) => {
           if (res.status === 'approved' && res.auth) {
@@ -65,14 +67,14 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
     }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [deviceInit, open, serverUrl, onAuthChanged, onOpenChange]);
+  }, [deviceInit, open, serverUrl, onAuthChanged, onOpenChange, api]);
 
   const handleSaveApiKey = async () => {
-    if (!window.koderApi || !apiKey.trim()) return;
+    if (!api || !apiKey.trim()) return;
     setBusy(true);
     setErrorMsg(null);
     try {
-      const next = await window.koderApi.auth.setApiKey({ serverUrl, token: apiKey.trim() });
+      const next = await api.auth.setApiKey({ serverUrl, token: apiKey.trim() });
       onAuthChanged(next);
       setApiKey('');
       if (next.connected) onOpenChange(false);
@@ -85,13 +87,13 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
   };
 
   const handleStartBrowserLogin = async () => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setBusy(true);
     setErrorMsg(null);
     try {
-      const init = await window.koderApi.auth.startDeviceLogin(serverUrl);
+      const init = await api.auth.startDeviceLogin(serverUrl);
       setDeviceInit(init);
-      await window.koderApi.app.openExternal(init.verifyUrl);
+      await api.app.openExternal(init.verifyUrl);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to start browser login');
     } finally {
@@ -100,25 +102,25 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
   };
 
   const handleSignOut = async () => {
-    if (!window.koderApi) return;
-    await window.koderApi.auth.signOut();
+    if (!api) return;
+    await api.auth.signOut();
     onAuthChanged({ connected: false, serverUrl });
     onOpenChange(false);
   };
 
   const handleSelectDefaultProject = async (wsName: string) => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setSelectedProject(wsName);
     setProjectStatus(null);
-    await window.koderApi.app.setDefaultCloudWorkspace(wsName || null);
+    await api.app.setDefaultCloudWorkspace(wsName || null);
   };
 
   const handleAddCoderToSelected = async () => {
-    if (!window.koderApi || !selectedProject) return;
+    if (!api || !selectedProject) return;
     setBusy(true);
     setErrorMsg(null);
     try {
-      await window.koderApi.auth.addCoderAgent(selectedProject);
+      await api.auth.addCoderAgent(selectedProject);
       setProjectStatus(`Added coder agent to ${selectedProject}`);
       await loadCloudProjects();
     } catch (err) {
@@ -239,7 +241,7 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => void window.koderApi?.app.openExternal(deviceInit.verifyUrl)}
+                    onClick={() => void api?.app.openExternal(deviceInit.verifyUrl)}
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>{t.auth.openVerifyUrl}</span>

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ThemeMode } from '@shared/types';
+import { useApi } from '../api/ApiContext';
 
 interface ThemeContextValue {
   theme: ThemeMode;
@@ -16,6 +17,7 @@ export function ThemeProvider({
   initialTheme?: ThemeMode;
   children: React.ReactNode;
 }) {
+  const api = useApi();
   const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function ThemeProvider({
 
   const setTheme = (next: ThemeMode) => {
     setThemeState(next);
-    void window.koderApi?.app.setTheme(next).catch(() => undefined);
+    void api?.app.setTheme(next).catch(() => undefined);
   };
 
   const toggleTheme = () => {

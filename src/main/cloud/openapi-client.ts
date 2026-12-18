@@ -1,3 +1,4 @@
+import os from 'node:os';
 import type {
   RunDetail,
   CliLoginInit,
@@ -225,7 +226,7 @@ export class FoldrunOpenApiClient {
   }
 
   // --- Auth ---
-  startCliLogin(hostname: string): Promise<CliLoginInit> {
+  startCliLogin(hostname: string = os.hostname()): Promise<CliLoginInit> {
     return this.request<CliLoginInit>('POST', '/v1/cli/login', {
       body: { hostname },
       requiresAuth: false,

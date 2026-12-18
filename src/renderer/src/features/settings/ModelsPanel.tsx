@@ -8,6 +8,7 @@ import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 const PROVIDERS: Array<{ id: ModelProvider; label: string; keyHint: string }> = [
   { id: 'anthropic', label: 'Anthropic (Claude)', keyHint: 'sk-ant-api…' },
@@ -15,6 +16,7 @@ const PROVIDERS: Array<{ id: ModelProvider; label: string; keyHint: string }> = 
 ];
 
 export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onOpenAuth: () => void }) {
+  const api = useApi();
   const { t } = useI18n();
   const [config, setConfig] = useState<ModelConfig | null>(null);
   const [loading, setLoading] = useState(false);
@@ -26,14 +28,14 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
   const [prices, setPrices] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!window.koderApi || !connected) return;
+    if (!api || !connected) return;
     setLoading(true);
     try {
-      setConfig(await window.koderApi.models.get());
+      setConfig(await api.models.get());
     } finally {
       setLoading(false);
     }
-  }, [connected]);
+  }, [connected, api]);
 
   useEffect(() => {
     void load();
@@ -56,9 +58,9 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
   };
 
   const saveKey = async (use: boolean) => {
-    if (!window.koderApi || keyDraft.trim().length < 8) return;
+    if (!api || keyDraft.trim().length < 8) return;
     const ok = await run(() =>
-      window.koderApi!.models.set({ kind: 'key', provider, key: keyDraft.trim(), use }),
+      api!.models.set({ kind: 'key', provider, key: keyDraft.trim(), use }),
     );
     if (ok) setKeyDraft(''); // the key never stays in the UI once it is handed over
   };
@@ -197,7 +199,7 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
             size="sm"
             variant="outline"
             disabled={busy || config?.source !== 'foldrun' || byokOff}
-            onClick={() => void run(() => window.koderApi!.models.set({ kind: 'own' }))}
+            onClick={() => void run(() => api!.models.set({ kind: 'own' }))}
           >
             {t.models.switchToOwn}
           </Button>
@@ -206,7 +208,7 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
             size="sm"
             variant="ghost"
             disabled={busy || !config?.keyLast4}
-            onClick={() => void run(() => window.koderApi!.models.set({ kind: 'remove-key' }))}
+            onClick={() => void run(() => api!.models.set({ kind: 'remove-key' }))}
           >
             {t.models.removeKey}
           </Button>
@@ -232,7 +234,7 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
           size="sm"
           variant="outline"
           onClick={async () => {
-            const res = await window.koderApi?.models.prices();
+            const res = await api?.models.prices();
             setPrices(res?.output ?? '');
           }}
         >
@@ -259,7 +261,7 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
               onClick={() => {
                 const p = confirmFoldrun;
                 setConfirmFoldrun(null);
-                if (p) void run(() => window.koderApi!.models.set({ kind: 'foldrun', provider: p }));
+                if (p) void run(() => api!.models.set({ kind: 'foldrun', provider: p }));
               }}
             >
               {t.common.confirm}

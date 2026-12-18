@@ -10,7 +10,7 @@ import type {
   ScheduleRunStatus,
   UpdateLocalScheduleInput,
 } from '../../shared/types';
-import type { KoderRepositories } from '../db/repositories';
+import type { ScheduleStore, SettingsStore, WorkspaceLookup } from '../ports/stores';
 import { resolveKoderEntry } from '../koder/paths';
 import { buildKoderArgs } from '../koder/permission-gate';
 import { ProcessTreeManager } from '../koder/process-tree';
@@ -65,7 +65,7 @@ export class LocalScheduler {
   private pausedAll = false;
 
   constructor(
-    private readonly repos: KoderRepositories,
+    private readonly repos: ScheduleStore & SettingsStore & WorkspaceLookup,
     private readonly secretStore: SecretStore,
     private readonly processTree: ProcessTreeManager,
     private readonly logsDir: string,

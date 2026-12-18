@@ -7,11 +7,13 @@ import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 type Scope = 'workspace' | 'account';
 const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
 export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) {
+  const api = useApi();
   const { t } = useI18n();
   const [scope, setScope] = useState<Scope>(workspace ? 'workspace' : 'account');
   const [secrets, setSecrets] = useState<SecretEntry[]>([]);
@@ -26,10 +28,10 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const wsName = scope === 'workspace' ? (workspace?.name ?? null) : null;
 
   const refresh = useCallback(async () => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setLoading(true);
     try {
-      setSecrets(await window.koderApi.vault.list(wsName));
+      setSecrets(await api.vault.list(wsName));
       setError(null);
     } catch (e) {
       setSecrets([]);
@@ -37,7 +39,7 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
     } finally {
       setLoading(false);
     }
-  }, [wsName]);
+  }, [wsName, api]);
 
   useEffect(() => {
     void refresh();
@@ -51,10 +53,10 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
   };
 
   const save = async () => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setSaving(true);
     try {
-      await window.koderApi.vault.set({ workspaceName: wsName, name, value });
+      await api.vault.set({ workspaceName: wsName, name, value });
       closeAdd();
       setError(null);
       await refresh();
@@ -67,11 +69,11 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
   };
 
   const remove = async () => {
-    if (!window.koderApi || !removing) return;
+    if (!api || !removing) return;
     const target = removing;
     setRemoving(null);
     try {
-      await window.koderApi.vault.delete({ workspaceName: wsName, name: target });
+      await api.vault.delete({ workspaceName: wsName, name: target });
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');

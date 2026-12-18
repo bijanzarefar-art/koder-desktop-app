@@ -51,6 +51,7 @@ import { ProjectSetupModal } from './features/workspaces/ProjectSetupModal';
 import { FlowsInboxView } from './features/flows/FlowsInboxView';
 import { SchedulesView } from './features/schedules/SchedulesView';
 import { cn } from './lib/utils';
+import { useApi } from './api/ApiContext';
 
 const AUTOMATION_MODULES: Array<{
   id: 'flows' | 'schedules';
@@ -69,6 +70,7 @@ const EMPTY_LIVE: LiveStreamState = {
 };
 
 export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule }) {
+  const api = useApi();
   const { dir, t, setLocale } = useI18n();
   const { setTheme } = useTheme();
   // Connectors and Skills live in Settings; the rest of the modules are pages.
@@ -161,25 +163,24 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   );
 
   const refreshSessions = useCallback(async (query = '') => {
-    if (!window.koderApi) return;
+    if (!api) return;
     const list = query.trim()
-      ? await window.koderApi.sessions.search(query)
-      : await window.koderApi.sessions.list(null);
+      ? await api.sessions.search(query)
+      : await api.sessions.list(null);
     setSessions(list);
-  }, []);
+  }, [api]);
 
   const refreshMessages = useCallback(async (sessionId: string) => {
-    if (!window.koderApi) return;
-    const msgs = await window.koderApi.sessions.getMessages(sessionId);
+    if (!api) return;
+    const msgs = await api.sessions.getMessages(sessionId);
     setMessagesBySession((prev) => ({ ...prev, [sessionId]: msgs }));
-    const diff = await window.koderApi.sessions.getPendingDiff(sessionId);
+    const diff = await api.sessions.getPendingDiff(sessionId);
     if (diff) {
       setPendingDiffBySession((prev) => ({ ...prev, [sessionId]: diff }));
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => {
-    const api = window.koderApi;
     if (!api) return;
 
     void api.app
@@ -300,11 +301,11 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   }, []);
 
   useEffect(() => {
-    void window.koderApi?.skills
+    void api?.skills
       .list(activeWorkspace?.id ?? null)
       .then(setSkills)
       .catch(() => undefined);
-  }, [activeWorkspace?.id, skillsTick]);
+  }, [activeWorkspace?.id, skillsTick, api]);
 
   useEffect(() => {
     if (activeSession?.id) {
@@ -318,15 +319,15 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const handleCreateWorkspace = async (input: CreateWorkspaceInput) => {
-    if (!window.koderApi) return;
-    const created = await window.koderApi.workspaces.create(input);
+    if (!api) return;
+    const created = await api.workspaces.create(input);
     setWorkspaces((prev) => [created, ...prev.filter((w) => w.id !== created.id)]);
     setActiveWorkspaceId(created.id);
   };
 
   const handleOpenFolder = async () => {
-    if (!window.koderApi) return;
-    const folder = await window.koderApi.workspaces.pickFolder();
+    if (!api) return;
+    const folder = await api.workspaces.pickFolder();
     if (!folder) return;
     const name = folder.split(/[/\\]/).filter(Boolean).pop() ?? folder;
     await handleCreateWorkspace({ name, localPath: folder });
@@ -341,14 +342,14 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     resourcePreset?: ResourcePreset;
     pinned?: boolean;
   }) => {
-    if (!window.koderApi) return;
-    const updated = await window.koderApi.workspaces.update(patch);
+    if (!api) return;
+    const updated = await api.workspaces.update(patch);
     setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
   };
 
   const handleDeleteWorkspace = async (id: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.workspaces.delete(id);
+    if (!api) return;
+    await api.workspaces.delete(id);
     setWorkspaces((prev) => prev.filter((w) => w.id !== id));
     if (activeWorkspaceId === id) {
       setActiveWorkspaceId(null);
@@ -382,9 +383,9 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
   const handleCreateSession = async (assistantMode: boolean, workspaceId?: string) => {
     const mode = activeModule === 'code' ? 'code' : 'chat';
-    if (!window.koderApi) return;
+    if (!api) return;
     if (workspaceId) setActiveWorkspaceId(workspaceId);
-    const created = await window.koderApi.sessions.create({
+    const created = await api.sessions.create({
       workspaceId: workspaceId ?? activeWorkspace?.id ?? null,
       mode,
       title: `${mode === 'code' ? 'Code' : 'Chat'} · ${new Date().toLocaleTimeString()}`,
@@ -395,24 +396,24 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const handleRenameSession = async (id: string, title: string) => {
-    if (!window.koderApi) return;
-    const updated = await window.koderApi.sessions.rename({ id, title });
+    if (!api) return;
+    const updated = await api.sessions.rename({ id, title });
     setSessions((prev) => prev.map((x) => (x.id === id ? { ...x, title: updated.title } : x)));
   };
 
   const handleDeleteSession = async (id: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.sessions.delete(id);
+    if (!api) return;
+    await api.sessions.delete(id);
     setSessions((prev) => prev.filter((s) => s.id !== id));
     if (activeSessionId === id) setActiveSessionId(null);
   };
 
   const handleSendMessage = async (text: string, attachments?: string[]) => {
-    if (!window.koderApi) return;
+    if (!api) return;
     let targetSession = activeSession;
     if (!targetSession) {
       const mode = activeModule === 'code' ? 'code' : 'chat';
-      targetSession = await window.koderApi.sessions.create({
+      targetSession = await api.sessions.create({
         workspaceId: activeWorkspace?.id ?? null,
         mode,
         title: text.slice(0, 48),
@@ -425,7 +426,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
       ...prev,
       [targetSession!.id]: { streaming: true, liveText: '', liveTools: [] },
     }));
-    await window.koderApi.sessions.sendMessage({
+    await api.sessions.sendMessage({
       sessionId: targetSession.id,
       text,
       attachments,
@@ -434,19 +435,19 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const handleCancelTurn = async () => {
-    if (!activeSession || !window.koderApi) return;
-    await window.koderApi.sessions.cancelTurn(activeSession.id);
+    if (!activeSession || !api) return;
+    await api.sessions.cancelTurn(activeSession.id);
   };
 
   const handleResumeSession = async (id: string) => {
-    if (!window.koderApi) return;
-    const updated = await window.koderApi.sessions.resume(id);
+    if (!api) return;
+    const updated = await api.sessions.resume(id);
     setSessions((prev) => prev.map((s) => (s.id === id ? updated : s)));
   };
 
   const handleApproveDiff = async (sessionId: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.sessions.approveDiff(sessionId);
+    if (!api) return;
+    await api.sessions.approveDiff(sessionId);
     setPendingDiffBySession((prev) => {
       const copy = { ...prev };
       delete copy[sessionId];
@@ -456,8 +457,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const handleRejectDiff = async (sessionId: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.sessions.rejectDiff(sessionId);
+    if (!api) return;
+    await api.sessions.rejectDiff(sessionId);
     setPendingDiffBySession((prev) => {
       const copy = { ...prev };
       delete copy[sessionId];
@@ -467,8 +468,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
 
   const handleRunCheck = async (workspacePath: string) => {
-    if (!window.koderApi) return;
-    const res = await window.koderApi.workspaces.runCheck(workspacePath);
+    if (!api) return;
+    const res = await api.workspaces.runCheck(workspacePath);
     setStatusNotice(res.ok ? 'koder check: OK' : res.output);
     setTimeout(() => setStatusNotice(null), 4000);
   };
@@ -793,7 +794,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
                 onBudgetChange={(usd) => {
                   if (usd === null) localStorage.removeItem('koder.budgetUsd');
                   else localStorage.setItem('koder.budgetUsd', String(usd));
-                  void window.koderApi?.status.setBudget(usd).then(setStatus);
+                  void api?.status.setBudget(usd).then(setStatus);
                 }}
               />
             )}

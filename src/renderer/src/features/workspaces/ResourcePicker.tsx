@@ -4,24 +4,26 @@ import { BUILTIN_PROFILES, DEFAULT_RESOURCES, isResourceSpec } from '@shared/res
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
+import { useApi } from '../../api/ApiContext';
 
 const CUSTOM = '__custom';
 
 export function useResourceSettings() {
+  const api = useApi();
   const [settings, setSettings] = useState<Pick<AppSettings, 'defaultResources' | 'resourceProfiles'>>({
     defaultResources: 'balanced',
     resourceProfiles: [],
   });
   useEffect(() => {
     let alive = true;
-    void window.koderApi?.app
+    void api?.app
       ?.getSettings()
       .then((s) => alive && setSettings({ defaultResources: s.defaultResources ?? 'balanced', resourceProfiles: s.resourceProfiles ?? [] }))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, []);
+  }, [api]);
   return settings;
 }
 

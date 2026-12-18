@@ -6,6 +6,7 @@ import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 const LIVE = new Set(['running', 'pending', 'awaiting-approval', 'queued']);
 export const isLiveStatus = (s: string): boolean => LIVE.has(s);
@@ -85,22 +86,23 @@ export function RunDetailDialog({
   runId: string | null;
   onClose: () => void;
 }) {
+  const api = useApi();
   const { t } = useI18n();
   const [detail, setDetail] = useState<RunDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
-    if (!runId || !window.koderApi) return;
+    if (!runId || !api) return;
     try {
-      const d = await window.koderApi.flows.getRun({ workspaceName, runId });
+      const d = await api.flows.getRun({ workspaceName, runId });
       setDetail(d);
       setError(null);
       if (isLiveStatus(d.status)) timer.current = setTimeout(() => void load(), 2500);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }
-  }, [runId, workspaceName]);
+  }, [runId, workspaceName, api]);
 
   useEffect(() => {
     setDetail(null);

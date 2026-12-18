@@ -8,6 +8,7 @@ import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 type Filter = 'all' | 'skills' | 'tools' | 'scripts';
 
@@ -22,6 +23,7 @@ export function GalleryView({
   onOpenAuth: () => void;
   onSkillsChanged: () => void;
 }) {
+  const api = useApi();
   const { t } = useI18n();
   const [items, setItems] = useState<GalleryEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -35,17 +37,17 @@ export function GalleryView({
   const wsId = workspace?.id ?? null;
 
   const load = useCallback(async () => {
-    if (!window.koderApi || !connected) return;
+    if (!api || !connected) return;
     setLoading(true);
     try {
-      setItems(await window.koderApi.gallery.list(wsId));
+      setItems(await api.gallery.list(wsId));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     } finally {
       setLoading(false);
     }
-  }, [connected, wsId]);
+  }, [connected, wsId, api]);
 
   useEffect(() => {
     void load();
@@ -71,11 +73,11 @@ export function GalleryView({
     })[r];
 
   const install = async (item: GalleryEntry, overwrite: boolean) => {
-    if (!wsId || !window.koderApi) return;
+    if (!wsId || !api) return;
     setBusyName(item.name);
     setNotice(null);
     try {
-      const res = await window.koderApi.gallery.install({ workspaceId: wsId, name: item.name, overwrite });
+      const res = await api.gallery.install({ workspaceId: wsId, name: item.name, overwrite });
       if (res.ok) {
         setNotice(t.gallery.installed.replace('{name}', item.name));
         onSkillsChanged();
@@ -91,11 +93,11 @@ export function GalleryView({
   };
 
   const upgrade = async (item: GalleryEntry) => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setBusyName(item.name);
     setNotice(null);
     try {
-      const res = await window.koderApi.gallery.upgrade(item.name);
+      const res = await api.gallery.upgrade(item.name);
       if (res.ok) setNotice(res.output || t.gallery.upgraded);
       else setError(res.output);
       await load();

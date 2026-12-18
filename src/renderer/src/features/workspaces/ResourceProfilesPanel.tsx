@@ -6,9 +6,11 @@ import { useI18n } from '@renderer/i18n/I18nContext';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { builtinLabel } from './ResourcePicker';
+import { useApi } from '../../api/ApiContext';
 
 /** Settings → Projects: the default resource profile, and the user's own profiles beside the built-in ones. */
 export function ResourceProfilesPanel() {
+  const api = useApi();
   const { t } = useI18n();
   const [defaultResources, setDefault] = useState('balanced');
   const [profiles, setProfiles] = useState<ResourceProfile[]>([]);
@@ -18,19 +20,19 @@ export function ResourceProfilesPanel() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void window.koderApi?.app
+    void api?.app
       ?.getSettings()
       .then((s) => {
         setDefault(s.defaultResources ?? 'balanced');
         setProfiles(s.resourceProfiles ?? []);
       })
       .catch(() => undefined);
-  }, []);
+  }, [api]);
 
   const save = async (nextDefault: string, nextProfiles: ResourceProfile[]) => {
     setError(null);
     try {
-      const s = await window.koderApi!.app.setResources({ defaultResources: nextDefault, profiles: nextProfiles });
+      const s = await api!.app.setResources({ defaultResources: nextDefault, profiles: nextProfiles });
       setDefault(s.defaultResources);
       setProfiles(s.resourceProfiles);
       return true;

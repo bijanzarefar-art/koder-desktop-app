@@ -7,10 +7,12 @@ import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 type Busy = 'status' | 'history' | 'preview' | 'deploy' | 'restore-preview' | 'restore' | null;
 
 export function DeployView({ workspace }: { workspace: WorkspaceRecord | null }) {
+  const api = useApi();
   const { t } = useI18n();
   const [target, setTarget] = useState(() => (workspace?.name ?? '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, ''));
   const [busy, setBusy] = useState<Busy>(null);
@@ -28,10 +30,10 @@ export function DeployView({ workspace }: { workspace: WorkspaceRecord | null })
   if (!workspace) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
 
   const act = async (action: DeployAction, title: string): Promise<DeployResult | null> => {
-    if (!window.koderApi) return null;
+    if (!api) return null;
     setBusy(action.kind);
     try {
-      const res = await window.koderApi.deploy.run({ workspaceId: workspace.id, action });
+      const res = await api.deploy.run({ workspaceId: workspace.id, action });
       setResult({ ...res, title });
       return res;
     } catch (e) {

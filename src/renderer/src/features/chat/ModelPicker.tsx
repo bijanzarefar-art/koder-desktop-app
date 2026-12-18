@@ -4,6 +4,7 @@ import type { CoderSettings } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Popover } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 export const MODEL_CHOICES = [
   { id: 'sonnet', label: 'Sonnet' },
@@ -20,21 +21,22 @@ export function modelLabel(model: string | undefined): string {
 
 /** Model and effort of this project, shown in the composer. They live in the project's coder agent file. */
 export function ModelPicker({ workspaceId }: { workspaceId: string | null }) {
+  const api = useApi();
   const { t } = useI18n();
   const [settings, setSettings] = useState<CoderSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!workspaceId || !window.koderApi?.coder) {
+    if (!workspaceId || !api?.coder) {
       setSettings(null);
       return;
     }
     try {
-      setSettings(await window.koderApi.coder.get(workspaceId));
+      setSettings(await api.coder.get(workspaceId));
     } catch {
       setSettings(null);
     }
-  }, [workspaceId]);
+  }, [workspaceId, api]);
 
   useEffect(() => {
     setError(null);
@@ -44,10 +46,10 @@ export function ModelPicker({ workspaceId }: { workspaceId: string | null }) {
   if (!workspaceId) return null;
 
   const change = async (key: 'model' | 'effort', value: string | null) => {
-    if (!window.koderApi?.coder) return;
+    if (!api?.coder) return;
     setError(null);
     try {
-      setSettings(await window.koderApi.coder.set({ workspaceId, key, value }));
+      setSettings(await api.coder.set({ workspaceId, key, value }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }

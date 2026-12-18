@@ -41,6 +41,7 @@ import {
   ProjectSettingsPanel,
   type WorkspacePatch,
 } from '../workspaces/ProjectSettingsPanel';
+import { useApi } from '../../api/ApiContext';
 
 export type AppSlashCommand = 'new' | 'settings' | 'settings:connectors' | 'settings:skills' | 'settings:gallery' | 'settings:files';
 
@@ -160,6 +161,7 @@ export function ChatView({
   onCancelTurn,
   onResumeSession,
 }: ChatViewProps) {
+  const api = useApi();
   const { t } = useI18n();
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -176,19 +178,19 @@ export function ChatView({
   const contextTokens = useMemo(() => estimateContextTokens(messages, draft), [messages, draft]);
 
   const addDroppedFiles = (files: FileList | null) => {
-    if (!files || !window.koderApi) return;
-    const paths = Array.from(files).map((f) => window.koderApi?.pathForFile(f) ?? '').filter(Boolean);
+    if (!files || !api) return;
+    const paths = Array.from(files).map((f) => api?.pathForFile(f) ?? '').filter(Boolean);
     if (paths.length === 0) return;
     setAttachments((prev) => [...prev, ...paths.filter((p) => !prev.includes(p))]);
     composerRef.current?.focus();
   };
 
   const handleAddMissingCoder = async (wsName: string) => {
-    if (!window.koderApi) return;
+    if (!api) return;
     setAddingCoderWs(wsName);
     setAddedCoderMsg(null);
     try {
-      await window.koderApi.auth.addCoderAgent(wsName);
+      await api.auth.addCoderAgent(wsName);
       setAddedCoderMsg(`Added coder agent to "${wsName}". You can resend your message now.`);
     } catch {
       setAddedCoderMsg(`Failed to add coder agent to "${wsName}".`);

@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Menu, nativeImage, Tray } from 'electron';
-import type { KoderRepositories } from '../db/repositories';
+import type { ScheduleReader } from '../ports/stores';
 import type { LocalScheduler } from '../scheduler/local-scheduler';
 
 export class SystemTrayManager {
   private tray: Tray | null = null;
 
   constructor(
-    private readonly repos: KoderRepositories,
+    private readonly repos: ScheduleReader,
     private readonly scheduler: LocalScheduler,
     private readonly onOpenWindow: () => void,
     private readonly onQuitApp: () => void,

@@ -23,6 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@renderer/components/ui/primitives';
+import { useApi } from '../../api/ApiContext';
 
 interface SchedulesViewProps {
   workspaces: WorkspaceRecord[];
@@ -30,6 +31,7 @@ interface SchedulesViewProps {
 }
 
 export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
+  const api = useApi();
   const { t } = useI18n();
   const [localSchedules, setLocalSchedules] = useState<LocalScheduleRecord[]>([]);
   const [cloudSchedules, setCloudSchedules] = useState<CloudScheduleItem[]>([]);
@@ -60,40 +62,40 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
   }, [workspaceId, workspaces]);
 
   const loadAll = useCallback(async () => {
-    if (!window.koderApi) return;
+    if (!api) return;
     const [locals, runList] = await Promise.all([
-      window.koderApi.schedules.listLocal(),
-      window.koderApi.schedules.listRuns(),
+      api.schedules.listLocal(),
+      api.schedules.listRuns(),
     ]);
     setLocalSchedules(locals);
     setRuns(runList);
     if (connected) {
       try {
-        const clouds = await window.koderApi.schedules.listCloud();
+        const clouds = await api.schedules.listCloud();
         setCloudSchedules(clouds);
       } catch {
         setCloudSchedules([]);
       }
     }
-  }, [connected]);
+  }, [connected, api]);
 
   useEffect(() => {
     void loadAll();
-    const unsub = window.koderApi?.events.onScheduleUpdated(() => {
+    const unsub = api?.events.onScheduleUpdated(() => {
       void loadAll();
     });
     return () => {
       unsub?.();
     };
-  }, [loadAll]);
+  }, [loadAll, api]);
 
   useEffect(() => {
-    if (!createOpen || !window.koderApi) return;
-    void window.koderApi.schedules
+    if (!createOpen || !api) return;
+    void api.schedules
       .previewCron({ cronExpr, count: 3 })
       .then(setCronPreview)
       .catch(() => undefined);
-  }, [cronExpr, createOpen]);
+  }, [cronExpr, createOpen, api]);
 
   const handleSimplePresetChange = (preset: 'hourly' | 'daily' | 'weekly') => {
     setSimplePreset(preset);
@@ -103,8 +105,8 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
   };
 
   const handleCreate = async () => {
-    if (!window.koderApi || !name.trim() || !workspaceId || !prompt.trim()) return;
-    await window.koderApi.schedules.createLocal({
+    if (!api || !name.trim() || !workspaceId || !prompt.trim()) return;
+    await api.schedules.createLocal({
       name: name.trim(),
       workspaceId,
       prompt: prompt.trim(),
@@ -121,32 +123,32 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
   };
 
   const handleRunNow = async (id: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.schedules.runNow(id);
+    if (!api) return;
+    await api.schedules.runNow(id);
     await loadAll();
   };
 
   const handleToggle = async (s: LocalScheduleRecord, enabled: boolean) => {
-    if (!window.koderApi) return;
-    await window.koderApi.schedules.updateLocal({ id: s.id, enabled });
+    if (!api) return;
+    await api.schedules.updateLocal({ id: s.id, enabled });
     await loadAll();
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.koderApi) return;
-    await window.koderApi.schedules.deleteLocal(id);
+    if (!api) return;
+    await api.schedules.deleteLocal(id);
     await loadAll();
   };
 
   const handleViewLog = async (logPath: string) => {
-    if (!window.koderApi) return;
-    const text = await window.koderApi.schedules.readLog(logPath);
+    if (!api) return;
+    const text = await api.schedules.readLog(logPath);
     setLogModalContent(text || '(empty log)');
   };
 
   const handleTriggerCloud = async () => {
-    if (!window.koderApi) return;
-    await window.koderApi.schedules.triggerCloud();
+    if (!api) return;
+    await api.schedules.triggerCloud();
     await loadAll();
   };
 

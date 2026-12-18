@@ -8,8 +8,10 @@ import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { useApi } from '../../api/ApiContext';
 
 export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null }) {
+  const api = useApi();
   const { t } = useI18n();
   const [agents, setAgents] = useState<AgentFileSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -25,14 +27,14 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   const dirty = selected !== null && content !== original;
 
   const refresh = useCallback(async () => {
-    if (!wsId || !window.koderApi) return;
+    if (!wsId || !api) return;
     try {
-      setAgents(await window.koderApi.agents.list(wsId));
+      setAgents(await api.agents.list(wsId));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }
-  }, [wsId]);
+  }, [wsId, api]);
 
   useEffect(() => {
     setSelected(null);
@@ -43,10 +45,10 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   }, [refresh]);
 
   const open = async (path: string) => {
-    if (!wsId || !window.koderApi) return;
+    if (!wsId || !api) return;
     if (dirty && !window.confirm(t.agents.discard)) return;
     try {
-      const text = await window.koderApi.agents.read({ workspaceId: wsId, path });
+      const text = await api.agents.read({ workspaceId: wsId, path });
       setSelected(path);
       setContent(text);
       setOriginal(text);
@@ -58,10 +60,10 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   };
 
   const runCheck = async () => {
-    if (!workspace || !window.koderApi) return;
+    if (!workspace || !api) return;
     setChecking(true);
     try {
-      setCheck(await window.koderApi.workspaces.runCheck(workspace.localPath));
+      setCheck(await api.workspaces.runCheck(workspace.localPath));
     } catch (e) {
       setCheck({ ok: false, output: e instanceof Error ? e.message : 'Failed' });
     } finally {
@@ -70,10 +72,10 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   };
 
   const save = async () => {
-    if (!wsId || !selected || !window.koderApi) return;
+    if (!wsId || !selected || !api) return;
     setBusy(true);
     try {
-      await window.koderApi.agents.write({ workspaceId: wsId, path: selected, content });
+      await api.agents.write({ workspaceId: wsId, path: selected, content });
       setOriginal(content);
       setError(null);
       await refresh();
@@ -86,10 +88,10 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   };
 
   const create = async () => {
-    if (!wsId || !newName || !window.koderApi) return;
+    if (!wsId || !newName || !api) return;
     try {
       const base = selected?.startsWith('workspaces/') ? selected.split('/').slice(0, 2).join('/') : '';
-      const res = await window.koderApi.agents.create({ workspaceId: wsId, base, name: newName });
+      const res = await api.agents.create({ workspaceId: wsId, base, name: newName });
       setNewName(null);
       await refresh();
       await open(res.path);
