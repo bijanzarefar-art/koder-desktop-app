@@ -6,14 +6,17 @@ import { openDatabase } from './db/database';
 import { KoderRepositories } from './db/repositories';
 import { registerCoreIpcHandlers } from './ipc/register';
 import { registerCloudIpcHandlers } from './ipc/register-cloud';
+import { registerTerminalIpcHandlers } from './ipc/register-terminal';
 import { registerScheduleIpcHandlers } from './ipc/register-schedules';
 import { KoderCliOps } from './koder/cli-ops';
 import { ProcessTreeManager } from './koder/process-tree';
 import { SessionManager } from './koder/session-manager';
 import { StatusTracker } from './status/status-tracker';
 import { LocalScheduler } from './scheduler/local-scheduler';
-import { type SafeCryptoAdapter, SecretStore } from './security/secret-store';
+import { SECRET_KEYS, type SafeCryptoAdapter, SecretStore } from './security/secret-store';
 import { buildCspHeader, validateExternalUrl } from './security/url-policy';
+import { spawnWithNodePty } from './terminal/node-pty-factory';
+import { TerminalManager } from './terminal/terminal-manager';
 import { SystemTrayManager } from './tray/system-tray';
 import { AppAutoUpdater } from './updater/auto-updater';
 
@@ -21,6 +24,7 @@ let mainWindow: BrowserWindow | null = null;
 let sessionManager: SessionManager | null = null;
 let localScheduler: LocalScheduler | null = null;
 let trayManager: SystemTrayManager | null = null;
+let terminals: TerminalManager | null = null;
 let statusTracker: StatusTracker | null = null;
 let autoUpdater: AppAutoUpdater | null = null;
 let isQuitting = false;
@@ -205,6 +209,18 @@ app.whenReady().then(() => {
   );
   autoUpdater.init();
 
+  terminals = new TerminalManager({
+    repos,
+    spawn: spawnWithNodePty,
+    getToken: () => secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN),
+    defaultDir: path.join(userDataDir, 'chat-workspace'),
+    track: (pid, alive) => (alive ? processTree.register(pid) : processTree.unregister(pid)),
+    killTree: (pid) => processTree.killProcessTree(pid),
+    onData: (id, data) => mainWindow?.webContents.send(IPC_CHANNELS.EVENT_TERMINAL_DATA, { id, data }),
+    onExit: (id, code) => mainWindow?.webContents.send(IPC_CHANNELS.EVENT_TERMINAL_EXIT, { id, code }),
+  });
+  registerTerminalIpcHandlers(terminals);
+
   ipcMain.handle(IPC_CHANNELS.STATUS_GET, () => statusTracker!.snapshot());
   ipcMain.handle(IPC_CHANNELS.STATUS_SET_BUDGET, (_ev, raw: unknown) => {
     const usd = raw === null ? null : Number(raw);
@@ -273,6 +289,7 @@ app.on('before-quit', (event) => {
   if (cleaningUp) return;
   localScheduler?.stop();
   trayManager?.destroy();
+  void terminals?.closeAll();
   if (processTree.hasActive() || sessionManager?.hasActiveRuns()) {
     event.preventDefault();
     cleaningUp = true;

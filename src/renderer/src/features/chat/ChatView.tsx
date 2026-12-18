@@ -34,6 +34,7 @@ import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
+import type { LiveStreamState } from './live-stream';
 import { ModelPicker } from './ModelPicker';
 import { Popover } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
@@ -54,11 +55,7 @@ interface SlashItem {
   app?: AppSlashCommand;
 }
 
-export interface LiveStreamState {
-  streaming: boolean;
-  liveText: string;
-  liveTools: ToolEventRecord[];
-}
+export type { LiveStreamState } from './live-stream';
 
 interface ChatViewProps {
   mode: 'chat' | 'code';
@@ -313,9 +310,6 @@ export function ChatView({
               <h2 className="font-serif-display text-3xl font-medium tracking-tight">
                 {mode === 'code' ? 'Code in Your Workspace' : t.chat.emptyTitle}
               </h2>
-              <p dir="auto" className="text-sm text-muted-foreground">
-                {t.chat.emptySubtitle} <BdiToken>/skill</BdiToken>
-              </p>
             </div>
             {needsProject && (
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -334,9 +328,6 @@ export function ChatView({
                 </Button>
               </div>
             )}
-            <LtrBlock className="mx-auto max-w-md rounded-lg border border-border bg-muted/60 px-3 py-2 text-center text-[11px] text-muted-foreground">
-              koder ./workspace --local --output-format stream-json
-            </LtrBlock>
           </div>
         ) : (
           <div className="mx-auto max-w-3xl space-y-5">

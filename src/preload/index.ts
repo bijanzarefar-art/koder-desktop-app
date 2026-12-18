@@ -118,6 +118,12 @@ const koderApi: KoderDesktopApi = {
     get: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.CODER_GET, workspaceId),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.CODER_SET, input),
   },
+  terminal: {
+    open: (input) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_OPEN, input),
+    write: (input) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_WRITE, input),
+    resize: (input) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_RESIZE, input),
+    close: (id) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_CLOSE, id),
+  },
   gallery: {
     list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_LIST, workspaceId),
     install: (input) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_INSTALL, input),
@@ -169,6 +175,8 @@ const koderApi: KoderDesktopApi = {
     onOpenSession: (listener) => subscribe(IPC_CHANNELS.EVENT_OPEN_SESSION, listener),
     onStream: (listener) => subscribe(IPC_CHANNELS.EVENT_STREAM, listener),
     onDiffReady: (listener) => subscribe(IPC_CHANNELS.EVENT_DIFF_READY, listener),
+    onTerminalData: (listener) => subscribe(IPC_CHANNELS.EVENT_TERMINAL_DATA, listener),
+    onTerminalExit: (listener) => subscribe(IPC_CHANNELS.EVENT_TERMINAL_EXIT, listener),
     onAuthRequired: (listener) => subscribeVoid(IPC_CHANNELS.EVENT_AUTH_REQUIRED, listener),
     onScheduleUpdated: (listener) => subscribeVoid(IPC_CHANNELS.EVENT_SCHEDULE_UPDATED, listener),
     onUpdaterStatus: (listener) => subscribe(IPC_CHANNELS.EVENT_UPDATER_STATUS, listener),

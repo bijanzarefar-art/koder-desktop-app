@@ -10,6 +10,7 @@ files:
   - "!node_modules/**/{CHANGELOG.md,README.md,readme.md,test,__tests__,tests}"
 asar: true
 asarUnpack:
+  - "**/node_modules/node-pty/**"
   - "**/*.node"
 afterPack: scripts/after-pack.mjs
 extraResources:

@@ -24,14 +24,14 @@ describe('Theme, Chat/Code Switcher & RTL/BiDi App Shell', () => {
     expect(document.documentElement.lang).toBe('fa');
   });
 
-  it('renders BiDi inline tokens with <bdi dir="ltr"> and locks technical blocks to dir="ltr"', () => {
+  it('renders BiDi inline tokens with <bdi dir="ltr"> and shows no command hint in the empty chat', () => {
     const { container } = render(<App initialLocale="fa" />);
     const bdiTokens = container.querySelectorAll('bdi[dir="ltr"]');
-    expect(bdiTokens.length).toBeGreaterThanOrEqual(2);
+    expect(bdiTokens.length).toBeGreaterThanOrEqual(1);
 
-    const ltrBlocks = container.querySelectorAll('div[dir="ltr"]');
-    expect(ltrBlocks.length).toBeGreaterThanOrEqual(1);
-    expect(ltrBlocks[0].textContent).toContain('--output-format stream-json');
+    // technical blocks (cron, paths, diffs) are locked to LTR in their own tests (schedules-ui, chat-code-ui);
+    // the empty chat no longer shows the old command hint
+    expect(container.textContent).not.toContain('--output-format stream-json');
   });
 
   it('switches between distinct Chat and Code spaces via the top switcher and navigates all 6 modules (Connectors and Skills inside Settings)', () => {

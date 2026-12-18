@@ -28,7 +28,6 @@ import type {
   SkillSummary,
   StatusSnapshot,
   ThemeMode,
-  ToolEventRecord,
   WorkspaceMode,
   WorkspaceRecord,
 } from '@shared/types';
@@ -38,7 +37,10 @@ import { ThemeProvider, useTheme } from './theme/ThemeContext';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { BdiToken } from './components/ui/bidi';
-import { ChatView, type AppSlashCommand, type LiveStreamState } from './features/chat/ChatView';
+import { ChatView, type AppSlashCommand } from './features/chat/ChatView';
+import { applyStreamEvent, EMPTY_LIVE, type LiveStreamState } from './features/chat/live-stream';
+import { readAssistantDefault, readBudget, writeAssistantDefault, writeBudget } from './lib/preferences';
+import { pickActiveSession, sessionsForPage } from './lib/session-selection';
 import { CodeView } from './features/code/CodeView';
 import { AuthModal } from './features/auth/AuthModal';
 import { BudgetBar, StatusChip } from './features/status/StatusChip';
@@ -61,14 +63,6 @@ const AUTOMATION_MODULES: Array<{
   { id: 'schedules', icon: CalendarClock },
 ];
 
-const ASSISTANT_DEFAULT_KEY = 'koder.assistantDefault';
-
-const EMPTY_LIVE: LiveStreamState = {
-  streaming: false,
-  liveText: '',
-  liveTools: [],
-};
-
 export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule }) {
   const api = useApi();
   const { dir, t, setLocale } = useI18n();
@@ -82,13 +76,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   const [settingsSection, setSettingsSection] = useState<SettingsSection>(
     initialModule === 'skills' ? 'skills' : initialModule === 'connectors' ? 'connectors' : 'general',
   );
-  const [assistantDefault, setAssistantDefaultState] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(ASSISTANT_DEFAULT_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [assistantDefault, setAssistantDefaultState] = useState<boolean>(() => readAssistantDefault());
   const [projectModal, setProjectModal] = useState<{
     open: boolean;
     editing: WorkspaceRecord | null;
@@ -117,11 +105,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
   const setAssistantDefault = (value: boolean) => {
     setAssistantDefaultState(value);
-    try {
-      window.localStorage.setItem(ASSISTANT_DEFAULT_KEY, value ? '1' : '0');
-    } catch {
-      // storage unavailable: keep the in-memory value
-    }
+    writeAssistantDefault(value);
   };
 
   const goToModule = (module: AppModule) => {
@@ -145,20 +129,13 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     [workspaces, activeWorkspaceId],
   );
 
-  const filteredSessions = useMemo(() => {
-    const mode = activeModule === 'code' ? 'code' : 'chat';
-    return sessions.filter((s) => {
-      if (s.mode !== mode) return false;
-      if (mode === 'code' && activeWorkspace) {
-        return s.workspaceId === activeWorkspace.id || s.workspaceId === null;
-      }
-      return true;
-    });
-  }, [sessions, activeModule, activeWorkspace]);
+  const filteredSessions = useMemo(
+    () => sessionsForPage(sessions, activeModule === 'code' ? 'code' : 'chat', activeWorkspace),
+    [sessions, activeModule, activeWorkspace],
+  );
 
   const activeSession = useMemo(
-    () =>
-      filteredSessions.find((s) => s.id === activeSessionId) ?? filteredSessions[0] ?? null,
+    () => pickActiveSession(filteredSessions, activeSessionId),
     [filteredSessions, activeSessionId],
   );
 
@@ -208,62 +185,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
     const unsubStream = api.events.onStream((packet: RendererStreamPacket) => {
       const { sessionId, event } = packet;
-      setLiveBySession((prev) => {
-        const current = prev[sessionId] ?? { streaming: true, liveText: '', liveTools: [] };
-        if (event.type === 'message') {
-          return {
-            ...prev,
-            [sessionId]: {
-              ...current,
-              streaming: true,
-              liveText: current.liveText ? `${current.liveText}\n\n${event.text}` : event.text,
-            },
-          };
-        }
-        if (event.type === 'tool_call') {
-          const nextTool: ToolEventRecord = {
-            id: event.call ?? `${event.tool}-${Date.now()}`,
-            callId: event.call,
-            tool: event.tool,
-            agent: event.agent,
-            subagent: event.subagent,
-            status: 'running',
-            timestamp: event.t ?? new Date().toISOString(),
-            inputPreview: event.input ? JSON.stringify(event.input).slice(0, 200) : undefined,
-          };
-          return {
-            ...prev,
-            [sessionId]: {
-              ...current,
-              streaming: true,
-              liveTools: [...current.liveTools, nextTool],
-            },
-          };
-        }
-        if (event.type === 'tool_result') {
-          const updatedTools = current.liveTools.map((tool) =>
-            (event.call && tool.callId === event.call) ||
-            (tool.tool === event.tool && tool.status === 'running')
-              ? {
-                  ...tool,
-                  status: (event.error ? 'error' : 'completed') as ToolEventRecord['status'],
-                  ms: event.ms,
-                }
-              : tool,
-          );
-          return {
-            ...prev,
-            [sessionId]: { ...current, streaming: true, liveTools: updatedTools },
-          };
-        }
-        if (event.type === 'result') {
-          return {
-            ...prev,
-            [sessionId]: { streaming: false, liveText: '', liveTools: [] },
-          };
-        }
-        return prev;
-      });
+      setLiveBySession((prev) => applyStreamEvent(prev, packet));
 
       if (event.type === 'result') {
         void refreshMessages(sessionId);
@@ -277,8 +199,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     });
 
     void api.status.get().then(setStatus).catch(() => undefined);
-    const storedBudget = Number(localStorage.getItem('koder.budgetUsd'));
-    if (storedBudget > 0) void api.status.setBudget(storedBudget).then(setStatus).catch(() => undefined);
+    const storedBudget = readBudget();
+    if (storedBudget) void api.status.setBudget(storedBudget).then(setStatus).catch(() => undefined);
     const unsubStatus = api.events.onStatus(setStatus);
     const unsubOpen = api.events.onOpenSession((id) => {
       setSettingsOpen(false);
@@ -792,8 +714,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
                   setActiveSessionId(id);
                 }}
                 onBudgetChange={(usd) => {
-                  if (usd === null) localStorage.removeItem('koder.budgetUsd');
-                  else localStorage.setItem('koder.budgetUsd', String(usd));
+                  writeBudget(usd);
                   void api?.status.setBudget(usd).then(setStatus);
                 }}
               />

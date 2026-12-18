@@ -10,6 +10,8 @@ export interface BuildKoderArgsInput {
   contextId?: string | null;
   continueSession?: boolean;
   headlessPrompt?: string;
+  /** The person's own terminal: koder's interactive session, with no stream flags. */
+  interactive?: boolean;
 }
 
 export function shouldPassYesFlag(policy: PermissionPolicy): boolean {
@@ -19,13 +21,15 @@ export function shouldPassYesFlag(policy: PermissionPolicy): boolean {
 export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
   const args: string[] = [input.workspacePath];
 
-  if (input.headlessPrompt !== undefined) {
+  if (input.interactive) {
+    // nothing: koder draws its own screen for the terminal
+  } else if (input.headlessPrompt !== undefined) {
     args.push('-p', input.headlessPrompt);
+    args.push('--output-format', 'stream-json');
   } else {
     args.push('--input-format', 'stream-json');
+    args.push('--output-format', 'stream-json');
   }
-
-  args.push('--output-format', 'stream-json');
 
   if (input.mode === 'cloud') {
     args.push('--cloud');

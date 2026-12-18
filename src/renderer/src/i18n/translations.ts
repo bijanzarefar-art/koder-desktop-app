@@ -53,6 +53,10 @@ export interface TranslationDict {
   };
   code: {
     headerTitle: string;
+    tabTerminal: string;
+    resizeTerminal: string;
+    terminalEnded: string;
+    terminalRestart: string;
     permissionAskDesc: string;
     permissionAutoDesc: string;
     autoApproveWarningTitle: string;
@@ -503,6 +507,10 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     },
     code: {
       headerTitle: 'محیط کدنویسی محلی / ابری',
+      tabTerminal: 'ترمینال',
+      resizeTerminal: 'تغییر اندازه ترمینال (دوبار کلیک: اندازه پیش‌فرض)',
+      terminalEnded: 'نشست ترمینال پایان یافت.',
+      terminalRestart: 'شروع دوباره',
       permissionAskDesc: 'پیش از اعمال تغییرات یا اجرای دستور، تایید شما گرفته می‌شود.',
       permissionAutoDesc: 'هشدار: تغییرات بدون پرسش اعمال می‌شوند (--yes).',
       autoApproveWarningTitle: 'فعال‌سازی حالت Auto-approve؟',
@@ -951,6 +959,10 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     },
     code: {
       headerTitle: 'Code Workspace',
+      tabTerminal: 'Terminal',
+      resizeTerminal: 'Drag to resize the terminal (double-click: default size)',
+      terminalEnded: 'The terminal session ended.',
+      terminalRestart: 'Start again',
       permissionAskDesc: 'Explicit approval required before applying file changes or commands.',
       permissionAutoDesc: 'Warning: edits and commands auto-apply inside sandbox (--yes).',
       autoApproveWarningTitle: 'Enable Auto-approve?',

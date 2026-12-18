@@ -113,6 +113,10 @@ export const IPC_CHANNELS = {
   AGENTS_CREATE: 'agents:create',
   CODER_GET: 'coder:get',
   CODER_SET: 'coder:set',
+  TERMINAL_OPEN: 'terminal:open',
+  TERMINAL_WRITE: 'terminal:write',
+  TERMINAL_RESIZE: 'terminal:resize',
+  TERMINAL_CLOSE: 'terminal:close',
 
   GALLERY_LIST: 'gallery:list',
   GALLERY_INSTALL: 'gallery:install',
@@ -160,6 +164,8 @@ export const IPC_CHANNELS = {
   EVENT_OPEN_SESSION: 'event:open-session',
   EVENT_STREAM: 'event:stream',
   EVENT_DIFF_READY: 'event:diff-ready',
+  EVENT_TERMINAL_DATA: 'event:terminal-data',
+  EVENT_TERMINAL_EXIT: 'event:terminal-exit',
   EVENT_AUTH_REQUIRED: 'event:auth-required',
   EVENT_SCHEDULE_UPDATED: 'event:schedule-updated',
   EVENT_UPDATER_STATUS: 'event:updater-status',
@@ -275,6 +281,13 @@ export interface KoderDesktopApi {
     get: (workspaceId: string) => Promise<CoderSettings>;
     set: (input: { workspaceId: string; key: 'model' | 'effort'; value: string | null }) => Promise<CoderSettings>;
   };
+  terminal: {
+    /** Starts koder's own interactive session in the folder the app works in: the project's, or the chat folder when there is none. */
+    open: (input: { workspaceId: string | null; cols: number; rows: number }) => Promise<{ id: string; cwd: string }>;
+    write: (input: { id: string; data: string }) => Promise<void>;
+    resize: (input: { id: string; cols: number; rows: number }) => Promise<void>;
+    close: (id: string) => Promise<void>;
+  };
   gallery: {
     list: (workspaceId: string | null) => Promise<GalleryEntry[]>;
     install: (input: { workspaceId: string; name: string; overwrite?: boolean }) => Promise<GalleryInstallResult>;
@@ -360,6 +373,8 @@ export interface KoderDesktopApi {
     onOpenSession: (listener: (sessionId: string) => void) => () => void;
     onStream: (listener: (packet: RendererStreamPacket) => void) => () => void;
     onDiffReady: (listener: (diff: PendingDiffBundle) => void) => () => void;
+    onTerminalData: (listener: (packet: { id: string; data: string }) => void) => () => void;
+    onTerminalExit: (listener: (packet: { id: string; code: number | null }) => void) => () => void;
     onAuthRequired: (listener: () => void) => () => void;
     onScheduleUpdated: (listener: () => void) => () => void;
     onUpdaterStatus: (listener: (status: UpdaterStatus) => void) => () => void;

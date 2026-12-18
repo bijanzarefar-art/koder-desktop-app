@@ -53,7 +53,7 @@ const graph = files.map((file) => ({
 }));
 
 const isNodeOrNative = (l: string | null) =>
-  l !== null && (l.startsWith('ext:node:') || l === 'ext:electron' || l === 'ext:better-sqlite3' || l === 'ext:croner');
+  l !== null && (l.startsWith('ext:node:') || l === 'ext:electron' || l === 'ext:better-sqlite3' || l === 'ext:node-pty' || l === 'ext:croner');
 
 function violations(layer: string, allowed: (l: string) => boolean): string[] {
   return graph
@@ -90,7 +90,8 @@ describe('dependency rule', () => {
     'main/koder': ['main/files', 'main/ports', 'main/security'],
     'main/scheduler': ['main/koder', 'main/ports', 'main/security'],
     'main/tray': ['main/ports', 'main/scheduler'],
-    'main/ipc': ['main/cloud', 'main/db', 'main/files', 'main/koder', 'main/scheduler', 'main/security'],
+    'main/terminal': ['main/koder', 'main/ports'],
+    'main/ipc': ['main/cloud', 'main/db', 'main/files', 'main/koder', 'main/scheduler', 'main/security', 'main/terminal'],
   };
   for (const [layer, may] of Object.entries(MAIN_MAY_USE)) {
     it(`${layer} depends only on ${may.length ? may.join(', ') : 'shared'}`, () => {
@@ -121,6 +122,16 @@ describe('the renderer gets the main-process API injected', () => {
   });
 });
 
+describe('remembered choices sit behind one module', () => {
+  it('only lib/preferences.ts touches localStorage', () => {
+    const users = graph
+      .filter((g) => g.layer === 'renderer' && g.rel !== 'renderer/src/lib/preferences.ts')
+      .filter((g) => fs.readFileSync(g.file, 'utf8').includes('localStorage'))
+      .map((g) => g.rel);
+    expect(users).toEqual([]);
+  });
+});
+
 describe('pure rules stay pure', () => {
   // (main/koder/diff-engine.ts is not here yet: it runs git and reads files; its diff maths is still mixed in.)
   // These hold the product's rules (stream parsing, diffs, permission gate, deploy guards, resource
@@ -131,6 +142,9 @@ describe('pure rules stay pure', () => {
     'main/koder/deploy-ops.ts',
     'shared/resources.ts',
     'renderer/src/lib/comforts.ts',
+  'renderer/src/lib/session-selection.ts',
+  'renderer/src/lib/panel-size.ts',
+  'renderer/src/features/chat/live-stream.ts',
   ];
   for (const rel of PURE) {
     it(`${rel} imports no Node, Electron or database`, () => {
