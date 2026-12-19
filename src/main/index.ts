@@ -113,6 +113,8 @@ function createMainWindow(): BrowserWindow {
 
 app.whenReady().then(() => {
   const isDev = Boolean(process.env['ELECTRON_RENDERER_URL']);
+  // Packaged builds take their icon from build/icon.icns; a dev run needs it set by hand.
+  if (isDev && process.platform === 'darwin') app.dock?.setIcon(path.join(app.getAppPath(), 'build/icon.png'));
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     callback({
       responseHeaders: {

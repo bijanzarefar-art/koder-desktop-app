@@ -122,6 +122,21 @@ describe('SessionManager integration with mock koder stream-json CLI', () => {
     h.db.close();
   });
 
+  it('adds koder\'s stderr to a failed turn, so the reason is shown and not only "its lines on stderr say why"', async () => {
+    const h = createHarness();
+    const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Stderr test' });
+    await h.manager.sendMessage({ sessionId: session.id, text: 'TRIGGER_FAIL_STDERR' });
+    await waitFor(() => h.events.some((e) => e.event.type === 'result'));
+    const results = h.events.filter((e) => e.event.type === 'result');
+    expect(results).toHaveLength(1);
+    const error = (results[0]!.event as { error?: string }).error ?? '';
+    expect(error).toContain('did not finish');
+    expect(error).toContain('model: no credential for local runs');
+    const saved = h.repos.listMessages(session.id).at(-1)!;
+    expect(saved.content.error).toContain('model: no credential for local runs');
+    h.db.close();
+  });
+
   it('terminates full process tree on cancelTurn with zero orphan processes', async () => {
     const h = createHarness();
     const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Slow test' });

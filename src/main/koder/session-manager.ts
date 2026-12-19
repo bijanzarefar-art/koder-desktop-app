@@ -25,6 +25,8 @@ interface ActiveTurnState {
   assistantTextChunks: string[];
   toolEvents: ToolEventRecord[];
   stderrLines: string[];
+  /** A failed result from koder, kept until koder exits so its stderr can be added to the error. */
+  heldFailure?: Extract<KoderStreamEvent, { type: 'result' }>;
   finished: boolean;
 }
 
@@ -175,7 +177,11 @@ export class SessionManager {
 
     const parser = new StreamJsonParser();
 
-    const handleEvent = (ev: KoderStreamEvent) => {
+    const handleEvent = (ev: KoderStreamEvent, flushing = false) => {
+      if (!flushing && ev.type === 'result' && ev.is_error && ev.error && ev.status !== 'cancelled') {
+        turnState.heldFailure = ev;
+        return;
+      }
       if (ev.type === 'system' && ev.session_id) {
         this.repos.updateSessionMeta(session.id, {
           koderContextId: ev.session_id,
@@ -273,6 +279,11 @@ export class SessionManager {
       }
       this.activeTurns.delete(session.id);
 
+      if (turnState.heldFailure && !turnState.finished) {
+        const held = turnState.heldFailure;
+        handleEvent({ ...held, error: withStderr(held.error ?? '', turnState.stderrLines.join('')) }, true);
+      }
+
       if (!turnState.finished) {
         const stderrSummary = turnState.stderrLines.join('').trim();
         const isCancelled = turnState.cancelled;
@@ -288,7 +299,7 @@ export class SessionManager {
             ? 'Turn cancelled'
             : stderrSummary || `koder process exited unexpectedly (code ${String(code)})`,
         };
-        handleEvent(syntheticResult);
+        handleEvent(syntheticResult, true);
       }
 
       if (session.mode === 'code' && workspace) {
@@ -321,4 +332,13 @@ export class SessionManager {
 
     return { accepted: true };
   }
+}
+
+/** koder's error text with what it wrote on stderr, which is where it says why a turn did not finish. */
+export function withStderr(error: string, stderr: string): string {
+  // eslint-disable-next-line no-control-regex
+  const clean = stderr.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '').trim();
+  if (!clean || error.includes(clean)) return error;
+  const tail = clean.length > 2000 ? `…${clean.slice(-2000)}` : clean;
+  return `${error}\n\n${tail}`;
 }

@@ -62,3 +62,14 @@ describe('coder frontmatter text (no disk)', () => {
     expect(() => withCoderSetting('no front', 'model', 'opus')).toThrow(/frontmatter/);
   });
 });
+
+import { withStderr } from '../../src/main/koder/session-manager';
+
+describe('withStderr', () => {
+  it('adds what koder wrote on stderr, without colour codes, once', () => {
+    expect(withStderr('did not finish', '\u001b[31mmodel: no credential\u001b[0m\r\n')).toBe('did not finish\n\nmodel: no credential');
+    expect(withStderr('boom: model: no credential', 'model: no credential')).toBe('boom: model: no credential');
+    expect(withStderr('did not finish', '  \n')).toBe('did not finish');
+    expect(withStderr('e', 'x'.repeat(5000)).length).toBeLessThan(2100);
+  });
+});

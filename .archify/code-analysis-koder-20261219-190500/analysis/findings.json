@@ -1,0 +1,4375 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "146c5f4ce4a491dac3d230a85457b2232f227c40",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/bijanzarefar-art/koder-desktop-app.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "snapshotId": "f51d4cc2103952aee345a7b3bd9c35a2a81019a538bf44e4d759a9403fe99691"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "architecture/boundary",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 18,
+    "info": 28,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "configDigest": "3dbb22c1de9d5fc29c90a2f83f44922b19c19ed125c45f876629c25d9cd3e28c",
+    "ruleVersions": {
+      "architecture/boundary": 1,
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "tsProjects": [
+      {
+        "config": null,
+        "optionsDigest": "9167281fd736d5b33fbf5d47ebaf96e43bc05c1e45b269faf80a3020c23a13fd",
+        "files": [
+          "electron.vite.config.ts",
+          "eslint.config.mjs",
+          "scripts/after-pack.mjs",
+          "scripts/bundle-koder.mjs",
+          "scripts/check-licenses.mjs",
+          "scripts/generate-tray-icon.mjs",
+          "scripts/render-icon.cjs",
+          "src/main/index.ts",
+          "src/main/ipc/ipc-helpers.ts",
+          "src/main/ipc/register-cloud.ts",
+          "src/main/ipc/register-platform.ts",
+          "src/main/ipc/register-project.ts",
+          "src/main/ipc/register-schedules.ts",
+          "src/main/ipc/register-skills-flows.ts",
+          "src/main/ipc/register-terminal.ts",
+          "src/main/ipc/register.ts",
+          "src/main/terminal/node-pty-factory.ts",
+          "src/main/tray/system-tray.ts",
+          "src/main/updater/auto-updater.ts",
+          "src/preload/index.ts",
+          "src/renderer/src/main.tsx",
+          "tests/fixtures/mock-koder.mjs",
+          "vitest.config.ts"
+        ],
+        "members": [
+          "electron.vite.config.ts",
+          "eslint.config.mjs",
+          "scripts/after-pack.mjs",
+          "scripts/bundle-koder.mjs",
+          "scripts/check-licenses.mjs",
+          "scripts/generate-tray-icon.mjs",
+          "scripts/render-icon.cjs",
+          "src/main/cloud/openapi-client.ts",
+          "src/main/db/database.ts",
+          "src/main/db/repositories.ts",
+          "src/main/db/schema.ts",
+          "src/main/files/agent-files.ts",
+          "src/main/files/agent-format.ts",
+          "src/main/files/browse.ts",
+          "src/main/files/coder-format.ts",
+          "src/main/files/coder-model.ts",
+          "src/main/files/eval-files.ts",
+          "src/main/files/eval-format.ts",
+          "src/main/files/folder-registry.ts",
+          "src/main/files/folder-target.ts",
+          "src/main/files/gallery-install.ts",
+          "src/main/files/project-files.ts",
+          "src/main/files/project-locator.ts",
+          "src/main/files/skill-paths.ts",
+          "src/main/index.ts",
+          "src/main/ipc/ipc-helpers.ts",
+          "src/main/ipc/register-cloud.ts",
+          "src/main/ipc/register-platform.ts",
+          "src/main/ipc/register-project.ts",
+          "src/main/ipc/register-schedules.ts",
+          "src/main/ipc/register-skills-flows.ts",
+          "src/main/ipc/register-terminal.ts",
+          "src/main/ipc/register.ts",
+          "src/main/koder/cli-ops.ts",
+          "src/main/koder/deploy-ops.ts",
+          "src/main/koder/diff-compute.ts",
+          "src/main/koder/diff-engine.ts",
+          "src/main/koder/paths.ts",
+          "src/main/koder/permission-gate.ts",
+          "src/main/koder/process-tree.ts",
+          "src/main/koder/session-manager.ts",
+          "src/main/koder/stream-parser.ts",
+          "src/main/ports/stores.ts",
+          "src/main/scheduler/local-scheduler.ts",
+          "src/main/security/secret-store.ts",
+          "src/main/security/url-policy.ts",
+          "src/main/status/status-tracker.ts",
+          "src/main/terminal/node-pty-factory.ts",
+          "src/main/terminal/terminal-manager.ts",
+          "src/main/tray/system-tray.ts",
+          "src/main/updater/auto-updater.ts",
+          "src/preload/index.ts",
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/api/ApiContext.tsx",
+          "src/renderer/src/components/ConfirmDialog.tsx",
+          "src/renderer/src/components/InlineRename.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ContextMeter.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/chat/slash-commands.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/hooks/useSessions.ts",
+          "src/renderer/src/hooks/useWorkspaces.ts",
+          "src/renderer/src/i18n/I18nContext.tsx",
+          "src/renderer/src/i18n/translations.ts",
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/panel-size.ts",
+          "src/renderer/src/lib/preferences.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/lib/terminal-input.ts",
+          "src/renderer/src/lib/utils.ts",
+          "src/renderer/src/main.tsx",
+          "src/renderer/src/theme/ThemeContext.tsx",
+          "src/shared/ipc.ts",
+          "src/shared/resources.ts",
+          "src/shared/types.ts",
+          "tests/fixtures/mock-koder.mjs",
+          "vitest.config.ts"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      },
+      {
+        "config": "tsconfig.json",
+        "optionsDigest": "2bfe0369c89df10a253ae0cd27ea6d451b5e3e1dc5745d12ae9941340b55e558",
+        "selectionDigest": "27e5f512bb60a3f486efae426d271f2f794b2d4d99935a8c4f64591c27c58a67",
+        "files": [
+          "playwright.config.ts",
+          "src/main/cloud/openapi-client.ts",
+          "src/main/db/database.ts",
+          "src/main/db/repositories.ts",
+          "src/main/db/schema.ts",
+          "src/main/files/agent-files.ts",
+          "src/main/files/agent-format.ts",
+          "src/main/files/browse.ts",
+          "src/main/files/coder-format.ts",
+          "src/main/files/coder-model.ts",
+          "src/main/files/eval-files.ts",
+          "src/main/files/eval-format.ts",
+          "src/main/files/folder-registry.ts",
+          "src/main/files/folder-target.ts",
+          "src/main/files/gallery-install.ts",
+          "src/main/files/project-files.ts",
+          "src/main/files/project-locator.ts",
+          "src/main/files/skill-paths.ts",
+          "src/main/koder/cli-ops.ts",
+          "src/main/koder/deploy-ops.ts",
+          "src/main/koder/diff-compute.ts",
+          "src/main/koder/diff-engine.ts",
+          "src/main/koder/paths.ts",
+          "src/main/koder/permission-gate.ts",
+          "src/main/koder/process-tree.ts",
+          "src/main/koder/session-manager.ts",
+          "src/main/koder/stream-parser.ts",
+          "src/main/ports/stores.ts",
+          "src/main/scheduler/local-scheduler.ts",
+          "src/main/security/secret-store.ts",
+          "src/main/security/url-policy.ts",
+          "src/main/status/status-tracker.ts",
+          "src/main/terminal/terminal-manager.ts",
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/api/ApiContext.tsx",
+          "src/renderer/src/components/ConfirmDialog.tsx",
+          "src/renderer/src/components/InlineRename.tsx",
+          "src/renderer/src/components/MarkdownMessage.tsx",
+          "src/renderer/src/components/ui/badge.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/card.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/components/ui/primitives.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ContextMeter.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/chat/slash-commands.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+          "src/renderer/src/hooks/useSessions.ts",
+          "src/renderer/src/hooks/useWorkspaces.ts",
+          "src/renderer/src/i18n/I18nContext.tsx",
+          "src/renderer/src/i18n/translations.ts",
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/panel-size.ts",
+          "src/renderer/src/lib/preferences.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/lib/terminal-input.ts",
+          "src/renderer/src/lib/utils.ts",
+          "src/renderer/src/theme/ThemeContext.tsx",
+          "src/shared/ipc.ts",
+          "src/shared/resources.ts",
+          "src/shared/types.ts",
+          "tests/e2e/app.e2e.spec.ts",
+          "tests/e2e/terminal.e2e.spec.ts",
+          "tests/integration/openapi-client.test.ts",
+          "tests/integration/session-manager.test.ts",
+          "tests/setup.ts",
+          "tests/unit/agent-files.test.ts",
+          "tests/unit/agents-ui.test.tsx",
+          "tests/unit/api-context.test.tsx",
+          "tests/unit/app-hooks.test.tsx",
+          "tests/unit/app-logic.test.ts",
+          "tests/unit/architecture.test.ts",
+          "tests/unit/browse.test.ts",
+          "tests/unit/chat-code-ui.test.tsx",
+          "tests/unit/cloud-modules-ui.test.tsx",
+          "tests/unit/coder-model.test.ts",
+          "tests/unit/comforts.test.tsx",
+          "tests/unit/confirm-dialog.test.tsx",
+          "tests/unit/database-and-secrets.test.ts",
+          "tests/unit/deploy-ops.test.ts",
+          "tests/unit/deploy-ui.test.tsx",
+          "tests/unit/diff-and-paths.test.ts",
+          "tests/unit/diff-compute.test.ts",
+          "tests/unit/eval-files.test.ts",
+          "tests/unit/evals-ui.test.tsx",
+          "tests/unit/file-explorer.test.tsx",
+          "tests/unit/folder-registry.test.ts",
+          "tests/unit/folder-target.test.ts",
+          "tests/unit/gallery-install.test.ts",
+          "tests/unit/gallery-ui.test.tsx",
+          "tests/unit/local-scheduler.test.ts",
+          "tests/unit/logical-css.test.ts",
+          "tests/unit/markdown-send.test.tsx",
+          "tests/unit/model-picker.test.tsx",
+          "tests/unit/models.test.ts",
+          "tests/unit/panel-size.test.ts",
+          "tests/unit/permission-gate.test.ts",
+          "tests/unit/project-files-ui.test.tsx",
+          "tests/unit/project-files.test.ts",
+          "tests/unit/project-locator.test.ts",
+          "tests/unit/project-tree.test.tsx",
+          "tests/unit/resource-ui.test.tsx",
+          "tests/unit/resources.test.ts",
+          "tests/unit/rtl-layout.test.tsx",
+          "tests/unit/run-detail.test.tsx",
+          "tests/unit/schedules-ui.test.tsx",
+          "tests/unit/security.test.ts",
+          "tests/unit/slash-and-settings.test.tsx",
+          "tests/unit/slash-commands.test.ts",
+          "tests/unit/status-tracker.test.ts",
+          "tests/unit/stream-parser.test.ts",
+          "tests/unit/team.test.tsx",
+          "tests/unit/terminal-input.test.ts",
+          "tests/unit/terminal-manager.test.ts",
+          "tests/unit/terminal-panel.test.tsx",
+          "tests/unit/terminal-view.test.tsx",
+          "tests/unit/vault.test.tsx"
+        ],
+        "members": [
+          "playwright.config.ts",
+          "src/main/cloud/openapi-client.ts",
+          "src/main/db/database.ts",
+          "src/main/db/repositories.ts",
+          "src/main/db/schema.ts",
+          "src/main/files/agent-files.ts",
+          "src/main/files/agent-format.ts",
+          "src/main/files/browse.ts",
+          "src/main/files/coder-format.ts",
+          "src/main/files/coder-model.ts",
+          "src/main/files/eval-files.ts",
+          "src/main/files/eval-format.ts",
+          "src/main/files/folder-registry.ts",
+          "src/main/files/folder-target.ts",
+          "src/main/files/gallery-install.ts",
+          "src/main/files/project-files.ts",
+          "src/main/files/project-locator.ts",
+          "src/main/files/skill-paths.ts",
+          "src/main/koder/cli-ops.ts",
+          "src/main/koder/deploy-ops.ts",
+          "src/main/koder/diff-compute.ts",
+          "src/main/koder/diff-engine.ts",
+          "src/main/koder/paths.ts",
+          "src/main/koder/permission-gate.ts",
+          "src/main/koder/process-tree.ts",
+          "src/main/koder/session-manager.ts",
+          "src/main/koder/stream-parser.ts",
+          "src/main/ports/stores.ts",
+          "src/main/scheduler/local-scheduler.ts",
+          "src/main/security/secret-store.ts",
+          "src/main/security/url-policy.ts",
+          "src/main/status/status-tracker.ts",
+          "src/main/terminal/terminal-manager.ts",
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/api/ApiContext.tsx",
+          "src/renderer/src/components/ConfirmDialog.tsx",
+          "src/renderer/src/components/InlineRename.tsx",
+          "src/renderer/src/components/MarkdownMessage.tsx",
+          "src/renderer/src/components/ui/badge.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/card.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/components/ui/primitives.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ContextMeter.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/chat/slash-commands.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+          "src/renderer/src/hooks/useSessions.ts",
+          "src/renderer/src/hooks/useWorkspaces.ts",
+          "src/renderer/src/i18n/I18nContext.tsx",
+          "src/renderer/src/i18n/translations.ts",
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/panel-size.ts",
+          "src/renderer/src/lib/preferences.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/lib/terminal-input.ts",
+          "src/renderer/src/lib/utils.ts",
+          "src/renderer/src/theme/ThemeContext.tsx",
+          "src/shared/ipc.ts",
+          "src/shared/resources.ts",
+          "src/shared/types.ts",
+          "tests/e2e/app.e2e.spec.ts",
+          "tests/e2e/terminal.e2e.spec.ts",
+          "tests/integration/openapi-client.test.ts",
+          "tests/integration/session-manager.test.ts",
+          "tests/setup.ts",
+          "tests/unit/agent-files.test.ts",
+          "tests/unit/agents-ui.test.tsx",
+          "tests/unit/api-context.test.tsx",
+          "tests/unit/app-hooks.test.tsx",
+          "tests/unit/app-logic.test.ts",
+          "tests/unit/architecture.test.ts",
+          "tests/unit/browse.test.ts",
+          "tests/unit/chat-code-ui.test.tsx",
+          "tests/unit/cloud-modules-ui.test.tsx",
+          "tests/unit/coder-model.test.ts",
+          "tests/unit/comforts.test.tsx",
+          "tests/unit/confirm-dialog.test.tsx",
+          "tests/unit/database-and-secrets.test.ts",
+          "tests/unit/deploy-ops.test.ts",
+          "tests/unit/deploy-ui.test.tsx",
+          "tests/unit/diff-and-paths.test.ts",
+          "tests/unit/diff-compute.test.ts",
+          "tests/unit/eval-files.test.ts",
+          "tests/unit/evals-ui.test.tsx",
+          "tests/unit/file-explorer.test.tsx",
+          "tests/unit/folder-registry.test.ts",
+          "tests/unit/folder-target.test.ts",
+          "tests/unit/gallery-install.test.ts",
+          "tests/unit/gallery-ui.test.tsx",
+          "tests/unit/local-scheduler.test.ts",
+          "tests/unit/logical-css.test.ts",
+          "tests/unit/markdown-send.test.tsx",
+          "tests/unit/model-picker.test.tsx",
+          "tests/unit/models.test.ts",
+          "tests/unit/panel-size.test.ts",
+          "tests/unit/permission-gate.test.ts",
+          "tests/unit/project-files-ui.test.tsx",
+          "tests/unit/project-files.test.ts",
+          "tests/unit/project-locator.test.ts",
+          "tests/unit/project-tree.test.tsx",
+          "tests/unit/resource-ui.test.tsx",
+          "tests/unit/resources.test.ts",
+          "tests/unit/rtl-layout.test.tsx",
+          "tests/unit/run-detail.test.tsx",
+          "tests/unit/schedules-ui.test.tsx",
+          "tests/unit/security.test.ts",
+          "tests/unit/slash-and-settings.test.tsx",
+          "tests/unit/slash-commands.test.ts",
+          "tests/unit/status-tracker.test.ts",
+          "tests/unit/stream-parser.test.ts",
+          "tests/unit/team.test.tsx",
+          "tests/unit/terminal-input.test.ts",
+          "tests/unit/terminal-manager.test.ts",
+          "tests/unit/terminal-panel.test.tsx",
+          "tests/unit/terminal-view.test.tsx",
+          "tests/unit/vault.test.tsx"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      }
+    ],
+    "tsSdks": [
+      {
+        "version": "5.9.3",
+        "source": "bundled",
+        "status": "fallback",
+        "packagePath": null
+      }
+    ],
+    "coverage": {
+      "files": 111,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-0851d1689fd3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "FoldrunOpenApiClient.request in src/main/cloud/openapi-client.ts has cyclomatic complexity 23 (98 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/cloud/openapi-client.ts",
+        "function": "FoldrunOpenApiClient.request",
+        "line": 129,
+        "endLine": 226
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 2,
+        "deepestLine": 189,
+        "length": 98
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/cloud/openapi-client.ts"
+        ],
+        "lines": [
+          129,
+          226
+        ],
+        "sha256": "060dae57d2ce04e86084b8642d476aa508a787805ccb2b1df9d7223b644e8cdd"
+      }
+    },
+    {
+      "id": "COMP-f251078e463d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "parseRunDetail in src/main/cloud/openapi-client.ts has cyclomatic complexity 20 (39 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/cloud/openapi-client.ts",
+        "function": "parseRunDetail",
+        "line": 524,
+        "endLine": 562
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 0,
+        "deepestLine": 524,
+        "length": 39
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/cloud/openapi-client.ts"
+        ],
+        "lines": [
+          524,
+          562
+        ],
+        "sha256": "cd648d30d637ff00c8f93a1fcc779469eb88bc337f110bc65c238e966f80bd51"
+      }
+    },
+    {
+      "id": "COMP-d70aaa0475de",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "withCoderSetting in src/main/files/coder-format.ts has cyclomatic complexity 15 (20 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/files/coder-format.ts",
+        "function": "withCoderSetting",
+        "line": 22,
+        "endLine": 41
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 24,
+        "length": 20
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/files/coder-format.ts"
+        ],
+        "lines": [
+          22,
+          41
+        ],
+        "sha256": "8671c336ed60489f34fcdcd1dbcce5e1f01b5b91cf7727091ffba1851bcd5af0"
+      }
+    },
+    {
+      "id": "COMP-002bd2331bfd",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "<callback of app.whenReady(…).then> in src/main/index.ts has cyclomatic complexity 21 (172 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/index.ts",
+        "function": "<callback of app.whenReady(…).then>",
+        "line": 114,
+        "endLine": 285
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 258,
+        "length": 172
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/index.ts"
+        ],
+        "lines": [
+          114,
+          285
+        ],
+        "sha256": "49fe0b8d2c16b070572371c89aa365d7ab92005d5785d6db3915e81e628c1f14"
+      }
+    },
+    {
+      "id": "COMP-babd9d8e3481",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "registerProjectIpcHandlers in src/main/ipc/register-project.ts has cyclomatic complexity 18 (104 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/ipc/register-project.ts",
+        "function": "registerProjectIpcHandlers",
+        "line": 13,
+        "endLine": 116
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 63,
+        "length": 104
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/ipc/register-project.ts"
+        ],
+        "lines": [
+          13,
+          116
+        ],
+        "sha256": "ce5a32a737d193c110a5a35aafa467554836e4fa3691bf4a42bcb4a6edb041f3"
+      }
+    },
+    {
+      "id": "COMP-cb084beeff39",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "registerSkillsFlowsIpcHandlers in src/main/ipc/register-skills-flows.ts has cyclomatic complexity 26 (136 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/ipc/register-skills-flows.ts",
+        "function": "registerSkillsFlowsIpcHandlers",
+        "line": 8,
+        "endLine": 143
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 4,
+        "deepestLine": 22,
+        "length": 136
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/ipc/register-skills-flows.ts"
+        ],
+        "lines": [
+          8,
+          143
+        ],
+        "sha256": "cbd2edcd6a6bd0e4611f21baf67d8c8b00a7e19b0cf8785bfdcb3e677214122d"
+      }
+    },
+    {
+      "id": "COMP-228ae66e4e40",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "registerCoreIpcHandlers in src/main/ipc/register.ts has cyclomatic complexity 18 (169 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/ipc/register.ts",
+        "function": "registerCoreIpcHandlers",
+        "line": 80,
+        "endLine": 248
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 2,
+        "deepestLine": 105,
+        "length": 169
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/ipc/register.ts"
+        ],
+        "lines": [
+          80,
+          248
+        ],
+        "sha256": "319c5c715bfd8bae0003e9c1db58ccf911b1981a2f86276dd5debebfadbbc22d"
+      }
+    },
+    {
+      "id": "COMP-88e6355a15ac",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "buildDeployArgs in src/main/koder/deploy-ops.ts has cyclomatic complexity 20 (26 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/koder/deploy-ops.ts",
+        "function": "buildDeployArgs",
+        "line": 19,
+        "endLine": 44
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 2,
+        "deepestLine": 34,
+        "length": 26
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/koder/deploy-ops.ts"
+        ],
+        "lines": [
+          19,
+          44
+        ],
+        "sha256": "9b862ccea80a688ec7037da8c5adf29263d5af823d839cd8ae698a76061bee24"
+      }
+    },
+    {
+      "id": "COMP-1b2a157c30c4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "SessionManager.sendMessage in src/main/koder/session-manager.ts has cyclomatic complexity 36 (233 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/koder/session-manager.ts",
+        "function": "SessionManager.sendMessage",
+        "line": 102,
+        "endLine": 334
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 36,
+        "nesting": 2,
+        "deepestLine": 290,
+        "length": 233
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/koder/session-manager.ts"
+        ],
+        "lines": [
+          102,
+          334
+        ],
+        "sha256": "4c44591d8cfe757a9d2e53b77d7759ee097c958697fcaaaf827eae229f7a11a6"
+      }
+    },
+    {
+      "id": "COMP-d5c47bc8391d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "SessionManager.sendMessage.<locals>.handleEvent in src/main/koder/session-manager.ts has cyclomatic complexity 28 (81 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/koder/session-manager.ts",
+        "function": "SessionManager.sendMessage.<locals>.handleEvent",
+        "line": 180,
+        "endLine": 260
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 28,
+        "nesting": 2,
+        "deepestLine": 214,
+        "length": 81
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/koder/session-manager.ts"
+        ],
+        "lines": [
+          180,
+          260
+        ],
+        "sha256": "93809d630bad25f202cb0f7ba09e2a0086144266cacab8f94e3506803f034c23"
+      }
+    },
+    {
+      "id": "COMP-7801eedad233",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "LocalScheduler.executeSchedule in src/main/scheduler/local-scheduler.ts has cyclomatic complexity 26 (133 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/scheduler/local-scheduler.ts",
+        "function": "LocalScheduler.executeSchedule",
+        "line": 206,
+        "endLine": 338
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 2,
+        "deepestLine": 277,
+        "length": 133
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/scheduler/local-scheduler.ts"
+        ],
+        "lines": [
+          206,
+          338
+        ],
+        "sha256": "74bc264f824e7f5cfc4a3c39e1c44210a1f10448e8151f3c01a0bf96d8328676"
+      }
+    },
+    {
+      "id": "COMP-a47f954b3fcb",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "StatusTracker.onStream in src/main/status/status-tracker.ts has cyclomatic complexity 15 (22 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/status/status-tracker.ts",
+        "function": "StatusTracker.onStream",
+        "line": 34,
+        "endLine": 55
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 38,
+        "length": 22
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/status/status-tracker.ts"
+        ],
+        "lines": [
+          34,
+          55
+        ],
+        "sha256": "193b57f2b08cb6185f467d7e8820eda41ca977b61280424fff546c7578fa65cc"
+      }
+    },
+    {
+      "id": "COMP-2aece8f729fc",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TerminalManager.start in src/main/terminal/terminal-manager.ts has cyclomatic complexity 20 (47 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/terminal/terminal-manager.ts",
+        "function": "TerminalManager.start",
+        "line": 64,
+        "endLine": 110
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 1,
+        "deepestLine": 66,
+        "length": 47
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/terminal/terminal-manager.ts"
+        ],
+        "lines": [
+          64,
+          110
+        ],
+        "sha256": "16635f6beb85579e6e4b1fdd88dcc5acef3dcd84c5e7bc71ae6f4a6c96bdc345"
+      }
+    },
+    {
+      "id": "COMP-5083ae6c2403",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AppShell in src/renderer/src/App.tsx has cyclomatic complexity 65 (568 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/App.tsx",
+        "function": "AppShell",
+        "line": 60,
+        "endLine": 627
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 65,
+        "nesting": 1,
+        "deepestLine": 141,
+        "length": 568
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/App.tsx"
+        ],
+        "lines": [
+          60,
+          627
+        ],
+        "sha256": "8b62b7950a76c11ce682f6760404e1053d43e202c1b2106b03a04f66a79b49ec"
+      }
+    },
+    {
+      "id": "COMP-d6d189ff75ed",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AgentsView in src/renderer/src/features/agents/AgentsView.tsx has cyclomatic complexity 26 (195 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/agents/AgentsView.tsx",
+        "function": "AgentsView",
+        "line": 13,
+        "endLine": 207
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 1,
+        "deepestLine": 30,
+        "length": 195
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/agents/AgentsView.tsx"
+        ],
+        "lines": [
+          13,
+          207
+        ],
+        "sha256": "0c673773689fe31cf92060e84d03d1c598529a6a47863c9f0867804508d38bd2"
+      }
+    },
+    {
+      "id": "COMP-3d75852bf096",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AuthModal in src/renderer/src/features/auth/AuthModal.tsx has cyclomatic complexity 27 (254 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/auth/AuthModal.tsx",
+        "function": "AuthModal",
+        "line": 18,
+        "endLine": 271
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 1,
+        "deepestLine": 31,
+        "length": 254
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/auth/AuthModal.tsx"
+        ],
+        "lines": [
+          18,
+          271
+        ],
+        "sha256": "27781610ba07ae817dcd8360bbe72a160ba5e550f6b5e34cf2e6788fe3d0d1ca"
+      }
+    },
+    {
+      "id": "COMP-6ebb9c97c064",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ChatView in src/renderer/src/features/chat/ChatView.tsx has cyclomatic complexity 67 (656 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/chat/ChatView.tsx",
+        "function": "ChatView",
+        "line": 75,
+        "endLine": 730
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 67,
+        "nesting": 2,
+        "deepestLine": 412,
+        "length": 656
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/chat/ChatView.tsx"
+        ],
+        "lines": [
+          75,
+          730
+        ],
+        "sha256": "b872e66f65ef9023fa3fdb32b7290ee7ebbb681a61edd637a6511c696dd56f00"
+      }
+    },
+    {
+      "id": "COMP-09a45cd28ec9",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "applyStreamEvent in src/renderer/src/features/chat/live-stream.ts has cyclomatic complexity 15 (43 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/chat/live-stream.ts",
+        "function": "applyStreamEvent",
+        "line": 15,
+        "endLine": 57
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 22,
+        "length": 43
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/chat/live-stream.ts"
+        ],
+        "lines": [
+          15,
+          57
+        ],
+        "sha256": "90ee281646e2dcc948918af04299c07c29480d3f3aab53f24380cfc27b668679"
+      }
+    },
+    {
+      "id": "COMP-60fba05b6e45",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "CodeView in src/renderer/src/features/code/CodeView.tsx has cyclomatic complexity 22 (158 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/code/CodeView.tsx",
+        "function": "CodeView",
+        "line": 26,
+        "endLine": 183
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 1,
+        "deepestLine": 47,
+        "length": 158
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/code/CodeView.tsx"
+        ],
+        "lines": [
+          26,
+          183
+        ],
+        "sha256": "e09604c2460a9c972274a68c553944c6f4fd41f4cd5425b6d48daddf9bb2f8ba"
+      }
+    },
+    {
+      "id": "COMP-bc762785f506",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "DiffApprovalDrawer in src/renderer/src/features/code/DiffApprovalDrawer.tsx has cyclomatic complexity 16 (117 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+        "function": "DiffApprovalDrawer",
+        "line": 18,
+        "endLine": 134
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 28,
+        "length": 117
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx"
+        ],
+        "lines": [
+          18,
+          134
+        ],
+        "sha256": "d3e4952fae3d8bf02f418ef0f4d0edb63ab9c4228d5028a3927aa44a0ec11e8c"
+      }
+    },
+    {
+      "id": "COMP-ffb1a45e7698",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ConnectorsView in src/renderer/src/features/connectors/ConnectorsView.tsx has cyclomatic complexity 15 (298 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+        "function": "ConnectorsView",
+        "line": 18,
+        "endLine": 315
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 36,
+        "length": 298
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/connectors/ConnectorsView.tsx"
+        ],
+        "lines": [
+          18,
+          315
+        ],
+        "sha256": "c03a419e2ed38e4f58596e679fe169d616de5cbffd3815d6fee974f247533791"
+      }
+    },
+    {
+      "id": "COMP-b5ec5c616c25",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "DeployView in src/renderer/src/features/deploy/DeployView.tsx has cyclomatic complexity 21 (132 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/deploy/DeployView.tsx",
+        "function": "DeployView",
+        "line": 14,
+        "endLine": 145
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 1,
+        "deepestLine": 30,
+        "length": 132
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/deploy/DeployView.tsx"
+        ],
+        "lines": [
+          14,
+          145
+        ],
+        "sha256": "86155027e3fbdf79a93c8260472acb7834885d42a97a1ee24d94b37912692015"
+      }
+    },
+    {
+      "id": "COMP-e3c77e6d5a06",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "EvalsView in src/renderer/src/features/evals/EvalsView.tsx has cyclomatic complexity 41 (251 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/evals/EvalsView.tsx",
+        "function": "EvalsView",
+        "line": 13,
+        "endLine": 263
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 41,
+        "nesting": 1,
+        "deepestLine": 31,
+        "length": 251
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/evals/EvalsView.tsx"
+        ],
+        "lines": [
+          13,
+          263
+        ],
+        "sha256": "8bc9ac20c91226f7026aac466e50400382a318115c01c517b0db601b795064db"
+      }
+    },
+    {
+      "id": "COMP-9131128a05e7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "FileExplorer in src/renderer/src/features/files/FileExplorer.tsx has cyclomatic complexity 23 (275 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/files/FileExplorer.tsx",
+        "function": "FileExplorer",
+        "line": 17,
+        "endLine": 291
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 3,
+        "deepestLine": 43,
+        "length": 275
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/files/FileExplorer.tsx"
+        ],
+        "lines": [
+          17,
+          291
+        ],
+        "sha256": "a29cf1a1cf2c16b0a78016e09bdc1f6f72f034e0d73f3d3e169a562159415446"
+      }
+    },
+    {
+      "id": "COMP-54d715644eb2",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ProjectFilesView in src/renderer/src/features/files/ProjectFilesView.tsx has cyclomatic complexity 36 (236 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+        "function": "ProjectFilesView",
+        "line": 18,
+        "endLine": 253
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 36,
+        "nesting": 1,
+        "deepestLine": 35,
+        "length": 236
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/files/ProjectFilesView.tsx"
+        ],
+        "lines": [
+          18,
+          253
+        ],
+        "sha256": "32036ae9742738e36b4504b35716a17d8a126093f35d88a46d066f19fd3df8e4"
+      }
+    },
+    {
+      "id": "COMP-f4b53e02be90",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "FlowsInboxView in src/renderer/src/features/flows/FlowsInboxView.tsx has cyclomatic complexity 32 (390 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+        "function": "FlowsInboxView",
+        "line": 19,
+        "endLine": 408
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 32,
+        "nesting": 3,
+        "deepestLine": 46,
+        "length": 390
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/flows/FlowsInboxView.tsx"
+        ],
+        "lines": [
+          19,
+          408
+        ],
+        "sha256": "0379c58ab8754cf4df0e139f1512dd0bdda0b2aa6c7880a54b13407412a36de0"
+      }
+    },
+    {
+      "id": "COMP-82658ea51d3f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "RunDetailDialog in src/renderer/src/features/flows/RunDetailDialog.tsx has cyclomatic complexity 21 (87 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/flows/RunDetailDialog.tsx",
+        "function": "RunDetailDialog",
+        "line": 80,
+        "endLine": 166
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 2,
+        "deepestLine": 101,
+        "length": 87
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/flows/RunDetailDialog.tsx"
+        ],
+        "lines": [
+          80,
+          166
+        ],
+        "sha256": "622893c71416e7288818091dce14ec938b52293e62cef7f903eedc58f5041724"
+      }
+    },
+    {
+      "id": "COMP-e668cfe0a8d8",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "GalleryView in src/renderer/src/features/gallery/GalleryView.tsx has cyclomatic complexity 32 (225 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+        "function": "GalleryView",
+        "line": 15,
+        "endLine": 239
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 32,
+        "nesting": 1,
+        "deepestLine": 40,
+        "length": 225
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/gallery/GalleryView.tsx"
+        ],
+        "lines": [
+          15,
+          239
+        ],
+        "sha256": "68caeb8d9219ca154598e80a418f03a421f7c4e830062439eb0790424d62c035"
+      }
+    },
+    {
+      "id": "COMP-a7f3526fb367",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "SchedulesView in src/renderer/src/features/schedules/SchedulesView.tsx has cyclomatic complexity 25 (485 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+        "function": "SchedulesView",
+        "line": 33,
+        "endLine": 517
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 25,
+        "nesting": 2,
+        "deepestLine": 73,
+        "length": 485
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/schedules/SchedulesView.tsx"
+        ],
+        "lines": [
+          33,
+          517
+        ],
+        "sha256": "50a9b297a36d6349ad7c1051d2fddb3687a371e39d0f988b841c35f6dd2a317b"
+      }
+    },
+    {
+      "id": "COMP-6f6432640a44",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ModelsPanel in src/renderer/src/features/settings/ModelsPanel.tsx has cyclomatic complexity 30 (257 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+        "function": "ModelsPanel",
+        "line": 18,
+        "endLine": 274
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 30,
+        "nesting": 1,
+        "deepestLine": 31,
+        "length": 257
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/settings/ModelsPanel.tsx"
+        ],
+        "lines": [
+          18,
+          274
+        ],
+        "sha256": "5806bdeb3b81c708ee7ca62aecfa1240045063b7daed2a99314bac64169c0491"
+      }
+    },
+    {
+      "id": "COMP-14e9308d9fb3",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "SettingsView in src/renderer/src/features/settings/SettingsView.tsx has cyclomatic complexity 28 (284 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/settings/SettingsView.tsx",
+        "function": "SettingsView",
+        "line": 137,
+        "endLine": 420
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 28,
+        "nesting": 0,
+        "deepestLine": 137,
+        "length": 284
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/settings/SettingsView.tsx"
+        ],
+        "lines": [
+          137,
+          420
+        ],
+        "sha256": "0233d00c4f617033a1a4149571077026b29259dc123a60fb5b445b6837994c63"
+      }
+    },
+    {
+      "id": "COMP-3672a59d8388",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "SkillsView in src/renderer/src/features/skills/SkillsView.tsx has cyclomatic complexity 15 (273 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/skills/SkillsView.tsx",
+        "function": "SkillsView",
+        "line": 17,
+        "endLine": 289
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 27,
+        "length": 273
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/skills/SkillsView.tsx"
+        ],
+        "lines": [
+          17,
+          289
+        ],
+        "sha256": "56aadddb824c88e2d9340593f3842d18bb681c7c822fc0ba634e167d983aa8ce"
+      }
+    },
+    {
+      "id": "COMP-1bfa229da7c2",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "TeamView in src/renderer/src/features/team/TeamView.tsx has cyclomatic complexity 21 (197 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/team/TeamView.tsx",
+        "function": "TeamView",
+        "line": 14,
+        "endLine": 210
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 1,
+        "deepestLine": 30,
+        "length": 197
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/team/TeamView.tsx"
+        ],
+        "lines": [
+          14,
+          210
+        ],
+        "sha256": "08a1c3fb993f213519b9d55187500261f594560959da05d2cc880609e0374071"
+      }
+    },
+    {
+      "id": "COMP-12eda74a84a0",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "TerminalView in src/renderer/src/features/terminal/TerminalView.tsx has cyclomatic complexity 29 (153 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/terminal/TerminalView.tsx",
+        "function": "TerminalView",
+        "line": 20,
+        "endLine": 172
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 29,
+        "nesting": 1,
+        "deepestLine": 36,
+        "length": 153
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/terminal/TerminalView.tsx"
+        ],
+        "lines": [
+          20,
+          172
+        ],
+        "sha256": "d3172781ae7ee08842ee36f9912339f6f917225c55449d5152d0b69ff2715eb3"
+      }
+    },
+    {
+      "id": "COMP-5096bd857f6e",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "VaultView in src/renderer/src/features/vault/VaultView.tsx has cyclomatic complexity 22 (151 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/vault/VaultView.tsx",
+        "function": "VaultView",
+        "line": 15,
+        "endLine": 165
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 1,
+        "deepestLine": 31,
+        "length": 151
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/vault/VaultView.tsx"
+        ],
+        "lines": [
+          15,
+          165
+        ],
+        "sha256": "4f79a2fcfab4dac2bd60a98f65c18bd2e9ef03790bf2781b3e1fc47a3476697b"
+      }
+    },
+    {
+      "id": "COMP-5eeee9be3cf2",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "ProjectSetupModal in src/renderer/src/features/workspaces/ProjectSetupModal.tsx has cyclomatic complexity 27 (354 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+        "function": "ProjectSetupModal",
+        "line": 42,
+        "endLine": 395
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 2,
+        "deepestLine": 74,
+        "length": 354
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx"
+        ],
+        "lines": [
+          42,
+          395
+        ],
+        "sha256": "543a4342d9b98f4acca336e3b06e3b1254367248801c713fc65d7eb18ed2cfb8"
+      }
+    },
+    {
+      "id": "COMP-51441b7b8604",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ProjectSetupModal.<locals>.handleSubmit in src/renderer/src/features/workspaces/ProjectSetupModal.tsx has cyclomatic complexity 16 (55 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+        "function": "ProjectSetupModal.<locals>.handleSubmit",
+        "line": 121,
+        "endLine": 175
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 3,
+        "deepestLine": 138,
+        "length": 55
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx"
+        ],
+        "lines": [
+          121,
+          175
+        ],
+        "sha256": "16b04b2a43daccbf6be8be984b6aafa89541821bffc58a9b854da1e7a1716a7e"
+      }
+    },
+    {
+      "id": "COMP-f5a8e5715747",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ResourcePicker in src/renderer/src/features/workspaces/ResourcePicker.tsx has cyclomatic complexity 18 (108 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+        "function": "ResourcePicker",
+        "line": 47,
+        "endLine": 154
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 88,
+        "length": 108
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx"
+        ],
+        "lines": [
+          47,
+          154
+        ],
+        "sha256": "866c9e4036bbc7050750eb3379835e699f89d5401367891a49b6529ba699e5f9"
+      }
+    },
+    {
+      "id": "COMP-fa741f049e64",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "WorkspaceBar in src/renderer/src/features/workspaces/WorkspaceBar.tsx has cyclomatic complexity 18 (286 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+        "function": "WorkspaceBar",
+        "line": 48,
+        "endLine": 333
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 1,
+        "deepestLine": 263,
+        "length": 286
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx"
+        ],
+        "lines": [
+          48,
+          333
+        ],
+        "sha256": "c55fea91ae3e41492d2a00dcad7e3c187d17696c297bf60cb2bdc4e0322727ab"
+      }
+    },
+    {
+      "id": "COMP-dc1fa624d17f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "useSessions in src/renderer/src/hooks/useSessions.ts has cyclomatic complexity 15 (171 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/renderer/src/hooks/useSessions.ts",
+        "function": "useSessions",
+        "line": 24,
+        "endLine": 194
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 53,
+        "length": 171
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/hooks/useSessions.ts"
+        ],
+        "lines": [
+          24,
+          194
+        ],
+        "sha256": "e06ddd7391ddbe7b20232e5905213e01fe8759e24aef01b7f65aa44671fd7c61"
+      }
+    },
+    {
+      "id": "COUP-0496ebef57d9",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/renderer/src/features: it holds 42% of the analyzed source lines (7639 of 18047, in 33 files). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-renderer-src-features"
+      },
+      "evidence": {
+        "reasons": [
+          "size"
+        ],
+        "size": {
+          "loc": 7639,
+          "totalLoc": 18047,
+          "files": 33,
+          "share": 0.42
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "list the reasons this module changes; parts that change for different reasons are candidates to separate",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ContextMeter.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/chat/slash-commands.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx"
+        ],
+        "sha256": "b31fbdf43491fcfe01db21dad4b11f9d641dfab4a7db842ccfb2ff838bcc286e"
+      }
+    },
+    {
+      "id": "COUP-e4306fd9ecef",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "src/shared: 10 of the other 13 modules depend on it directly or through other modules (77%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "src-shared"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 10,
+          "direct": 9,
+          "dependencies": 0,
+          "modules": 13,
+          "share": 0.77,
+          "sample": [
+            "src-main",
+            "src-preload",
+            "src-renderer-src",
+            "src-renderer-src-api",
+            "src-renderer-src-components",
+            "src-renderer-src-features",
+            "src-renderer-src-hooks",
+            "src-renderer-src-i18n",
+            "src-renderer-src-lib",
+            "src-renderer-src-theme"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/shared/ipc.ts",
+          "src/shared/resources.ts",
+          "src/shared/types.ts"
+        ],
+        "sha256": "8ab64bcf6561372f6483b27f9ce80b948f5a27157a6d85aa6dfbdf1cc5a33a36"
+      }
+    },
+    {
+      "id": "COUP-146c52322105",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "src/renderer/src/components has no entry file: 2 modules import 9 of its 9 files directly (111 imports).",
+      "subject": {
+        "module": "src-renderer-src-components"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "src/renderer/src/components/ConfirmDialog.tsx",
+          "src/renderer/src/components/InlineRename.tsx",
+          "src/renderer/src/components/MarkdownMessage.tsx",
+          "src/renderer/src/components/ui/badge.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/card.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/components/ui/primitives.tsx"
+        ],
+        "moduleFiles": 9,
+        "consumers": [
+          "src-renderer-src",
+          "src-renderer-src-features"
+        ],
+        "viaEntry": 0,
+        "totalImports": 111,
+        "files": [
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx"
+        ],
+        "imports": [
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 30,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 31,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 32,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 41,
+            "to": "src/renderer/src/components/InlineRename.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 50,
+            "to": "src/renderer/src/components/ConfirmDialog.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/auth/AuthModal.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/auth/AuthModal.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/auth/AuthModal.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/auth/AuthModal.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 29,
+            "to": "src/renderer/src/components/MarkdownMessage.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 30,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 31,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 32,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 33,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 38,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ModelPicker.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ToolCallCard.tsx",
+            "line": 4,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ToolCallCard.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/code/CodeView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/code/CodeView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/code/ProjectSessionTree.tsx",
+            "line": 3,
+            "to": "src/renderer/src/components/InlineRename.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/card.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/deploy/DeployView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/deploy/DeployView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/deploy/DeployView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/deploy/DeployView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/card.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 11,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/RunDetailDialog.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/RunDetailDialog.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/flows/RunDetailDialog.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/palette/CommandPalette.tsx",
+            "line": 4,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 12,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 13,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 14,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 15,
+            "to": "src/renderer/src/components/ui/card.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 16,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 17,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/SettingsView.tsx",
+            "line": 25,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/SettingsView.tsx",
+            "line": 26,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/settings/SettingsView.tsx",
+            "line": 27,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/card.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/status/StatusChip.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/status/StatusChip.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/status/StatusChip.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/team/TeamView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/team/TeamView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/team/TeamView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/team/TeamView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/terminal/TerminalView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/vault/VaultView.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/vault/VaultView.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/vault/VaultView.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/vault/VaultView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+            "line": 10,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+            "line": 11,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+            "line": 12,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+            "line": 13,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+            "line": 11,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+            "line": 12,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+            "line": 13,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+            "line": 5,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+            "line": 6,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+            "line": 7,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+            "line": 21,
+            "to": "src/renderer/src/components/ui/badge.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+            "line": 22,
+            "to": "src/renderer/src/components/ui/bidi.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+            "line": 23,
+            "to": "src/renderer/src/components/ui/button.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+            "line": 24,
+            "to": "src/renderer/src/components/ui/input.tsx"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+            "line": 25,
+            "to": "src/renderer/src/components/ui/primitives.tsx"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to src/renderer/src/components that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/components/ConfirmDialog.tsx",
+          "src/renderer/src/components/InlineRename.tsx",
+          "src/renderer/src/components/MarkdownMessage.tsx",
+          "src/renderer/src/components/ui/badge.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/card.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/components/ui/primitives.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx"
+        ],
+        "sha256": "f176ec78c02b8064c5191affb5d5493502cfd8064e6f70836ca7ed2fdb9932ef"
+      }
+    },
+    {
+      "id": "COUP-a501d3f82888",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "src/renderer/src/features has no entry file: 2 modules import 11 of its 33 files directly (11 imports).",
+      "subject": {
+        "module": "src-renderer-src-features"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx"
+        ],
+        "moduleFiles": 33,
+        "consumers": [
+          "src-renderer-src",
+          "src-renderer-src-hooks"
+        ],
+        "viaEntry": 0,
+        "totalImports": 11,
+        "files": [
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/hooks/useSessions.ts"
+        ],
+        "imports": [
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 33,
+            "to": "src/renderer/src/features/chat/ChatView.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 37,
+            "to": "src/renderer/src/features/code/CodeView.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 38,
+            "to": "src/renderer/src/features/auth/AuthModal.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 39,
+            "to": "src/renderer/src/features/status/StatusChip.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 40,
+            "to": "src/renderer/src/features/settings/SettingsView.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 42,
+            "to": "src/renderer/src/features/code/ProjectSessionTree.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 43,
+            "to": "src/renderer/src/features/palette/CommandPalette.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 45,
+            "to": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 46,
+            "to": "src/renderer/src/features/flows/FlowsInboxView.tsx"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 47,
+            "to": "src/renderer/src/features/schedules/SchedulesView.tsx"
+          },
+          {
+            "file": "src/renderer/src/hooks/useSessions.ts",
+            "line": 11,
+            "to": "src/renderer/src/features/chat/live-stream.ts"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to src/renderer/src/features that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/hooks/useSessions.ts"
+        ],
+        "sha256": "c63e325968d5bb4daee4cd11155a92347d0273d04570933dfe5f792dffb301db"
+      }
+    },
+    {
+      "id": "COUP-27138d1b08bc",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "src/renderer/src/lib has no entry file: 4 modules import 6 of its 6 files directly (35 imports).",
+      "subject": {
+        "module": "src-renderer-src-lib"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/panel-size.ts",
+          "src/renderer/src/lib/preferences.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/lib/terminal-input.ts",
+          "src/renderer/src/lib/utils.ts"
+        ],
+        "moduleFiles": 6,
+        "consumers": [
+          "src-renderer-src",
+          "src-renderer-src-components",
+          "src-renderer-src-features",
+          "src-renderer-src-hooks"
+        ],
+        "viaEntry": 0,
+        "totalImports": 35,
+        "files": [
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/components/ui/badge.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/card.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/components/ui/primitives.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ContextMeter.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/hooks/useSessions.ts"
+        ],
+        "imports": [
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 34,
+            "to": "src/renderer/src/lib/preferences.ts"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 44,
+            "to": "src/renderer/src/lib/comforts.ts"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 48,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/components/ui/badge.tsx",
+            "line": 3,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/components/ui/bidi.tsx",
+            "line": 2,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/components/ui/button.tsx",
+            "line": 4,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/components/ui/card.tsx",
+            "line": 2,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/components/ui/input.tsx",
+            "line": 2,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/components/ui/primitives.tsx",
+            "line": 6,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 2,
+            "to": "src/renderer/src/lib/comforts.ts"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 39,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ContextMeter.tsx",
+            "line": 2,
+            "to": "src/renderer/src/lib/comforts.ts"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ContextMeter.tsx",
+            "line": 3,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/chat/ModelPicker.tsx",
+            "line": 6,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/code/CodeView.tsx",
+            "line": 8,
+            "to": "src/renderer/src/lib/session-selection.ts"
+          },
+          {
+            "file": "src/renderer/src/features/code/CodeView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/lib/panel-size.ts"
+          },
+          {
+            "file": "src/renderer/src/features/code/CodeView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/lib/preferences.ts"
+          },
+          {
+            "file": "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+            "line": 8,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/code/ProjectSessionTree.tsx",
+            "line": 6,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/deploy/DeployView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/files/FileExplorer.tsx",
+            "line": 5,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/flows/RunDetailDialog.tsx",
+            "line": 8,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/palette/CommandPalette.tsx",
+            "line": 5,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/palette/CommandPalette.tsx",
+            "line": 6,
+            "to": "src/renderer/src/lib/comforts.ts"
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 10,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/settings/SettingsView.tsx",
+            "line": 28,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/status/StatusChip.tsx",
+            "line": 8,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/terminal/TerminalView.tsx",
+            "line": 10,
+            "to": "src/renderer/src/lib/terminal-input.ts"
+          },
+          {
+            "file": "src/renderer/src/features/vault/VaultView.tsx",
+            "line": 9,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+            "line": 15,
+            "to": "src/renderer/src/lib/utils.ts"
+          },
+          {
+            "file": "src/renderer/src/hooks/useSessions.ts",
+            "line": 12,
+            "to": "src/renderer/src/lib/session-selection.ts"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to src/renderer/src/lib that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/components/ui/badge.tsx",
+          "src/renderer/src/components/ui/bidi.tsx",
+          "src/renderer/src/components/ui/button.tsx",
+          "src/renderer/src/components/ui/card.tsx",
+          "src/renderer/src/components/ui/input.tsx",
+          "src/renderer/src/components/ui/primitives.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ContextMeter.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/palette/CommandPalette.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/terminal/TerminalView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/hooks/useSessions.ts",
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/panel-size.ts",
+          "src/renderer/src/lib/preferences.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/lib/terminal-input.ts",
+          "src/renderer/src/lib/utils.ts"
+        ],
+        "sha256": "e5a85409480f19ea6b0de1ac1468606c845b94c9b3cb7f1006423e1d503cb32a"
+      }
+    },
+    {
+      "id": "COUP-4243761cb91c",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "src/shared has no entry file: 9 modules import 3 of its 3 files directly (80 imports).",
+      "subject": {
+        "module": "src-shared"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "src/shared/ipc.ts",
+          "src/shared/resources.ts",
+          "src/shared/types.ts"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "src-main",
+          "src-preload",
+          "src-renderer-src",
+          "src-renderer-src-api",
+          "src-renderer-src-features",
+          "src-renderer-src-hooks",
+          "src-renderer-src-i18n",
+          "src-renderer-src-lib",
+          "src-renderer-src-theme"
+        ],
+        "viaEntry": 0,
+        "totalImports": 80,
+        "files": [
+          "src/main/cloud/openapi-client.ts",
+          "src/main/db/repositories.ts",
+          "src/main/files/agent-files.ts",
+          "src/main/files/agent-format.ts",
+          "src/main/files/browse.ts",
+          "src/main/files/coder-format.ts",
+          "src/main/files/coder-model.ts",
+          "src/main/files/eval-files.ts",
+          "src/main/files/eval-format.ts",
+          "src/main/files/folder-target.ts",
+          "src/main/files/project-files.ts",
+          "src/main/index.ts",
+          "src/main/ipc/register-cloud.ts",
+          "src/main/ipc/register-platform.ts",
+          "src/main/ipc/register-project.ts",
+          "src/main/ipc/register-schedules.ts",
+          "src/main/ipc/register-skills-flows.ts",
+          "src/main/ipc/register-terminal.ts",
+          "src/main/ipc/register.ts",
+          "src/main/koder/cli-ops.ts",
+          "src/main/koder/deploy-ops.ts",
+          "src/main/koder/diff-compute.ts",
+          "src/main/koder/diff-engine.ts",
+          "src/main/koder/permission-gate.ts",
+          "src/main/koder/session-manager.ts",
+          "src/main/koder/stream-parser.ts",
+          "src/main/ports/stores.ts",
+          "src/main/scheduler/local-scheduler.ts",
+          "src/main/status/status-tracker.ts",
+          "src/main/terminal/terminal-manager.ts",
+          "src/main/updater/auto-updater.ts",
+          "src/preload/index.ts",
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/api/ApiContext.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/chat/slash-commands.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+          "src/renderer/src/hooks/useSessions.ts",
+          "src/renderer/src/hooks/useWorkspaces.ts",
+          "src/renderer/src/i18n/I18nContext.tsx",
+          "src/renderer/src/i18n/translations.ts",
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/theme/ThemeContext.tsx"
+        ],
+        "imports": [
+          {
+            "file": "src/main/cloud/openapi-client.ts",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/db/repositories.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/agent-files.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/agent-format.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/browse.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/coder-format.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/coder-model.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/eval-files.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/eval-format.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/folder-target.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/files/project-files.ts",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/index.ts",
+            "line": 3,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register-cloud.ts",
+            "line": 3,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register-cloud.ts",
+            "line": 4,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/ipc/register-platform.ts",
+            "line": 3,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register-project.ts",
+            "line": 3,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register-project.ts",
+            "line": 4,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/ipc/register-schedules.ts",
+            "line": 4,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register-skills-flows.ts",
+            "line": 3,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register-skills-flows.ts",
+            "line": 4,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/ipc/register-terminal.ts",
+            "line": 3,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register.ts",
+            "line": 4,
+            "to": "src/shared/resources.ts"
+          },
+          {
+            "file": "src/main/ipc/register.ts",
+            "line": 6,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/main/ipc/register.ts",
+            "line": 7,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/cli-ops.ts",
+            "line": 6,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/deploy-ops.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/diff-compute.ts",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/diff-engine.ts",
+            "line": 5,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/permission-gate.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/session-manager.ts",
+            "line": 1,
+            "to": "src/shared/resources.ts"
+          },
+          {
+            "file": "src/main/koder/session-manager.ts",
+            "line": 6,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/koder/stream-parser.ts",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/ports/stores.ts",
+            "line": 6,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/scheduler/local-scheduler.ts",
+            "line": 1,
+            "to": "src/shared/resources.ts"
+          },
+          {
+            "file": "src/main/scheduler/local-scheduler.ts",
+            "line": 6,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/status/status-tracker.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/main/terminal/terminal-manager.ts",
+            "line": 5,
+            "to": "src/shared/resources.ts"
+          },
+          {
+            "file": "src/main/updater/auto-updater.ts",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/preload/index.ts",
+            "line": 2,
+            "to": "src/shared/ipc.ts"
+          },
+          {
+            "file": "src/renderer/src/App.tsx",
+            "line": 18,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/api/ApiContext.tsx",
+            "line": 2,
+            "to": "src/shared/ipc.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/agents/AgentsView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/auth/AuthModal.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/chat/ChatView.tsx",
+            "line": 22,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/chat/ModelPicker.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/chat/ToolCallCard.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/chat/live-stream.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/chat/slash-commands.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/code/CodeView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/code/ProjectSessionTree.tsx",
+            "line": 4,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/deploy/DeployView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/evals/EvalsView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/files/FileExplorer.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/files/ProjectFilesView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/flows/FlowsInboxView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/flows/RunDetailDialog.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/gallery/GalleryView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/schedules/SchedulesView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/settings/ModelsPanel.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/settings/SettingsView.tsx",
+            "line": 21,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/skills/SkillsView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/status/StatusChip.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/team/TeamView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/vault/VaultView.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+            "line": 3,
+            "to": "src/shared/resources.ts"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+            "line": 3,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+            "line": 4,
+            "to": "src/shared/resources.ts"
+          },
+          {
+            "file": "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+            "line": 13,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/hooks/useSessions.ts",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/hooks/useWorkspaces.ts",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/i18n/I18nContext.tsx",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/i18n/translations.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/lib/comforts.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/lib/session-selection.ts",
+            "line": 1,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          },
+          {
+            "file": "src/renderer/src/theme/ThemeContext.tsx",
+            "line": 2,
+            "to": "src/shared/types.ts",
+            "typeOnly": true
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to src/shared that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/cloud/openapi-client.ts",
+          "src/main/db/repositories.ts",
+          "src/main/files/agent-files.ts",
+          "src/main/files/agent-format.ts",
+          "src/main/files/browse.ts",
+          "src/main/files/coder-format.ts",
+          "src/main/files/coder-model.ts",
+          "src/main/files/eval-files.ts",
+          "src/main/files/eval-format.ts",
+          "src/main/files/folder-target.ts",
+          "src/main/files/project-files.ts",
+          "src/main/index.ts",
+          "src/main/ipc/register-cloud.ts",
+          "src/main/ipc/register-platform.ts",
+          "src/main/ipc/register-project.ts",
+          "src/main/ipc/register-schedules.ts",
+          "src/main/ipc/register-skills-flows.ts",
+          "src/main/ipc/register-terminal.ts",
+          "src/main/ipc/register.ts",
+          "src/main/koder/cli-ops.ts",
+          "src/main/koder/deploy-ops.ts",
+          "src/main/koder/diff-compute.ts",
+          "src/main/koder/diff-engine.ts",
+          "src/main/koder/permission-gate.ts",
+          "src/main/koder/session-manager.ts",
+          "src/main/koder/stream-parser.ts",
+          "src/main/ports/stores.ts",
+          "src/main/scheduler/local-scheduler.ts",
+          "src/main/status/status-tracker.ts",
+          "src/main/terminal/terminal-manager.ts",
+          "src/main/updater/auto-updater.ts",
+          "src/preload/index.ts",
+          "src/renderer/src/App.tsx",
+          "src/renderer/src/api/ApiContext.tsx",
+          "src/renderer/src/features/agents/AgentsView.tsx",
+          "src/renderer/src/features/auth/AuthModal.tsx",
+          "src/renderer/src/features/chat/ChatView.tsx",
+          "src/renderer/src/features/chat/ModelPicker.tsx",
+          "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "src/renderer/src/features/chat/live-stream.ts",
+          "src/renderer/src/features/chat/slash-commands.ts",
+          "src/renderer/src/features/code/CodeView.tsx",
+          "src/renderer/src/features/code/DiffApprovalDrawer.tsx",
+          "src/renderer/src/features/code/ProjectSessionTree.tsx",
+          "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "src/renderer/src/features/deploy/DeployView.tsx",
+          "src/renderer/src/features/evals/EvalsView.tsx",
+          "src/renderer/src/features/files/FileExplorer.tsx",
+          "src/renderer/src/features/files/ProjectFilesView.tsx",
+          "src/renderer/src/features/flows/FlowsInboxView.tsx",
+          "src/renderer/src/features/flows/RunDetailDialog.tsx",
+          "src/renderer/src/features/gallery/GalleryView.tsx",
+          "src/renderer/src/features/schedules/SchedulesView.tsx",
+          "src/renderer/src/features/settings/ModelsPanel.tsx",
+          "src/renderer/src/features/settings/SettingsView.tsx",
+          "src/renderer/src/features/skills/SkillsView.tsx",
+          "src/renderer/src/features/status/StatusChip.tsx",
+          "src/renderer/src/features/team/TeamView.tsx",
+          "src/renderer/src/features/vault/VaultView.tsx",
+          "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx",
+          "src/renderer/src/features/workspaces/ProjectSetupModal.tsx",
+          "src/renderer/src/features/workspaces/ResourcePicker.tsx",
+          "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx",
+          "src/renderer/src/features/workspaces/WorkspaceBar.tsx",
+          "src/renderer/src/hooks/useSessions.ts",
+          "src/renderer/src/hooks/useWorkspaces.ts",
+          "src/renderer/src/i18n/I18nContext.tsx",
+          "src/renderer/src/i18n/translations.ts",
+          "src/renderer/src/lib/comforts.ts",
+          "src/renderer/src/lib/session-selection.ts",
+          "src/renderer/src/theme/ThemeContext.tsx",
+          "src/shared/ipc.ts",
+          "src/shared/resources.ts",
+          "src/shared/types.ts"
+        ],
+        "sha256": "c4fe51f680dbd141340b69a36596f898dd022cce1badaf1b81a2edb8ced3d5f1"
+      }
+    }
+  ]
+}

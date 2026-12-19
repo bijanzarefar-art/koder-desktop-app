@@ -85,6 +85,18 @@ async function handlePrompt(text) {
     process.exit(1);
   }
 
+  if (text.includes('TRIGGER_FAIL_STDERR')) {
+    process.stderr.write('model: no credential for local runs\n');
+    emit({
+      type: 'result',
+      schema: 1,
+      status: 'failed',
+      is_error: true,
+      error: 'the turn on this computer did not finish — its lines on stderr say why',
+    });
+    process.exit(1);
+  }
+
   if (text.includes('TRIGGER_401')) {
     process.stderr.write('401 authentication_error: key_revoked\n');
     process.exit(1);

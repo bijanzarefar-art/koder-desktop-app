@@ -1,0 +1,1052 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "146c5f4ce4a491dac3d230a85457b2232f227c40",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/bijanzarefar-art/koder-desktop-app.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "snapshotId": "f51d4cc2103952aee345a7b3bd9c35a2a81019a538bf44e4d759a9403fe99691"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": [],
+    "typescript": "nested-source-roots-v2"
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 59
+  },
+  "modules": [
+    {
+      "id": "electron-vite-config",
+      "label": "electron.vite.config.ts",
+      "path": "",
+      "files": 1,
+      "loc": 45,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "electron.vite.config.ts"
+      ]
+    },
+    {
+      "id": "eslint-config",
+      "label": "eslint.config.mjs",
+      "path": "",
+      "files": 1,
+      "loc": 46,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "eslint.config.mjs"
+      ]
+    },
+    {
+      "id": "scripts",
+      "label": "scripts",
+      "path": "scripts",
+      "files": 5,
+      "loc": 274,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "scripts/after-pack.mjs",
+        "scripts/bundle-koder.mjs",
+        "scripts/check-licenses.mjs"
+      ]
+    },
+    {
+      "id": "src-main",
+      "label": "src/main",
+      "path": "src/main",
+      "files": 44,
+      "loc": 5516,
+      "fanIn": 0,
+      "fanOut": 1,
+      "instability": 1,
+      "entry": [
+        "src/main/index.ts",
+        "src/main/cloud/openapi-client.ts",
+        "src/main/db/database.ts"
+      ]
+    },
+    {
+      "id": "src-preload",
+      "label": "src/preload",
+      "path": "src/preload",
+      "files": 1,
+      "loc": 193,
+      "fanIn": 0,
+      "fanOut": 1,
+      "instability": 1,
+      "entry": [
+        "src/preload/index.ts"
+      ]
+    },
+    {
+      "id": "src-renderer-src",
+      "label": "src/renderer/src",
+      "path": "src/renderer/src",
+      "files": 2,
+      "loc": 660,
+      "fanIn": 0,
+      "fanOut": 8,
+      "instability": 1,
+      "entry": [
+        "src/renderer/src/main.tsx",
+        "src/renderer/src/App.tsx"
+      ]
+    },
+    {
+      "id": "src-renderer-src-api",
+      "label": "src/renderer/src/api",
+      "path": "src/renderer/src/api",
+      "files": 1,
+      "loc": 22,
+      "fanIn": 5,
+      "fanOut": 1,
+      "instability": 0.167,
+      "entry": [
+        "src/renderer/src/api/ApiContext.tsx"
+      ]
+    },
+    {
+      "id": "src-renderer-src-components",
+      "label": "src/renderer/src/components",
+      "path": "src/renderer/src/components",
+      "files": 9,
+      "loc": 580,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "src/renderer/src/components/ui/button.tsx",
+        "src/renderer/src/components/ui/primitives.tsx",
+        "src/renderer/src/components/ui/input.tsx"
+      ]
+    },
+    {
+      "id": "src-renderer-src-features",
+      "label": "src/renderer/src/features",
+      "path": "src/renderer/src/features",
+      "files": 33,
+      "loc": 7639,
+      "fanIn": 2,
+      "fanOut": 6,
+      "instability": 0.75,
+      "entry": [
+        "src/renderer/src/features/auth/AuthModal.tsx",
+        "src/renderer/src/features/chat/ChatView.tsx",
+        "src/renderer/src/features/chat/live-stream.ts"
+      ]
+    },
+    {
+      "id": "src-renderer-src-hooks",
+      "label": "src/renderer/src/hooks",
+      "path": "src/renderer/src/hooks",
+      "files": 2,
+      "loc": 273,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "src/renderer/src/hooks/useSessions.ts",
+        "src/renderer/src/hooks/useWorkspaces.ts"
+      ]
+    },
+    {
+      "id": "src-renderer-src-i18n",
+      "label": "src/renderer/src/i18n",
+      "path": "src/renderer/src/i18n",
+      "files": 2,
+      "loc": 1463,
+      "fanIn": 3,
+      "fanOut": 2,
+      "instability": 0.4,
+      "entry": [
+        "src/renderer/src/i18n/I18nContext.tsx",
+        "src/renderer/src/i18n/translations.ts"
+      ]
+    },
+    {
+      "id": "src-renderer-src-lib",
+      "label": "src/renderer/src/lib",
+      "path": "src/renderer/src/lib",
+      "files": 6,
+      "loc": 217,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "src/renderer/src/lib/utils.ts",
+        "src/renderer/src/lib/comforts.ts",
+        "src/renderer/src/lib/preferences.ts"
+      ]
+    },
+    {
+      "id": "src-renderer-src-theme",
+      "label": "src/renderer/src/theme",
+      "path": "src/renderer/src/theme",
+      "files": 1,
+      "loc": 51,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "src/renderer/src/theme/ThemeContext.tsx"
+      ]
+    },
+    {
+      "id": "src-shared",
+      "label": "src/shared",
+      "path": "src/shared",
+      "files": 3,
+      "loc": 1068,
+      "fanIn": 9,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "src/shared/types.ts",
+        "src/shared/ipc.ts",
+        "src/shared/resources.ts"
+      ]
+    }
+  ],
+  "fileModules": {
+    "electron.vite.config.ts": "electron-vite-config",
+    "eslint.config.mjs": "eslint-config",
+    "scripts/after-pack.mjs": "scripts",
+    "scripts/bundle-koder.mjs": "scripts",
+    "scripts/check-licenses.mjs": "scripts",
+    "scripts/generate-tray-icon.mjs": "scripts",
+    "scripts/render-icon.cjs": "scripts",
+    "src/main/cloud/openapi-client.ts": "src-main",
+    "src/main/db/database.ts": "src-main",
+    "src/main/db/repositories.ts": "src-main",
+    "src/main/db/schema.ts": "src-main",
+    "src/main/files/agent-files.ts": "src-main",
+    "src/main/files/agent-format.ts": "src-main",
+    "src/main/files/browse.ts": "src-main",
+    "src/main/files/coder-format.ts": "src-main",
+    "src/main/files/coder-model.ts": "src-main",
+    "src/main/files/eval-files.ts": "src-main",
+    "src/main/files/eval-format.ts": "src-main",
+    "src/main/files/folder-registry.ts": "src-main",
+    "src/main/files/folder-target.ts": "src-main",
+    "src/main/files/gallery-install.ts": "src-main",
+    "src/main/files/project-files.ts": "src-main",
+    "src/main/files/project-locator.ts": "src-main",
+    "src/main/files/skill-paths.ts": "src-main",
+    "src/main/index.ts": "src-main",
+    "src/main/ipc/ipc-helpers.ts": "src-main",
+    "src/main/ipc/register-cloud.ts": "src-main",
+    "src/main/ipc/register-platform.ts": "src-main",
+    "src/main/ipc/register-project.ts": "src-main",
+    "src/main/ipc/register-schedules.ts": "src-main",
+    "src/main/ipc/register-skills-flows.ts": "src-main",
+    "src/main/ipc/register-terminal.ts": "src-main",
+    "src/main/ipc/register.ts": "src-main",
+    "src/main/koder/cli-ops.ts": "src-main",
+    "src/main/koder/deploy-ops.ts": "src-main",
+    "src/main/koder/diff-compute.ts": "src-main",
+    "src/main/koder/diff-engine.ts": "src-main",
+    "src/main/koder/paths.ts": "src-main",
+    "src/main/koder/permission-gate.ts": "src-main",
+    "src/main/koder/process-tree.ts": "src-main",
+    "src/main/koder/session-manager.ts": "src-main",
+    "src/main/koder/stream-parser.ts": "src-main",
+    "src/main/ports/stores.ts": "src-main",
+    "src/main/scheduler/local-scheduler.ts": "src-main",
+    "src/main/security/secret-store.ts": "src-main",
+    "src/main/security/url-policy.ts": "src-main",
+    "src/main/status/status-tracker.ts": "src-main",
+    "src/main/terminal/node-pty-factory.ts": "src-main",
+    "src/main/terminal/terminal-manager.ts": "src-main",
+    "src/main/tray/system-tray.ts": "src-main",
+    "src/main/updater/auto-updater.ts": "src-main",
+    "src/preload/index.ts": "src-preload",
+    "src/renderer/src/App.tsx": "src-renderer-src",
+    "src/renderer/src/api/ApiContext.tsx": "src-renderer-src-api",
+    "src/renderer/src/components/ConfirmDialog.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/InlineRename.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/MarkdownMessage.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/ui/badge.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/ui/bidi.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/ui/button.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/ui/card.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/ui/input.tsx": "src-renderer-src-components",
+    "src/renderer/src/components/ui/primitives.tsx": "src-renderer-src-components",
+    "src/renderer/src/features/agents/AgentsView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/auth/AuthModal.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/chat/ChatView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/chat/ContextMeter.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/chat/ModelPicker.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/chat/ToolCallCard.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/chat/live-stream.ts": "src-renderer-src-features",
+    "src/renderer/src/features/chat/slash-commands.ts": "src-renderer-src-features",
+    "src/renderer/src/features/code/CodeView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/code/DiffApprovalDrawer.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/code/ProjectSessionTree.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/connectors/ConnectorsView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/deploy/DeployView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/evals/EvalsView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/files/FileExplorer.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/files/ProjectFilesView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/flows/FlowsInboxView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/flows/RunDetailDialog.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/gallery/GalleryView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/palette/CommandPalette.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/schedules/SchedulesView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/settings/ModelsPanel.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/settings/SettingsView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/skills/SkillsView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/status/StatusChip.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/team/TeamView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/terminal/TerminalView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/vault/VaultView.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/workspaces/ProjectSettingsPanel.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/workspaces/ProjectSetupModal.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/workspaces/ResourcePicker.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/workspaces/ResourceProfilesPanel.tsx": "src-renderer-src-features",
+    "src/renderer/src/features/workspaces/WorkspaceBar.tsx": "src-renderer-src-features",
+    "src/renderer/src/hooks/useSessions.ts": "src-renderer-src-hooks",
+    "src/renderer/src/hooks/useWorkspaces.ts": "src-renderer-src-hooks",
+    "src/renderer/src/i18n/I18nContext.tsx": "src-renderer-src-i18n",
+    "src/renderer/src/i18n/translations.ts": "src-renderer-src-i18n",
+    "src/renderer/src/lib/comforts.ts": "src-renderer-src-lib",
+    "src/renderer/src/lib/panel-size.ts": "src-renderer-src-lib",
+    "src/renderer/src/lib/preferences.ts": "src-renderer-src-lib",
+    "src/renderer/src/lib/session-selection.ts": "src-renderer-src-lib",
+    "src/renderer/src/lib/terminal-input.ts": "src-renderer-src-lib",
+    "src/renderer/src/lib/utils.ts": "src-renderer-src-lib",
+    "src/renderer/src/main.tsx": "src-renderer-src",
+    "src/renderer/src/theme/ThemeContext.tsx": "src-renderer-src-theme",
+    "src/shared/ipc.ts": "src-shared",
+    "src/shared/resources.ts": "src-shared",
+    "src/shared/types.ts": "src-shared"
+  },
+  "edges": [
+    {
+      "from": "src-main",
+      "to": "src-shared",
+      "weight": 38,
+      "kinds": {
+        "eager": 12,
+        "static": 38,
+        "typeOnly": 26
+      },
+      "evidence": [
+        {
+          "file": "src/main/cloud/openapi-client.ts",
+          "line": 2,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/main/db/repositories.ts",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/main/files/agent-files.ts",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/main/files/agent-format.ts",
+          "line": 1,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/main/files/browse.ts",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-preload",
+      "to": "src-shared",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/preload/index.ts",
+          "line": 2,
+          "to": "src/shared/ipc.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-api",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 49,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/main.tsx",
+          "line": 5,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-components",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 30,
+          "to": "src/renderer/src/components/ui/button.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 31,
+          "to": "src/renderer/src/components/ui/input.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 32,
+          "to": "src/renderer/src/components/ui/bidi.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 41,
+          "to": "src/renderer/src/components/InlineRename.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 50,
+          "to": "src/renderer/src/components/ConfirmDialog.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-features",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 33,
+          "to": "src/renderer/src/features/chat/ChatView.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 37,
+          "to": "src/renderer/src/features/code/CodeView.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 38,
+          "to": "src/renderer/src/features/auth/AuthModal.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 39,
+          "to": "src/renderer/src/features/status/StatusChip.tsx"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 40,
+          "to": "src/renderer/src/features/settings/SettingsView.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-hooks",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 35,
+          "to": "src/renderer/src/hooks/useSessions.ts"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 36,
+          "to": "src/renderer/src/hooks/useWorkspaces.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-i18n",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 28,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-lib",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 34,
+          "to": "src/renderer/src/lib/preferences.ts"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 44,
+          "to": "src/renderer/src/lib/comforts.ts"
+        },
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 48,
+          "to": "src/renderer/src/lib/utils.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-renderer-src-theme",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 29,
+          "to": "src/renderer/src/theme/ThemeContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src",
+      "to": "src-shared",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/App.tsx",
+          "line": 18,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-api",
+      "to": "src-shared",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/api/ApiContext.tsx",
+          "line": 2,
+          "to": "src/shared/ipc.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-components",
+      "to": "src-renderer-src-i18n",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/components/InlineRename.tsx",
+          "line": 3,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/components/MarkdownMessage.tsx",
+          "line": 3,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-components",
+      "to": "src-renderer-src-lib",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/components/ui/badge.tsx",
+          "line": 3,
+          "to": "src/renderer/src/lib/utils.ts"
+        },
+        {
+          "file": "src/renderer/src/components/ui/bidi.tsx",
+          "line": 2,
+          "to": "src/renderer/src/lib/utils.ts"
+        },
+        {
+          "file": "src/renderer/src/components/ui/button.tsx",
+          "line": 4,
+          "to": "src/renderer/src/lib/utils.ts"
+        },
+        {
+          "file": "src/renderer/src/components/ui/card.tsx",
+          "line": 2,
+          "to": "src/renderer/src/lib/utils.ts"
+        },
+        {
+          "file": "src/renderer/src/components/ui/input.tsx",
+          "line": 2,
+          "to": "src/renderer/src/lib/utils.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-features",
+      "to": "src-renderer-src-api",
+      "weight": 21,
+      "kinds": {
+        "eager": 21,
+        "static": 21
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 11,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/auth/AuthModal.tsx",
+          "line": 9,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ChatView.tsx",
+          "line": 44,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ModelPicker.tsx",
+          "line": 7,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/connectors/ConnectorsView.tsx",
+          "line": 11,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-features",
+      "to": "src-renderer-src-components",
+      "weight": 106,
+      "kinds": {
+        "eager": 106,
+        "static": 106
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 5,
+          "to": "src/renderer/src/components/ui/badge.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 6,
+          "to": "src/renderer/src/components/ui/bidi.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 7,
+          "to": "src/renderer/src/components/ui/button.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 8,
+          "to": "src/renderer/src/components/ui/input.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 9,
+          "to": "src/renderer/src/components/ui/primitives.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-features",
+      "to": "src-renderer-src-i18n",
+      "weight": 30,
+      "kinds": {
+        "eager": 30,
+        "static": 30
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 4,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/auth/AuthModal.tsx",
+          "line": 4,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ChatView.tsx",
+          "line": 28,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ContextMeter.tsx",
+          "line": 1,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ModelPicker.tsx",
+          "line": 4,
+          "to": "src/renderer/src/i18n/I18nContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-features",
+      "to": "src-renderer-src-lib",
+      "weight": 25,
+      "kinds": {
+        "eager": 25,
+        "static": 25
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 10,
+          "to": "src/renderer/src/lib/utils.ts"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ChatView.tsx",
+          "line": 2,
+          "to": "src/renderer/src/lib/comforts.ts"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ChatView.tsx",
+          "line": 39,
+          "to": "src/renderer/src/lib/utils.ts"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ContextMeter.tsx",
+          "line": 2,
+          "to": "src/renderer/src/lib/comforts.ts"
+        },
+        {
+          "file": "src/renderer/src/features/chat/ContextMeter.tsx",
+          "line": 3,
+          "to": "src/renderer/src/lib/utils.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-features",
+      "to": "src-renderer-src-theme",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/features/settings/SettingsView.tsx",
+          "line": 24,
+          "to": "src/renderer/src/theme/ThemeContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/features/terminal/TerminalView.tsx",
+          "line": 7,
+          "to": "src/renderer/src/theme/ThemeContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-features",
+      "to": "src-shared",
+      "weight": 32,
+      "kinds": {
+        "eager": 2,
+        "static": 32,
+        "typeOnly": 30
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/features/agents/AgentsView.tsx",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/features/auth/AuthModal.tsx",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/features/chat/ChatView.tsx",
+          "line": 22,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/features/chat/ModelPicker.tsx",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/features/chat/ToolCallCard.tsx",
+          "line": 3,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-hooks",
+      "to": "src-renderer-src-api",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/hooks/useSessions.ts",
+          "line": 10,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        },
+        {
+          "file": "src/renderer/src/hooks/useWorkspaces.ts",
+          "line": 9,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-hooks",
+      "to": "src-renderer-src-features",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/hooks/useSessions.ts",
+          "line": 11,
+          "to": "src/renderer/src/features/chat/live-stream.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-hooks",
+      "to": "src-renderer-src-lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/hooks/useSessions.ts",
+          "line": 12,
+          "to": "src/renderer/src/lib/session-selection.ts"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-hooks",
+      "to": "src-shared",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/hooks/useSessions.ts",
+          "line": 2,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/hooks/useWorkspaces.ts",
+          "line": 2,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-i18n",
+      "to": "src-renderer-src-api",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/i18n/I18nContext.tsx",
+          "line": 4,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-i18n",
+      "to": "src-shared",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/i18n/I18nContext.tsx",
+          "line": 2,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/i18n/translations.ts",
+          "line": 1,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-lib",
+      "to": "src-shared",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/lib/comforts.ts",
+          "line": 1,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "src/renderer/src/lib/session-selection.ts",
+          "line": 1,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-theme",
+      "to": "src-renderer-src-api",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/theme/ThemeContext.tsx",
+          "line": 3,
+          "to": "src/renderer/src/api/ApiContext.tsx"
+        }
+      ]
+    },
+    {
+      "from": "src-renderer-src-theme",
+      "to": "src-shared",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "src/renderer/src/theme/ThemeContext.tsx",
+          "line": 2,
+          "to": "src/shared/types.ts",
+          "typeOnly": true
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 334,
+    "outside": 0,
+    "unknown": 1,
+    "opaque": 0
+  }
+}

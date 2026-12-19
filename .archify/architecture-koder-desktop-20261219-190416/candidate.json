@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Koder Desktop App — system overview",
+    "locale": "en",
+    "output": ".archify/architecture-koder-desktop-20261219-190416/koder-desktop-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/bijanzarefar-art/koder-desktop-app.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "146c5f4ce4a491dac3d230a85457b2232f227c40"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "person",
+      "type": "external",
+      "label": "Person",
+      "sublabel": "desktop user",
+      "icon": "person"
+    },
+    {
+      "id": "renderer",
+      "type": "frontend",
+      "label": "Renderer",
+      "sublabel": "React 19 UI · chat, code, terminal",
+      "sources": [
+        { "path": "src/renderer/src/App.tsx", "line": 60, "end_line": 67 },
+        { "path": "src/renderer/src/api/ApiContext.tsx", "line": 9, "end_line": 22 },
+        { "path": "src/renderer/src/hooks/useSessions.ts", "line": 130, "end_line": 146 }
+      ]
+    },
+    {
+      "id": "preload",
+      "type": "frontend",
+      "label": "Preload bridge",
+      "sublabel": "contextBridge · window.koderApi",
+      "tag": "sandboxed",
+      "explanation": "The preload script exposes one typed object, window.koderApi, through contextBridge and forwards every method to ipcRenderer.invoke; event channels are subscribed with ipcRenderer.on. The BrowserWindow runs with contextIsolation: true, sandbox: true and nodeIntegration: false (src/main/index.ts:61-68).",
+      "sources": [
+        { "path": "src/preload/index.ts", "line": 24, "end_line": 28 },
+        { "path": "src/preload/index.ts", "line": 51, "end_line": 65 },
+        { "path": "src/preload/index.ts", "line": 180, "end_line": 193 }
+      ]
+    },
+    {
+      "id": "ipc",
+      "type": "messagebus",
+      "label": "IPC handlers",
+      "sublabel": "typed channels · zod validation",
+      "sources": [
+        { "path": "src/shared/ipc.ts", "line": 53, "end_line": 60 },
+        { "path": "src/main/ipc/register.ts", "line": 80, "end_line": 84 },
+        { "path": "src/main/ipc/register.ts", "line": 222, "end_line": 225 }
+      ]
+    },
+    {
+      "id": "session",
+      "type": "backend",
+      "label": "SessionManager",
+      "sublabel": "one koder child per chat turn",
+      "explanation": "sendMessage validates the session and workspace, snapshots the project in code mode, persists the user turn to SQLite, builds koder arguments from workspace settings, spawns a detached koder process and writes the prompt as one stream-json line on stdin. Stdout events are parsed, assistant text and tool events persisted on result, and redacted before forwarding.",
+      "sources": [
+        { "path": "src/main/koder/session-manager.ts", "line": 100, "end_line": 163 },
+        { "path": "src/main/koder/session-manager.ts", "line": 256, "end_line": 268 },
+        { "path": "src/main/koder/session-manager.ts", "line": 294, "end_line": 307 }
+      ]
+    },
+    {
+      "id": "koder",
+      "type": "backend",
+      "label": "koder CLI",
+      "sublabel": "child process · stream-json stdio",
+      "tag": "bundled or on PATH",
+      "explanation": "resolveKoderEntry picks KODER_CLI_PATH, the packaged resources/koder entry, the dev bundle, the global foldrun install, or `koder` on PATH. It runs on the app's own Node with ELECTRON_RUN_AS_NODE=1 and receives FOLDRUN_URL and FOLDRUN_TOKEN in its environment. Workspace mode, resources, context id and --yes come from buildKoderArgs.",
+      "sources": [
+        { "path": "src/main/koder/session-manager.ts", "line": 137, "end_line": 163 },
+        { "path": "src/main/koder/session-manager.ts", "line": 314, "end_line": 322 },
+        { "path": "src/main/koder/permission-gate.ts", "line": 21, "end_line": 62 }
+      ]
+    },
+    {
+      "id": "foldrun",
+      "type": "external",
+      "label": "Foldrun platform",
+      "sublabel": "serverUrl · Bearer token",
+      "icon": "cloud",
+      "sources": [
+        { "path": "src/main/cloud/openapi-client.ts", "line": 129, "end_line": 155 },
+        { "path": "src/main/cloud/openapi-client.ts", "line": 228, "end_line": 230 },
+        { "path": "src/main/koder/session-manager.ts", "line": 150, "end_line": 155 }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite store",
+      "sublabel": "koder.sqlite · WAL",
+      "sources": [
+        { "path": "src/main/db/database.ts", "line": 6, "end_line": 16 },
+        { "path": "src/main/db/schema.ts", "line": 2, "end_line": 48 },
+        { "path": "src/main/ipc/register.ts", "line": 196, "end_line": 220 }
+      ]
+    },
+    {
+      "id": "secrets",
+      "type": "security",
+      "label": "SecretStore",
+      "sublabel": "secrets.enc.json · safeStorage",
+      "sources": [
+        { "path": "src/main/security/secret-store.ts", "line": 16, "end_line": 24 },
+        { "path": "src/main/security/secret-store.ts", "line": 49, "end_line": 60 },
+        { "path": "src/main/index.ts", "line": 125, "end_line": 131 }
+      ]
+    },
+    {
+      "id": "diff",
+      "type": "backend",
+      "label": "Diff approval",
+      "sublabel": "snapshot · revert on reject",
+      "explanation": "In code mode DiffEngine walks the workspace text files before the turn and compares them after koder exits. When the workspace policy is `ask`, PermissionGateMachine marks the session awaiting_approval; approveDiff keeps the change, rejectDiff restores the pre-turn files and deletes files the turn created.",
+      "sources": [
+        { "path": "src/main/koder/diff-engine.ts", "line": 78, "end_line": 113 },
+        { "path": "src/main/koder/diff-engine.ts", "line": 125, "end_line": 145 },
+        { "path": "src/main/koder/permission-gate.ts", "line": 64, "end_line": 101 }
+      ]
+    },
+    {
+      "id": "folder",
+      "type": "database",
+      "label": "Project folder",
+      "sublabel": "workspace.localPath on disk",
+      "sources": [
+        { "path": "src/main/koder/diff-engine.ts", "line": 34, "end_line": 72 },
+        { "path": "src/main/koder/session-manager.ts", "line": 113, "end_line": 123 },
+        { "path": "src/main/ipc/register.ts", "line": 159, "end_line": 169 }
+      ]
+    },
+    {
+      "id": "terminal",
+      "type": "backend",
+      "label": "TerminalManager",
+      "sublabel": "node-pty · interactive koder",
+      "sources": [
+        { "path": "src/main/terminal/terminal-manager.ts", "line": 64, "end_line": 110 },
+        { "path": "src/main/terminal/node-pty-factory.ts", "line": 20, "end_line": 29 }
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "backend",
+      "label": "LocalScheduler",
+      "sublabel": "croner jobs · headless runs",
+      "sources": [
+        { "path": "src/main/scheduler/local-scheduler.ts", "line": 105, "end_line": 137 },
+        { "path": "src/main/scheduler/local-scheduler.ts", "line": 206, "end_line": 260 }
+      ]
+    },
+    {
+      "id": "status",
+      "type": "backend",
+      "label": "StatusTracker",
+      "sublabel": "live status · tray · notifications",
+      "sources": [
+        { "path": "src/main/status/status-tracker.ts", "line": 34, "end_line": 65 },
+        { "path": "src/main/index.ts", "line": 133, "end_line": 159 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "person-prompt", "from": "person", "to": "renderer", "label": "sends a prompt" },
+    { "id": "renderer-api", "from": "renderer", "to": "preload", "label": "window.koderApi call" },
+    { "id": "preload-invoke", "from": "preload", "to": "ipc", "label": "ipcRenderer.invoke", "variant": "emphasis" },
+    { "id": "ipc-send", "from": "ipc", "to": "session", "label": "SESSION_SEND_MESSAGE", "variant": "emphasis" },
+    { "id": "session-spawn", "from": "session", "to": "koder", "label": "spawn + stream-json stdin", "variant": "emphasis" },
+    { "id": "koder-events", "from": "koder", "to": "session", "label": "stream events (stdout)", "variant": "dashed" },
+    { "id": "session-db", "from": "session", "to": "db", "label": "persist messages & context" },
+    { "id": "session-token", "from": "session", "to": "secrets", "label": "read Foldrun token", "variant": "security" },
+    { "id": "session-diff", "from": "session", "to": "diff", "label": "code-mode snapshot & diff" },
+    { "id": "diff-folder", "from": "diff", "to": "folder", "label": "read · revert files" },
+    { "id": "koder-folder", "from": "koder", "to": "folder", "label": "edits files in cwd" },
+    { "id": "koder-platform", "from": "koder", "to": "foldrun", "label": "model & cloud calls · FOLDRUN_TOKEN" },
+    { "id": "ipc-db", "from": "ipc", "to": "db", "label": "workspace & session CRUD" },
+    { "id": "ipc-token", "from": "ipc", "to": "secrets", "label": "store Foldrun token", "variant": "security" },
+    { "id": "ipc-terminal", "from": "ipc", "to": "terminal", "label": "TERMINAL_OPEN / WRITE" },
+    { "id": "terminal-koder", "from": "terminal", "to": "koder", "label": "spawn PTY · interactive" },
+    { "id": "ipc-scheduler", "from": "ipc", "to": "scheduler", "label": "schedule CRUD · run now" },
+    { "id": "scheduler-koder", "from": "scheduler", "to": "koder", "label": "cron spawn · headless prompt" },
+    { "id": "ipc-platform", "from": "ipc", "to": "foldrun", "label": "auth · team · vault · gallery REST" },
+    { "id": "ipc-folder", "from": "ipc", "to": "folder", "label": "file explorer · list & preview" },
+    { "id": "session-status", "from": "session", "to": "status", "label": "stream & diff callbacks" },
+    { "id": "status-preload", "from": "status", "to": "preload", "label": "EVENT_STATUS snapshot", "variant": "dashed" },
+    { "id": "session-preload", "from": "session", "to": "preload", "label": "EVENT_STREAM / DIFF_READY", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "One turn",
+      "items": [
+        "Renderer calls api.sessions.sendMessage; preload invokes SESSION_SEND_MESSAGE",
+        "SessionManager persists the user turn, spawns koder detached, writes one stream-json line to stdin",
+        "koder streams events on stdout; result events are stored and forwarded to the renderer",
+        "Code mode compares the folder snapshot afterwards and holds the diff for approval when policy is ask"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Isolation & secrets",
+      "items": [
+        "Renderer runs sandboxed with contextIsolation; only window.koderApi crosses the bridge",
+        "Channels are validated with zod in the main process",
+        "Foldrun token lives in encrypted SecretStore and is passed to koder only through its environment",
+        "CSP and external-URL checks are applied by the main process"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Other entry points",
+      "items": [
+        "TerminalManager opens an interactive koder PTY in the project folder (max 4)",
+        "LocalScheduler runs saved cron prompts headless through the same koder entry and logs each run",
+        "Cloud client handles auth, team, vault, gallery, flows and cloud schedules over HTTPS"
+      ]
+    }
+  ]
+}

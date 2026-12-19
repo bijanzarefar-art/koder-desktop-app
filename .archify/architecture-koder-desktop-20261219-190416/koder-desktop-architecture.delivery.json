@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "59bc2f68-9efd-4761-845d-894dac6e769c",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/bijanzarefar/Koder Desktop App/.archify/architecture-koder-desktop-20261219-190416/candidate.json",
+  "output": "/Users/bijanzarefar/Koder Desktop App/.archify/architecture-koder-desktop-20261219-190416/koder-desktop-architecture.html",
+  "specification": {
+    "sha256": "e8a60a4e1d5baeaf9465e4b53fc5ff6e0fe450d7fd92958d588cea0b7f7ee8ff",
+    "bytes": 11192
+  },
+  "artifact": {
+    "sha256": "b6028a38b1520afdb8b680979d4e4e03321b5f4def49c3081662c8ffb940cee4",
+    "bytes": 1265776
+  }
+}

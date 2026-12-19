@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "c4fa6479336128bf7cc490292e6e367ca86e3dd05b8d9f8f4c372634ef63d289",
+    "findingsSha256": "6bebd486decc41d1987b3b3e6f9d789e7236d2911cfb527800b22ca5c9e0bee7"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /Users/bijanzarefar/.claude/skills/archify/bin/archify.mjs start '/Users/bijanzarefar/Koder Desktop App' --out '/Users/bijanzarefar/Koder Desktop App/.archify/code-analysis-koder-20261219-190500' --locale en --language ts --config '/Users/bijanzarefar/Koder Desktop App/.archify/code-analysis-koder-20261219-190500/analysis.config.json' --baseline '/Users/bijanzarefar/Koder Desktop App/.archify/code-analysis-koder-20261219-190500/baseline.json' --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/target/**/*.kt",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**",
+      "**/out/**",
+      "**/release/**",
+      "**/resources/**",
+      "**/test-results/**",
+      "**/.archify/**",
+      "**/*.tsbuildinfo"
+    ],
+    "otherLanguages": [],
+    "boundaries": {
+      "layers": {
+        "shared": [
+          "src/shared/**"
+        ],
+        "preload": [
+          "src/preload/**"
+        ],
+        "renderer": [
+          "src/renderer/**"
+        ],
+        "main": [
+          "src/main/**"
+        ]
+      },
+      "rules": [
+        {
+          "from": "shared",
+          "allow": [],
+          "reason": "shared contracts must stay dependency-free"
+        },
+        {
+          "from": "preload",
+          "allow": [
+            "shared"
+          ],
+          "reason": "preload bridges renderer to main through typed channels only"
+        },
+        {
+          "from": "renderer",
+          "allow": [
+            "shared"
+          ],
+          "reason": "renderer reaches main only via window.koderApi"
+        },
+        {
+          "from": "main",
+          "allow": [
+            "shared"
+          ],
+          "reason": "main process must not import renderer or preload code"
+        }
+      ]
+    }
+  }
+}

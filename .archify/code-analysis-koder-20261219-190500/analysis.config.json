@@ -1,0 +1,39 @@
+{
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/target/**/*.java",
+    "**/target/**/*.kt",
+    "**/coverage/**",
+    "**/*.d.ts",
+    "**/venv/**",
+    "**/venv-*/**",
+    "**/.venv/**",
+    "**/site-packages/**",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "**/.git/**",
+    "**/_archive/**",
+    "**/out/**",
+    "**/release/**",
+    "**/resources/**",
+    "**/test-results/**",
+    "**/.archify/**",
+    "**/*.tsbuildinfo"
+  ],
+  "boundaries": {
+    "layers": {
+      "shared": ["src/shared/**"],
+      "preload": ["src/preload/**"],
+      "renderer": ["src/renderer/**"],
+      "main": ["src/main/**"]
+    },
+    "rules": [
+      { "from": "shared", "allow": [], "reason": "shared contracts must stay dependency-free" },
+      { "from": "preload", "allow": ["shared"], "reason": "preload bridges renderer to main through typed channels only" },
+      { "from": "renderer", "allow": ["shared"], "reason": "renderer reaches main only via window.koderApi" },
+      { "from": "main", "allow": ["shared"], "reason": "main process must not import renderer or preload code" }
+    ]
+  }
+}
