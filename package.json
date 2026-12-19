@@ -1,6 +1,6 @@
 {
   "name": "koder-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Koder Desktop App (macOS & Windows) on Electron + React 19 + TypeScript + Tailwind CSS v4",

@@ -25,6 +25,8 @@ interface ActiveTurnState {
   assistantTextChunks: string[];
   toolEvents: ToolEventRecord[];
   stderrLines: string[];
+  /** Plain "✗ ..." and "why: ..." lines koder prints on stdout. */
+  reasonLines: string[];
   /** A failed result from koder, kept until koder exits so its stderr can be added to the error. */
   heldFailure?: Extract<KoderStreamEvent, { type: 'result' }>;
   finished: boolean;
@@ -171,6 +173,7 @@ export class SessionManager {
       assistantTextChunks: [],
       toolEvents: [],
       stderrLines: [],
+      reasonLines: [],
       finished: false,
     };
     this.activeTurns.set(session.id, turnState);
@@ -260,6 +263,7 @@ export class SessionManager {
     };
 
     child.stdout?.on('data', (chunk: Buffer) => {
+      collectReasonLines(chunk.toString('utf8'), turnState);
       for (const ev of parser.push(chunk)) {
         handleEvent(ev);
       }
@@ -281,11 +285,11 @@ export class SessionManager {
 
       if (turnState.heldFailure && !turnState.finished) {
         const held = turnState.heldFailure;
-        handleEvent({ ...held, error: withStderr(held.error ?? '', turnState.stderrLines.join('')) }, true);
+        handleEvent({ ...held, error: withStderr(held.error ?? '', [...turnState.stderrLines, ...turnState.reasonLines].join('\n')) }, true);
       }
 
       if (!turnState.finished) {
-        const stderrSummary = turnState.stderrLines.join('').trim();
+        const stderrSummary = [...turnState.stderrLines, ...turnState.reasonLines].join('\n').trim();
         const isCancelled = turnState.cancelled;
         if (!isCancelled) {
           this.repos.updateSessionMeta(session.id, { crashed: true });
@@ -331,6 +335,19 @@ export class SessionManager {
     child.stdin?.end();
 
     return { accepted: true };
+  }
+}
+
+/**
+ * koder prints why a turn failed ("✗ ..." and "why: ...") as plain lines on stdout beside the JSON
+ * events, which the parser skips. Keep those lines so the error can say why.
+ */
+export function collectReasonLines(text: string, state: { reasonLines: string[] }): void {
+  for (const raw of text.split('\n')) {
+    // eslint-disable-next-line no-control-regex
+    const line = raw.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '').trim();
+    if (!line || line.startsWith('{')) continue;
+    if (/^(✗|why:)/i.test(line) && !state.reasonLines.includes(line)) state.reasonLines.push(line);
   }
 }
 

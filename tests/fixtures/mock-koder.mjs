@@ -85,6 +85,18 @@ async function handlePrompt(text) {
     process.exit(1);
   }
 
+  if (text.includes('TRIGGER_FAIL_STDOUT_WHY')) {
+    process.stdout.write('  \u2717 Your credit balance is too low to run this model\n');
+    process.stdout.write('  why: the model call was refused \u2014 type "go on" to carry on from here\n');
+    emit({
+      type: 'result',
+      schema: 1,
+      status: 'failed',
+      is_error: true,
+      error: 'the turn on this computer did not finish \u2014 its lines on stderr say why',
+    });
+    process.exit(0);
+  }
   if (text.includes('TRIGGER_FAIL_STDERR')) {
     process.stderr.write('model: no credential for local runs\n');
     emit({

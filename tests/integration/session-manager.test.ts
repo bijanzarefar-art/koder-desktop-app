@@ -137,6 +137,17 @@ describe('SessionManager integration with mock koder stream-json CLI', () => {
     h.db.close();
   });
 
+  it('adds the plain "✗" and "why:" lines koder prints on stdout to a failed turn', async () => {
+    const h = createHarness();
+    const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Stdout why' });
+    await h.manager.sendMessage({ sessionId: session.id, text: 'TRIGGER_FAIL_STDOUT_WHY' });
+    await waitFor(() => h.events.some((e) => e.event.type === 'result'));
+    const error = (h.events.find((e) => e.event.type === 'result')!.event as { error?: string }).error ?? '';
+    expect(error).toContain('Your credit balance is too low');
+    expect(error).toContain('why: the model call was refused');
+    h.db.close();
+  });
+
   it('terminates full process tree on cancelTurn with zero orphan processes', async () => {
     const h = createHarness();
     const session = h.repos.createSession({ workspaceId: h.ws.id, mode: 'chat', title: 'Slow test' });
