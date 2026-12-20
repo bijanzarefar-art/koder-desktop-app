@@ -64,3 +64,34 @@ export function contextLevel(tokens: number, windowTokens = CONTEXT_WINDOW_TOKEN
   const pct = Math.min(100, Math.round((tokens / windowTokens) * 100));
   return { pct, level: pct >= 95 ? 'full' : pct >= 75 ? 'high' : 'ok' };
 }
+
+/** What the person sent in this chat, oldest first; the same text sent twice in a row is kept once. */
+export function sentHistory(messages: MessageRecord[]): string[] {
+  const out: string[] = [];
+  for (const m of messages) {
+    if (m.role !== 'user') continue;
+    const text = (m.content.text ?? '').trim();
+    if (text && out[out.length - 1] !== text) out.push(text);
+  }
+  return out;
+}
+
+/**
+ * One step through the sent history. `pos` is null while the person types a new message, else an index
+ * into `history`. Up goes to an older message, down to a newer one and past the newest back to the
+ * message being typed (`pos` null, `text` null: the caller restores its own draft).
+ */
+export function stepHistory(
+  history: string[],
+  pos: number | null,
+  dir: 'up' | 'down',
+): { pos: number | null; text: string | null } | null {
+  if (history.length === 0) return null;
+  if (dir === 'up') {
+    const next = pos === null ? history.length - 1 : Math.max(pos - 1, 0);
+    return { pos: next, text: history[next] };
+  }
+  if (pos === null) return null;
+  if (pos >= history.length - 1) return { pos: null, text: null };
+  return { pos: pos + 1, text: history[pos + 1] };
+}

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { estimateContextTokens } from '@renderer/lib/comforts';
+import { estimateContextTokens, sentHistory, stepHistory } from '@renderer/lib/comforts';
 import { ContextMeter } from './ContextMeter';
 import {
   AlertTriangle,
@@ -109,6 +109,9 @@ export function ChatView({
   const [dragging, setDragging] = useState(false);
   const [plusView, setPlusView] = useState<'main' | 'skills'>('main');
   const localSkills = useMemo(() => skills.filter((sk) => sk.scope === 'local'), [skills]);
+  const history = useMemo(() => sentHistory(messages), [messages]);
+  const [historyPos, setHistoryPos] = useState<number | null>(null);
+  const draftBeforeHistory = useRef('');
   const contextTokens = useMemo(() => estimateContextTokens(messages, draft), [messages, draft]);
 
   const addDroppedFiles = (files: FileList | null) => {
@@ -158,6 +161,7 @@ export function ChatView({
     if (!text || liveState.streaming) return;
     onSendMessage(text, attachments.length > 0 ? attachments : undefined);
     setDraft('');
+    setHistoryPos(null);
     setAttachments([]);
     setShowAttachInput(false);
   };
@@ -404,6 +408,7 @@ export function ChatView({
               value={draft}
               onChange={(e) => {
                 setDraft(e.target.value);
+                setHistoryPos(null);
                 setSlashDismissed(false);
                 setSlashIndex(0);
               }}
@@ -429,6 +434,28 @@ export function ChatView({
                   e.preventDefault();
                   setSlashDismissed(true);
                   return;
+                }
+                if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) {
+                  const el = e.currentTarget;
+                  const caretOnly = el.selectionStart === el.selectionEnd;
+                  const onFirstLine = !el.value.slice(0, el.selectionStart).includes('\n');
+                  const onLastLine = !el.value.slice(el.selectionEnd).includes('\n');
+                  const up = e.key === 'ArrowUp';
+                  if (caretOnly && (historyPos !== null || (up ? onFirstLine : onLastLine))) {
+                    const step = stepHistory(history, historyPos, up ? 'up' : 'down');
+                    if (step) {
+                      e.preventDefault();
+                      if (historyPos === null) draftBeforeHistory.current = draft;
+                      setHistoryPos(step.pos);
+                      setDraft(step.text ?? draftBeforeHistory.current);
+                      // keep the caret at the end so the next key press keeps walking
+                      requestAnimationFrame(() => {
+                        const n = composerRef.current?.value.length ?? 0;
+                        composerRef.current?.setSelectionRange(n, n);
+                      });
+                      return;
+                    }
+                  }
                 }
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();

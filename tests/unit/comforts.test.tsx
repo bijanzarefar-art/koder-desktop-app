@@ -5,7 +5,7 @@ import { ChatView } from '../../src/renderer/src/features/chat/ChatView';
 import { CommandPalette } from '../../src/renderer/src/features/palette/CommandPalette';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
 import {
-  contextLevel, estimateContextTokens, exportChatMarkdown, exportFileName, filterPalette, type PaletteItem,
+  contextLevel, estimateContextTokens, exportChatMarkdown, exportFileName, filterPalette, sentHistory, stepHistory, type PaletteItem,
 } from '../../src/renderer/src/lib/comforts';
 import type { MessageRecord, SessionRecord } from '../../src/shared/types';
 
@@ -177,5 +177,52 @@ describe('plus menu skills', () => {
     fireEvent.click(screen.getByTestId('plus-skills'));
     fireEvent.click(screen.getByTestId('plus-add-skill'));
     expect(onAppCommand).toHaveBeenCalledWith('settings:skills');
+  });
+});
+
+describe('sent history', () => {
+  it('lists what the person sent, oldest first, without repeats in a row', () => {
+    const msgs = [msg('user', 'one'), msg('assistant', 'a'), msg('user', 'one'), msg('user', ' two '), msg('user', '')];
+    expect(sentHistory(msgs)).toEqual(['one', 'two']);
+  });
+
+  it('walks up to older messages, stops at the oldest and returns to the draft past the newest', () => {
+    const h = ['a', 'b', 'c'];
+    expect(stepHistory([], null, 'up')).toBeNull();
+    expect(stepHistory(h, null, 'down')).toBeNull();
+    expect(stepHistory(h, null, 'up')).toEqual({ pos: 2, text: 'c' });
+    expect(stepHistory(h, 2, 'up')).toEqual({ pos: 1, text: 'b' });
+    expect(stepHistory(h, 0, 'up')).toEqual({ pos: 0, text: 'a' });
+    expect(stepHistory(h, 0, 'down')).toEqual({ pos: 1, text: 'b' });
+    expect(stepHistory(h, 2, 'down')).toEqual({ pos: null, text: null });
+  });
+
+  it('the composer recalls sent messages with Up and Down and restores the unsent draft', () => {
+    const ws = { id: 'w', name: 'p', localPath: '/p' } as never;
+    (window as unknown as { koderApi: unknown }).koderApi = { pathForFile: () => '' };
+    render(
+      <I18nProvider initialLocale="en">
+        <ChatView
+          mode="chat" activeSession={null} messages={[msg('user', 'first'), msg('assistant', 'ok'), msg('user', 'second')]}
+          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} workspaces={[ws]} activeWorkspace={ws}
+          assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+          onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
+          onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+          onAppCommand={() => undefined} onSendMessage={() => undefined} onCancelTurn={() => undefined}
+          onResumeSession={() => undefined}
+        />
+      </I18nProvider>,
+    );
+    const box = screen.getByTestId('chat-composer') as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'half typed' } });
+    box.setSelectionRange(0, 0);
+    fireEvent.keyDown(box, { key: 'ArrowUp' });
+    expect(box.value).toBe('second');
+    fireEvent.keyDown(box, { key: 'ArrowUp' });
+    expect(box.value).toBe('first');
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(box.value).toBe('second');
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(box.value).toBe('half typed');
   });
 });
