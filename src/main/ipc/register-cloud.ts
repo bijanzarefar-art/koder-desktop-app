@@ -26,7 +26,7 @@ const SaveConnectorSchema = z.object({
 });
 
 export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
-  const { repos, secretStore, apiClient } = ctx;
+  const { repos, secretStore, apiClient, cliOps } = ctx;
 
   const listCloudWorkspacesWithCoder = async (): Promise<CloudWorkspaceOption[]> => {
     const workspaces = await apiClient.listWorkspaces();
