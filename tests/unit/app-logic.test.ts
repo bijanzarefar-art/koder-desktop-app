@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyStreamEvent, EMPTY_LIVE } from '../../src/renderer/src/features/chat/live-stream';
-import { readAssistantDefault, readBudget, writeAssistantDefault, writeBudget, type KeyValueStorage } from '../../src/renderer/src/lib/preferences';
+import { readAssistantDefault, readBudget, readSidebarCollapsed, writeAssistantDefault, writeBudget, writeSidebarCollapsed, type KeyValueStorage } from '../../src/renderer/src/lib/preferences';
 import { pickActiveSession, sessionsForPage } from '../../src/renderer/src/lib/session-selection';
 import type { RendererStreamPacket, SessionRecord, WorkspaceRecord } from '../../src/shared/types';
 
@@ -54,6 +54,16 @@ describe('preferences', () => {
     expect(readBudget(st)).toBeNull();
     expect(readAssistantDefault(null)).toBe(false);
     expect(() => writeBudget(1, null)).not.toThrow();
+  });
+  it('remembers whether the sidebar is folded to its icon rail', () => {
+    const st = memory();
+    expect(readSidebarCollapsed(st)).toBe(false);
+    writeSidebarCollapsed(true, st);
+    expect(readSidebarCollapsed(st)).toBe(true);
+    writeSidebarCollapsed(false, st);
+    expect(readSidebarCollapsed(st)).toBe(false);
+    expect(readSidebarCollapsed(null)).toBe(false);
+    expect(() => writeSidebarCollapsed(true, null)).not.toThrow();
   });
   it('ignores junk and a storage that throws', () => {
     const st = memory();

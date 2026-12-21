@@ -1,20 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  CalendarClock,
-  ChevronRight,
-  Code2,
-  FolderPlus,
-  GitBranch,
-  MessageSquare,
-  Plus,
-  Search,
-  Settings as SettingsIcon,
-  ShieldCheck,
-  FolderSearch,
-  Trash2,
-  UserCheck,
-  UserCircle2,
-} from 'lucide-react';
+import { Code2, MessageSquare } from 'lucide-react';
 import type {
   AppLocale,
   AppModule,
@@ -27,19 +12,22 @@ import type {
 } from '@shared/types';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
-import { Button } from './components/ui/button';
-import { Input } from './components/ui/input';
-import { BdiToken } from './components/ui/bidi';
 import { ChatView, type AppSlashCommand } from './features/chat/ChatView';
-import { readAssistantDefault, readBudget, writeAssistantDefault, writeBudget } from './lib/preferences';
+import {
+  readAssistantDefault,
+  readBudget,
+  readSidebarCollapsed,
+  writeAssistantDefault,
+  writeBudget,
+  writeSidebarCollapsed,
+} from './lib/preferences';
 import { useSessions } from './hooks/useSessions';
 import { useWorkspaces } from './hooks/useWorkspaces';
 import { CodeView } from './features/code/CodeView';
 import { AuthModal } from './features/auth/AuthModal';
 import { BudgetBar, StatusChip } from './features/status/StatusChip';
 import { SettingsView, type SettingsSection } from './features/settings/SettingsView';
-import { InlineRename } from './components/InlineRename';
-import { ProjectSessionTree } from './features/code/ProjectSessionTree';
+import { Sidebar } from './features/sidebar/Sidebar';
 import { CommandPalette } from './features/palette/CommandPalette';
 import { exportChatMarkdown, exportFileName, type PaletteItem } from './lib/comforts';
 import { ProjectSetupModal } from './features/workspaces/ProjectSetupModal';
@@ -48,14 +36,6 @@ import { SchedulesView } from './features/schedules/SchedulesView';
 import { cn } from './lib/utils';
 import { useApi } from './api/ApiContext';
 import { ConfirmDialog } from './components/ConfirmDialog';
-
-const AUTOMATION_MODULES: Array<{
-  id: 'flows' | 'schedules';
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: 'flows', icon: GitBranch },
-  { id: 'schedules', icon: CalendarClock },
-];
 
 export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule }) {
   const api = useApi();
@@ -76,6 +56,13 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     initialModule === 'skills' ? 'skills' : initialModule === 'connectors' ? 'connectors' : 'general',
   );
   const [assistantDefault, setAssistantDefaultState] = useState<boolean>(() => readAssistantDefault());
+  // The Figma-style sidebar remembers whether it is folded to its icon rail.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => readSidebarCollapsed());
+  const toggleSidebar = () => {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    writeSidebarCollapsed(next);
+  };
   const [projectModal, setProjectModal] = useState<{
     open: boolean;
     editing: WorkspaceRecord | null;
@@ -239,30 +226,6 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     onResumeSession: sess.resumeSession,
   };
 
-  const navButton = (
-    id: AppModule,
-    Icon: React.ComponentType<{ className?: string }>,
-  ) => {
-    const isActive = !settingsOpen && activeModule === id;
-    return (
-      <button
-        key={id}
-        type="button"
-        data-testid={`nav-${id}`}
-        onClick={() => goToModule(id)}
-        className={cn(
-          'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-start cursor-pointer',
-          isActive
-            ? 'bg-accent text-foreground'
-            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-        )}
-      >
-        <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-primary')} />
-        <span className="truncate">{t.modules[id]}</span>
-      </button>
-    );
-  };
-
   const paletteItems: PaletteItem[] = [
     { id: 'new-chat', label: t.palette.newChat, group: t.palette.actions, run: () => void sess.createSession(assistantDefault) },
     ...(activeSession ? [{ id: 'export', label: t.palette.exportChat, group: t.palette.actions, keywords: 'download save markdown', run: exportActiveChat }] : []),
@@ -286,211 +249,49 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground" dir={dir}>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} items={paletteItems} />
-      <aside
-        data-testid="app-sidebar"
-        className="flex w-64 shrink-0 flex-col border-e border-border bg-sidebar p-3"
-      >
-        <div className="mb-3 flex items-center gap-2.5 px-1.5 pt-1">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary font-bold text-primary-foreground shadow-xs">
-            K
-          </div>
-          <div className="min-w-0">
-            <div className="font-serif-display truncate text-base font-medium tracking-tight text-start">
-              {t.appName}
-            </div>
-            <div className="truncate text-[11px] text-muted-foreground text-start">
-              <BdiToken>koder 61.1.1</BdiToken>
-            </div>
-          </div>
-        </div>
-
-        {sessionMode === 'code' && !settingsOpen ? (
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="new-project-btn"
-            onClick={() => setProjectModal({ open: true, editing: null })}
-            className="mb-3 w-full justify-start"
-          >
-            <FolderPlus className="h-4 w-4 text-primary" />
-            <span>{t.sidebar.newProject}</span>
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="new-session-btn"
-            onClick={() => {
-              goToModule(sessionMode);
-              void sess.createSession(assistantDefault);
-            }}
-            className="mb-3 w-full justify-start"
-          >
-            <Plus className="h-4 w-4 text-primary" />
-            <span>{t.sidebar.newChat}</span>
-          </Button>
-        )}
-
-        <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground text-start">
-          {t.sidebar.automation}
-        </div>
-        <nav aria-label="Automation" className="mb-3 flex flex-col gap-0.5">
-          {AUTOMATION_MODULES.map(({ id, icon }) => navButton(id, icon))}
-        </nav>
-
-        <div className="mb-1 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <span>{sessionMode === 'code' && !settingsOpen ? t.sidebar.projects : t.sidebar.recents}</span>
-        </div>
-        <div className="relative mb-2">
-          <Search className="pointer-events-none absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            dir="auto"
-            value={sess.searchQuery}
-            onChange={(e) => sess.search(e.target.value)}
-            placeholder={sessionMode === 'code' && !settingsOpen ? t.sidebar.searchSessions : t.sidebar.searchChats}
-            className="h-8 bg-card ps-8 text-xs"
-          />
-        </div>
-        {sessionMode === 'code' && !settingsOpen ? (
-          <ProjectSessionTree
-            workspaces={workspaces}
-            sessions={sessions}
-            activeWorkspaceId={activeWorkspace?.id ?? null}
-            activeSessionId={sessionPageActive ? (activeSession?.id ?? null) : null}
-            searching={sess.searchQuery.trim().length > 0}
-            onSelectSession={(picked) => {
-              setSettingsOpen(false);
-              if (picked.workspaceId) ws.selectWorkspace(picked.workspaceId);
-              sess.setActiveSessionId(picked.id);
-            }}
-            onNewSession={(wsId) => {
-              goToModule('code');
-              void sess.createSession(assistantDefault, wsId);
-            }}
-            onDeleteSession={(id) => setPendingRemoval({ kind: 'session', id })}
-            onRenameSession={sess.renameSession}
-            onEditProject={(w) => setProjectModal({ open: true, editing: w })}
-            onRemoveProject={(w) => setPendingRemoval({ kind: 'project', id: w.id, name: w.name })}
-            onOpenFolder={(target) => void openFolder(target)}
-            onAddProject={() => setProjectModal({ open: true, editing: null })}
-          />
-        ) : (
-        <div data-testid="session-list" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
-          {filteredSessions.length === 0 && (
-            <div className="px-2.5 py-2 text-xs text-muted-foreground text-start">
-              {t.sidebar.noChats}
-            </div>
-          )}
-          {filteredSessions.map((s) => (
-            <div
-              key={s.id}
-              className={cn(
-                'group flex items-center justify-between gap-1 rounded-lg px-2.5 py-1.5 text-xs transition-colors',
-                activeSession?.id === s.id && sessionPageActive
-                  ? 'bg-accent font-medium text-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <InlineRename
-                testId={`session-title-${s.id}`}
-                value={s.title}
-                onRename={(title) => sess.renameSession(s.id, title)}
-                onOpen={() => {
-                  setSettingsOpen(false);
-                  sess.setActiveSessionId(s.id);
-                  if (activeModule !== 'chat' && activeModule !== 'code') {
-                    goToModule(s.mode === 'code' ? 'code' : 'chat');
-                  }
-                }}
-              />
-              <button
-                type="button"
-                data-testid={`session-folder-${s.id}`}
-                aria-label={t.sidebar.openFolder}
-                title={t.sidebar.openFolder}
-                onClick={() => void openFolder({ kind: 'session', id: s.id })}
-                className="cursor-pointer text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-              >
-                <FolderSearch className="h-3 w-3" />
-              </button>
-              <button
-                type="button"
-                data-testid={`session-delete-${s.id}`}
-                aria-label={t.common.delete}
-                onClick={() => setPendingRemoval({ kind: 'session', id: s.id })}
-                className="cursor-pointer text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-        </div>
-        )}
-
-        {folderError && (
-          <div role="alert" data-testid="folder-error" dir="auto" className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-start text-[11px] text-destructive">
-            {folderError}
-          </div>
-        )}
-        <div className="mt-2 space-y-2 border-t border-border pt-3">
-          <div className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            <span>
-              {activeWorkspace?.permissionPolicy === 'auto_approve'
-                ? t.common.autoApprove
-                : t.common.ask}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="auth-status-btn"
-              onClick={() => setAuthModalOpen(true)}
-              className="flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2 text-start hover:border-primary/40 hover:bg-accent/50 cursor-pointer"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  {authStatus.connected ? (
-                    <UserCheck className="h-4 w-4 text-primary" />
-                  ) : (
-                    <UserCircle2 className="h-4 w-4" />
-                  )}
-                  <span
-                    className={cn(
-                      'absolute -bottom-0.5 end-0 h-2.5 w-2.5 rounded-full border-2 border-card',
-                      authStatus.connected ? 'bg-emerald-500' : 'bg-zinc-400',
-                    )}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-foreground">
-                    {authStatus.connected ? (authStatus.account ?? 'Foldrun Cloud') : 'Foldrun Account'}
-                  </div>
-                  <div className="truncate text-[11px] text-muted-foreground">
-                    {authStatus.connected
-                      ? (authStatus.email ?? t.common.connected)
-                      : 'Sign in to sync & run flows'}
-                  </div>
-                </div>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
-            </button>
-            <Button
-              type="button"
-              variant={settingsOpen ? 'secondary' : 'outline'}
-              size="icon"
-              data-testid="open-settings-btn"
-              aria-label={t.sidebar.settings}
-              title={t.sidebar.settings}
-              onClick={() => (settingsOpen ? setSettingsOpen(false) : openSettings('general'))}
-              className="h-12 w-10 shrink-0 rounded-xl"
-            >
-              <SettingsIcon className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </aside>
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={toggleSidebar}
+        sessionMode={sessionMode}
+        settingsOpen={settingsOpen}
+        activeModule={activeModule}
+        activeWorkspace={activeWorkspace}
+        workspaces={workspaces}
+        authStatus={authStatus}
+        folderError={folderError}
+        sessions={sessions}
+        filteredSessions={filteredSessions}
+        activeSession={activeSession}
+        sessionPageActive={sessionPageActive}
+        searchQuery={sess.searchQuery}
+        onSearchChange={sess.search}
+        onOpenSession={(s) => {
+          setSettingsOpen(false);
+          sess.setActiveSessionId(s.id);
+          if (activeModule !== 'chat' && activeModule !== 'code') {
+            goToModule(s.mode === 'code' ? 'code' : 'chat');
+          }
+        }}
+        onSelectProjectSession={(picked) => {
+          setSettingsOpen(false);
+          if (picked.workspaceId) ws.selectWorkspace(picked.workspaceId);
+          sess.setActiveSessionId(picked.id);
+        }}
+        onNewSession={(workspaceId) => {
+          goToModule(workspaceId ? 'code' : sessionMode);
+          void sess.createSession(assistantDefault, workspaceId);
+        }}
+        onDeleteSession={(id) => setPendingRemoval({ kind: 'session', id })}
+        onRenameSession={sess.renameSession}
+        onEditProject={(w) => setProjectModal({ open: true, editing: w })}
+        onRemoveProject={(w) => setPendingRemoval({ kind: 'project', id: w.id, name: w.name })}
+        onOpenFolder={(target) => void openFolder(target)}
+        onAddProject={() => setProjectModal({ open: true, editing: null })}
+        onNewProject={() => setProjectModal({ open: true, editing: null })}
+        onNavigate={goToModule}
+        onToggleSettings={() => (settingsOpen ? setSettingsOpen(false) : openSettings('general'))}
+        onOpenAuth={() => setAuthModalOpen(true)}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col bg-background">
         <header className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border px-5">

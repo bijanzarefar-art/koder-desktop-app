@@ -8,6 +8,7 @@ export interface KeyValueStorage {
 const ASSISTANT_DEFAULT_KEY = 'koder.assistantDefault';
 const BUDGET_KEY = 'koder.budgetUsd';
 const TERMINAL_WIDTH_KEY = 'koder.terminalWidth';
+const SIDEBAR_COLLAPSED_KEY = 'koder.sidebarCollapsed';
 
 /** The browser's storage, or nothing when it is unavailable (private mode, a test with no window). */
 export function browserStorage(): KeyValueStorage | null {
@@ -69,5 +70,22 @@ export function writeTerminalWidth(px: number | null, storage: KeyValueStorage |
     else storage?.setItem(TERMINAL_WIDTH_KEY, String(Math.round(px)));
   } catch {
     // storage unavailable
+  }
+}
+
+/** Whether the sidebar is folded to its icon rail (the Figma-style panel). */
+export function readSidebarCollapsed(storage: KeyValueStorage | null = browserStorage()): boolean {
+  try {
+    return storage?.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeSidebarCollapsed(value: boolean, storage: KeyValueStorage | null = browserStorage()): void {
+  try {
+    storage?.setItem(SIDEBAR_COLLAPSED_KEY, value ? '1' : '0');
+  } catch {
+    // storage unavailable: the choice lasts until the app closes
   }
 }

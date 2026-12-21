@@ -421,6 +421,12 @@ export interface TranslationDict {
     deleteChatTitle: string;
     deleteChatBody: string;
     keep: string;
+    mainSection: string;
+    settingsSection: string;
+    collapse: string;
+    expand: string;
+    more: string;
+    workspaceMenu: string;
   };
   composer: {
     plusMenu: string;
@@ -902,6 +908,12 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       deleteChatBody: 'گفتگو و پیام‌هایش از این برنامه حذف می‌شود. فایل‌هایی که ساخته در پوشه می‌مانند.',
       keep: 'نگه‌دار',
       searchSessions: 'جستجو در گفتگوهای کد...',
+      mainSection: 'اصلی',
+      settingsSection: 'تنظیمات',
+      collapse: 'جمع کردن سایدبار',
+      expand: 'باز کردن سایدبار',
+      more: 'بیشتر',
+      workspaceMenu: 'پروژه‌ها و گفتگوها',
     },
     composer: {
       plusMenu: 'افزودن',
@@ -1381,6 +1393,12 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       deleteChatBody: 'The conversation and its messages are deleted from this app. Files it made in the folder stay.',
       keep: 'Keep',
       searchSessions: 'Search code conversations...',
+      mainSection: 'Main',
+      settingsSection: 'Settings',
+      collapse: 'Collapse sidebar',
+      expand: 'Expand sidebar',
+      more: 'More',
+      workspaceMenu: 'Projects and chats',
     },
     composer: {
       plusMenu: 'Add',
