@@ -14,8 +14,19 @@ export interface BuildKoderArgsInput {
   interactive?: boolean;
 }
 
-export function shouldPassYesFlag(policy: PermissionPolicy): boolean {
-  return policy === 'auto_approve';
+/**
+ * Whether koder gets `--yes`.
+ *
+ * A scripted turn (stream-json or -p, which is how the app runs a conversation) has nobody to ask:
+ * without `--yes` koder refuses every file change and every command that could change one, with
+ * "This turn runs from a script with no one to ask". So scripted turns always get `--yes`, and Ask
+ * is kept by the app instead: a snapshot before the turn, the diff after it, and Approve & Apply
+ * or Reject & Revert. In the person's own terminal (interactive), koder asks for itself, so only an
+ * explicit auto_approve project passes `--yes`.
+ */
+export function shouldPassYesFlag(policy: PermissionPolicy, opts: { interactive?: boolean } = {}): boolean {
+  if (opts.interactive) return policy === 'auto_approve';
+  return true;
 }
 
 export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
@@ -53,8 +64,7 @@ export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
     args.push('--resources', input.resourcePreset);
   }
 
-  // Ask is default: only explicit auto_approve opt-in attaches --yes.
-  if (shouldPassYesFlag(input.permissionPolicy)) {
+  if (shouldPassYesFlag(input.permissionPolicy, { interactive: input.interactive === true })) {
     args.push('--yes');
   }
 

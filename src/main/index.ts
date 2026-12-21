@@ -2,6 +2,7 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Notification, powerMonitor, safeStorage, session, shell } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import { FoldrunOpenApiClient } from './cloud/openapi-client';
+import type { CloudProjects } from './koder/cloud-target';
 import { openDatabase } from './db/database';
 import { KoderRepositories } from './db/repositories';
 import { registerCoreIpcHandlers } from './ipc/register';
@@ -29,6 +30,46 @@ let statusTracker: StatusTracker | null = null;
 let autoUpdater: AppAutoUpdater | null = null;
 let isQuitting = false;
 const processTree = new ProcessTreeManager();
+
+/** How long a look at the account's projects is trusted before asking the platform again. */
+const CLOUD_PROJECTS_TTL_MS = 30_000;
+
+/**
+ * The account's Foldrun projects for SessionManager: asked before a turn so koder is never sent
+ * (`--to`) to a project that is not there, with `--yes` answering koder's own creation prompt.
+ */
+function createCloudProjects(client: FoldrunOpenApiClient): CloudProjects & { invalidate: () => void } {
+  let namesCache: { at: number; names: string[] } | null = null;
+  const coderCache = new Map<string, { at: number; hasCoder: boolean | null }>();
+  return {
+    async listNames() {
+      if (namesCache && Date.now() - namesCache.at < CLOUD_PROJECTS_TTL_MS) return namesCache.names;
+      try {
+        const names = (await client.listWorkspaces()).map((w) => w.name);
+        namesCache = { at: Date.now(), names };
+        return names;
+      } catch {
+        return null; // offline or no token: the bound name is passed through and koder says what it finds
+      }
+    },
+    async hasCoderAgent(workspace: string) {
+      const cached = coderCache.get(workspace);
+      if (cached && Date.now() - cached.at < CLOUD_PROJECTS_TTL_MS) return cached.hasCoder;
+      try {
+        const agents = await client.listAgents(workspace);
+        const hasCoder = agents.some((a) => a.name === 'coder');
+        coderCache.set(workspace, { at: Date.now(), hasCoder });
+        return hasCoder;
+      } catch {
+        return null;
+      }
+    },
+    invalidate() {
+      namesCache = null;
+      coderCache.clear();
+    },
+  };
+}
 
 function createCryptoAdapter(): SafeCryptoAdapter {
   const isE2e = process.env['KODER_E2E'] === '1';
@@ -160,6 +201,15 @@ app.whenReady().then(() => {
     },
   );
 
+  const apiClient = new FoldrunOpenApiClient(
+    () => repos.getAppSettings().serverUrl,
+    secretStore,
+    () => {
+      mainWindow?.webContents.send(IPC_CHANNELS.EVENT_AUTH_REQUIRED);
+    },
+  );
+  const cloudProjects = createCloudProjects(apiClient);
+
   sessionManager = new SessionManager(
     repos,
     secretStore,
@@ -179,16 +229,10 @@ app.whenReady().then(() => {
       },
     },
     path.join(userDataDir, 'chat-workspace'),
+    cloudProjects,
   );
 
   const cliOps = new KoderCliOps(repos, secretStore, processTree);
-  const apiClient = new FoldrunOpenApiClient(
-    () => repos.getAppSettings().serverUrl,
-    secretStore,
-    () => {
-      mainWindow?.webContents.send(IPC_CHANNELS.EVENT_AUTH_REQUIRED);
-    },
-  );
 
   const scheduleLogsDir = path.join(userDataDir, 'schedule-logs');
   localScheduler = new LocalScheduler(repos, secretStore, processTree, scheduleLogsDir, {
@@ -247,6 +291,7 @@ app.whenReady().then(() => {
     apiClient,
     cliOps,
     getWindow: () => mainWindow,
+    cloudProjects,
   });
   registerScheduleIpcHandlers(repos, localScheduler, apiClient, scheduleLogsDir);
 

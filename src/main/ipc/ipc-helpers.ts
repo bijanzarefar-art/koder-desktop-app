@@ -18,4 +18,6 @@ export interface CloudIpcContext {
   apiClient: FoldrunOpenApiClient;
   cliOps: KoderCliOps;
   getWindow: () => BrowserWindow | null;
+  /** Forget what the session preflight knows about the account's projects after a change here. */
+  cloudProjects?: { invalidate: () => void };
 }

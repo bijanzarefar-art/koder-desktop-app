@@ -27,6 +27,7 @@ const SaveConnectorSchema = z.object({
 
 export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   const { repos, secretStore, apiClient, cliOps } = ctx;
+  const cloudProjectsChanged = () => ctx.cloudProjects?.invalidate();
 
   const listCloudWorkspacesWithCoder = async (): Promise<CloudWorkspaceOption[]> => {
     const workspaces = await apiClient.listWorkspaces();
@@ -103,6 +104,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     const validatedUrl = validateExternalUrl(parsed.serverUrl).toString().replace(/\/+$/, '');
     repos.saveAppSettings({ serverUrl: validatedUrl });
     secretStore.setSecret(SECRET_KEYS.FOLDRUN_TOKEN, parsed.token.trim());
+    cloudProjectsChanged();
     try {
       const me = await apiClient.getMe();
       await ensureDefaultCloudWorkspace();
@@ -136,6 +138,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     const res = await apiClient.pollCliLogin(parsed.id);
     if (res.status === 'approved' && res.token) {
       secretStore.setSecret(SECRET_KEYS.FOLDRUN_TOKEN, res.token);
+      cloudProjectsChanged();
       await ensureDefaultCloudWorkspace();
       return {
         status: 'approved' as const,
@@ -153,6 +156,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
 
   ipcMain.handle(IPC_CHANNELS.AUTH_SIGN_OUT, () => {
     secretStore.deleteSecret(SECRET_KEYS.FOLDRUN_TOKEN);
+    cloudProjectsChanged();
   });
 
   ipcMain.handle(IPC_CHANNELS.CLOUD_LIST_WORKSPACES, async () => {
@@ -168,6 +172,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
       const withCoder = parsed.withCoder !== false;
       const created = await apiClient.createWorkspace(parsed.name, { template: true, withCoder });
       repos.saveAppSettings({ defaultCloudWorkspace: created.name });
+      cloudProjectsChanged();
       return {
         name: created.name,
         description: created.description,
@@ -180,6 +185,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     const wsName = z.string().min(1).parse(rawWs);
     const res = await apiClient.addDefaultCoderAgent(wsName);
     repos.saveAppSettings({ defaultCloudWorkspace: wsName });
+    cloudProjectsChanged();
     return res;
   });
 

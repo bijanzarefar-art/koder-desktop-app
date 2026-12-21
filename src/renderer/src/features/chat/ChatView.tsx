@@ -37,6 +37,7 @@ import { applySlash, buildSlashItems, slashQueryOf, type AppSlashCommand, type S
 import { ModelPicker } from './ModelPicker';
 import { Popover } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
+import { missingCloudProject, missingCoderWorkspace } from '@renderer/lib/error-actions';
 import {
   ProjectSettingsPanel,
   type WorkspacePatch,
@@ -103,6 +104,8 @@ export function ChatView({
   const [attachmentInput, setAttachmentInput] = useState('');
   const [addingCoderWs, setAddingCoderWs] = useState<string | null>(null);
   const [addedCoderMsg, setAddedCoderMsg] = useState<string | null>(null);
+  const [creatingCloudWs, setCreatingCloudWs] = useState<string | null>(null);
+  const [createdCloudMsg, setCreatedCloudMsg] = useState<string | null>(null);
   const [slashDismissed, setSlashDismissed] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -133,6 +136,20 @@ export function ChatView({
       setAddedCoderMsg(`Failed to add coder agent to "${wsName}".`);
     } finally {
       setAddingCoderWs(null);
+    }
+  };
+
+  const handleCreateMissingProject = async (wsName: string) => {
+    if (!api) return;
+    setCreatingCloudWs(wsName);
+    setCreatedCloudMsg(null);
+    try {
+      await api.auth.createCloudWorkspace({ name: wsName, withCoder: true });
+      setCreatedCloudMsg(`Created Foldrun project "${wsName}" with a coder agent. Send your message again.`);
+    } catch {
+      setCreatedCloudMsg(`Failed to create Foldrun project "${wsName}".`);
+    } finally {
+      setCreatingCloudWs(null);
     }
   };
 
@@ -288,9 +305,8 @@ export function ChatView({
                       {msg.content.error}
                     </LtrBlock>
                     {(() => {
-                      const m = msg.content.error.match(/add it to ([^\s?:]+)\?/i);
-                      if (!m) return null;
-                      const missingWs = m[1];
+                      const missingWs = missingCoderWorkspace(msg.content.error);
+                      if (!missingWs) return null;
                       return (
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
@@ -308,6 +324,32 @@ export function ChatView({
                           {addedCoderMsg && (
                             <span className="text-xs text-emerald-700 dark:text-emerald-300">
                               {addedCoderMsg}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    {(() => {
+                      const missingProject = missingCloudProject(msg.content.error);
+                      if (!missingProject) return null;
+                      return (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            data-testid={`create-cloud-project-${missingProject}`}
+                            disabled={creatingCloudWs === missingProject}
+                            onClick={() => void handleCreateMissingProject(missingProject)}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>
+                              Create Foldrun project{' '}
+                              <BdiToken className="bg-transparent p-0 text-inherit">{missingProject}</BdiToken>
+                            </span>
+                          </Button>
+                          {createdCloudMsg && (
+                            <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                              {createdCloudMsg}
                             </span>
                           )}
                         </div>

@@ -6,9 +6,13 @@ import {
 } from '../../src/main/koder/permission-gate';
 
 describe('Permission gate & koder CLI args', () => {
-  it('enforces Ask by default and never passes --yes unless explicitly opted into auto_approve', () => {
-    expect(shouldPassYesFlag('ask')).toBe(false);
+  it('gives scripted turns --yes so koder may change files, and keeps Ask in the app via the diff gate', () => {
+    // A scripted turn (stream-json) has nobody to ask: without --yes koder refuses every change.
+    expect(shouldPassYesFlag('ask')).toBe(true);
     expect(shouldPassYesFlag('auto_approve')).toBe(true);
+    // The person's own terminal stays interactive: koder asks for itself unless the project said auto-approve.
+    expect(shouldPassYesFlag('ask', { interactive: true })).toBe(false);
+    expect(shouldPassYesFlag('auto_approve', { interactive: true })).toBe(true);
 
     const askArgs = buildKoderArgs({
       workspacePath: '/tmp/my repo',
@@ -17,8 +21,21 @@ describe('Permission gate & koder CLI args', () => {
       resourcePreset: 'balanced',
       localOnly: false,
     });
-    expect(askArgs).not.toContain('--yes');
+    expect(askArgs).toContain('--yes');
+    expect(askArgs).toContain('--input-format');
+    expect(askArgs).toContain('stream-json');
     expect(askArgs).toContain('--local');
+
+    const askTerminal = buildKoderArgs({
+      workspacePath: '/tmp/my repo',
+      mode: 'local',
+      permissionPolicy: 'ask',
+      resourcePreset: 'balanced',
+      localOnly: false,
+      interactive: true,
+    });
+    expect(askTerminal).not.toContain('--yes');
+    expect(askTerminal).not.toContain('--input-format');
 
     const autoArgs = buildKoderArgs({
       workspacePath: '/tmp/my repo',

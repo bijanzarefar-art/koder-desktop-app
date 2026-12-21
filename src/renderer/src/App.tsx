@@ -66,6 +66,11 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   const [activeModule, setActiveModule] = useState<AppModule>(
     initialInSettings ? 'chat' : initialModule,
   );
+  // Which conversations the sidebar lists (Chat or Code). The top tabs set it; looking at Flows or
+  // Schedules keeps it, so those pages stay inside the workspace the person came from.
+  const [sessionMode, setSessionMode] = useState<'chat' | 'code'>(
+    initialModule === 'code' ? 'code' : 'chat',
+  );
   const [settingsOpen, setSettingsOpen] = useState(initialInSettings);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>(
     initialModule === 'skills' ? 'skills' : initialModule === 'connectors' ? 'connectors' : 'general',
@@ -108,7 +113,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   const ws = useWorkspaces();
   const { workspaces, activeWorkspace } = ws;
   const sess = useSessions({
-    activeModule,
+    activeModule: sessionMode,
     activeWorkspace,
     selectWorkspace: ws.selectWorkspace,
     assistantDefault,
@@ -124,6 +129,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   const goToModule = (module: AppModule) => {
     setSettingsOpen(false);
     setActiveModule(module);
+    if (module === 'chat' || module === 'code') setSessionMode(module);
   };
 
   const openSettings = (section: SettingsSection = 'general') => {
@@ -271,8 +277,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
       label: s.title || s.id,
       group: t.palette.chats,
       run: () => {
-        setSettingsOpen(false);
-        setActiveModule(s.mode === 'code' ? 'code' : 'chat');
+        goToModule(s.mode === 'code' ? 'code' : 'chat');
         sess.setActiveSessionId(s.id);
       },
     })),
@@ -299,7 +304,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
           </div>
         </div>
 
-        {activeModule === 'code' && !settingsOpen ? (
+        {sessionMode === 'code' && !settingsOpen ? (
           <Button
             type="button"
             variant="outline"
@@ -316,7 +321,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             variant="outline"
             data-testid="new-session-btn"
             onClick={() => {
-              goToModule(activeModule === 'code' ? 'code' : 'chat');
+              goToModule(sessionMode);
               void sess.createSession(assistantDefault);
             }}
             className="mb-3 w-full justify-start"
@@ -334,7 +339,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         </nav>
 
         <div className="mb-1 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <span>{activeModule === 'code' && !settingsOpen ? t.sidebar.projects : t.sidebar.recents}</span>
+          <span>{sessionMode === 'code' && !settingsOpen ? t.sidebar.projects : t.sidebar.recents}</span>
         </div>
         <div className="relative mb-2">
           <Search className="pointer-events-none absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
@@ -342,11 +347,11 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             dir="auto"
             value={sess.searchQuery}
             onChange={(e) => sess.search(e.target.value)}
-            placeholder={activeModule === 'code' && !settingsOpen ? t.sidebar.searchSessions : t.sidebar.searchChats}
+            placeholder={sessionMode === 'code' && !settingsOpen ? t.sidebar.searchSessions : t.sidebar.searchChats}
             className="h-8 bg-card ps-8 text-xs"
           />
         </div>
-        {activeModule === 'code' && !settingsOpen ? (
+        {sessionMode === 'code' && !settingsOpen ? (
           <ProjectSessionTree
             workspaces={workspaces}
             sessions={sessions}
@@ -394,7 +399,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
                   setSettingsOpen(false);
                   sess.setActiveSessionId(s.id);
                   if (activeModule !== 'chat' && activeModule !== 'code') {
-                    setActiveModule(s.mode === 'code' ? 'code' : 'chat');
+                    goToModule(s.mode === 'code' ? 'code' : 'chat');
                   }
                 }}
               />
@@ -507,7 +512,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
           >
             {(['chat', 'code'] as const).map((mod) => {
               const Icon = mod === 'chat' ? MessageSquare : Code2;
-              const selected = !settingsOpen && activeModule === mod;
+              const onAutomation = activeModule === 'flows' || activeModule === 'schedules';
+              const selected = !settingsOpen && (activeModule === mod || (onAutomation && sessionMode === mod));
               return (
                 <button
                   key={mod}

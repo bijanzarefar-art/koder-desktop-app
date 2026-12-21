@@ -14,6 +14,7 @@ import type { SessionStore, SettingsReader, WorkspaceLookup } from '../ports/sto
 import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret-store';
 import { DiffEngine } from './diff-engine';
 import { resolveKoderEntry } from './paths';
+import { cloudTargetError, resolveCloudTarget, type CloudProjects } from './cloud-target';
 import { buildKoderArgs, PermissionGateMachine } from './permission-gate';
 import { ProcessTreeManager } from './process-tree';
 import { StreamJsonParser } from './stream-parser';
@@ -50,6 +51,7 @@ export class SessionManager {
     private readonly processTree: ProcessTreeManager,
     private readonly callbacks: SessionManagerCallbacks,
     private readonly defaultChatDir: string = os.tmpdir(),
+    private readonly cloudProjects?: CloudProjects,
   ) {}
 
   hasActiveRuns(): boolean {
@@ -140,13 +142,36 @@ export class SessionManager {
     const token = this.secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN);
     const koderEntry = resolveKoderEntry();
 
+    const permissionPolicy = workspace?.permissionPolicy ?? 'ask';
+    const cloudTarget = await resolveCloudTarget({
+      boundWorkspace: workspace?.cloudWorkspace ?? null,
+      defaultWorkspace: settings.defaultCloudWorkspace,
+      serverUrl: settings.serverUrl,
+      permissionPolicy,
+      projects: this.cloudProjects,
+    });
+    if (cloudTarget.kind === 'missing-project' || cloudTarget.kind === 'missing-coder') {
+      const error = cloudTargetError(cloudTarget);
+      this.repos.addMessage({
+        sessionId: session.id,
+        role: 'assistant',
+        content: { text: '', error },
+        toolEvents: [],
+      });
+      this.callbacks.onStreamEvent({
+        sessionId: session.id,
+        event: { type: 'result', status: 'failed', is_error: true, result: '', error },
+      });
+      return { accepted: false };
+    }
+
     const args = buildKoderArgs({
       workspacePath,
       mode: workspace?.defaultMode ?? 'local',
-      permissionPolicy: workspace?.permissionPolicy ?? 'ask',
+      permissionPolicy,
       resourcePreset: resolveResources(workspace?.resourcePreset, settings),
       localOnly: workspace?.localOnly ?? false,
-      cloudWorkspace: workspace?.cloudWorkspace ?? settings.defaultCloudWorkspace ?? null,
+      cloudWorkspace: cloudTarget.kind === 'ready' ? cloudTarget.workspace : null,
       contextId: session.koderContextId,
       continueSession: Boolean(session.crashed && !session.koderContextId),
     });
