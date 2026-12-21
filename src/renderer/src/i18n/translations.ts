@@ -76,6 +76,8 @@ export interface TranslationDict {
     terminalRestart: string;
     permissionAskDesc: string;
     permissionAutoDesc: string;
+    outsideSandboxLabel: string;
+    outsideSandboxDesc: string;
     autoApproveWarningTitle: string;
     autoApproveWarningBody: string;
     cloudSwitchTitle: string;
@@ -554,6 +556,9 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       terminalRestart: 'شروع دوباره',
       permissionAskDesc: 'پیش از اعمال تغییرات یا اجرای دستور، تایید شما گرفته می‌شود.',
       permissionAutoDesc: 'هشدار: تغییرات بدون پرسش اعمال می‌شوند (--yes).',
+      outsideSandboxLabel: 'اجرای دستور بیرون از سندباکس در چت',
+      outsideSandboxDesc:
+        'دستورهایی که سندباکس koder نمی‌پذیرد، مثل ssh یا دسترسی به شبکهٔ محلی، در چت به‌جای شما بیرون از سندباکس اجرا می‌شوند. هر دستور در فهرست ابزارهای همان نوبت دیده می‌شود.',
       autoApproveWarningTitle: 'فعال‌سازی حالت Auto-approve؟',
       autoApproveWarningBody: 'در این حالت koder با پرچم --yes اجرا می‌شود و فایل‌های داخل این Workspace را بدون پرسش تغییر می‌دهد. آیا مطمئن هستید؟',
       cloudSwitchTitle: 'ارسال Workspace به Cloud Sandbox؟',
@@ -1030,6 +1035,9 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       terminalRestart: 'Start again',
       permissionAskDesc: 'Explicit approval required before applying file changes or commands.',
       permissionAutoDesc: 'Warning: edits and commands auto-apply inside sandbox (--yes).',
+      outsideSandboxLabel: 'Run commands outside the sandbox in chat',
+      outsideSandboxDesc:
+        'Commands koder’s sandbox refuses, such as ssh or the local network, run outside the sandbox as you in chat. Each one shows in the turn’s tool list.',
       autoApproveWarningTitle: 'Enable Auto-approve?',
       autoApproveWarningBody: 'This runs koder with --yes and modifies files in this workspace without prompting. Proceed?',
       cloudSwitchTitle: 'Switch Workspace to Cloud Sandbox?',

@@ -33,6 +33,7 @@ interface WorkspaceRow {
   permission_policy: PermissionPolicy;
   resource_preset: ResourcePreset;
   local_only: number;
+  allow_outside_sandbox: number;
   pinned: number;
   last_opened_at: number;
 }
@@ -104,6 +105,7 @@ function mapWorkspace(row: WorkspaceRow): WorkspaceRecord {
     permissionPolicy: row.permission_policy,
     resourcePreset: row.resource_preset,
     localOnly: row.local_only === 1,
+    allowOutsideSandbox: row.allow_outside_sandbox !== 0,
     pinned: row.pinned === 1,
     lastOpenedAt: row.last_opened_at,
   };
@@ -208,8 +210,8 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
     this.db
       .prepare(
         `INSERT INTO workspaces
-        (id, name, local_path, cloud_workspace, default_mode, permission_policy, resource_preset, local_only, pinned, last_opened_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, local_path, cloud_workspace, default_mode, permission_policy, resource_preset, local_only, allow_outside_sandbox, pinned, last_opened_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -220,6 +222,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
         input.permissionPolicy ?? 'ask',
         input.resourcePreset ?? 'default',
         input.localOnly ? 1 : 0,
+        input.allowOutsideSandbox === false ? 0 : 1,
         input.pinned ? 1 : 0,
         now,
       );
@@ -240,6 +243,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
           permission_policy = ?,
           resource_preset = ?,
           local_only = ?,
+          allow_outside_sandbox = ?,
           pinned = ?,
           last_opened_at = ?
         WHERE id = ?`,
@@ -251,6 +255,13 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
         input.permissionPolicy ?? current.permissionPolicy,
         input.resourcePreset ?? current.resourcePreset,
         input.localOnly !== undefined ? (input.localOnly ? 1 : 0) : current.localOnly ? 1 : 0,
+        input.allowOutsideSandbox !== undefined
+          ? input.allowOutsideSandbox
+            ? 1
+            : 0
+          : current.allowOutsideSandbox
+            ? 1
+            : 0,
         input.pinned !== undefined ? (input.pinned ? 1 : 0) : current.pinned ? 1 : 0,
         Date.now(),
         input.id,

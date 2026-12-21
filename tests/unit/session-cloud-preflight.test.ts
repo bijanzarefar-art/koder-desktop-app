@@ -55,9 +55,9 @@ function setup(opts: {
     },
     updateSessionMeta: () => session,
   };
-  const spawned: Array<{ cmd: string; args: string[] }> = [];
+  const spawned: Array<{ cmd: string; args: string[]; env?: NodeJS.ProcessEnv }> = [];
   const processTree = {
-    spawnDetachedGroup: (cmd: string, args: string[]) => {
+    spawnDetachedGroup: (cmd: string, args: string[], opts?: { cwd?: string; env?: NodeJS.ProcessEnv }) => {
       const child = new EventEmitter() as EventEmitter & {
         stdout: EventEmitter;
         stderr: EventEmitter;
@@ -68,7 +68,7 @@ function setup(opts: {
       child.stderr = new EventEmitter();
       child.stdin = { write: () => undefined, end: () => undefined };
       child.pid = 4242;
-      spawned.push({ cmd, args });
+      spawned.push({ cmd, args, env: opts?.env });
       return child;
     },
     killProcessTree: async () => undefined,
@@ -171,5 +171,26 @@ describe('SessionManager cloud project preflight', () => {
 
     expect(spawned).toHaveLength(1);
     expect(flags(spawned[0]!.args)).toContain('--to koder');
+  });
+});
+
+describe('SessionManager outside-sandbox commands in chat', () => {
+  it('tells the bundled koder a chat turn may run commands outside its sandbox (ssh, local network)', async () => {
+    const { manager, spawned } = setup();
+
+    await manager.sendMessage({ sessionId: 's1', text: 'ssh "Gheis Badri@192.168.11.50"' });
+
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0]!.args).toContain('--yes');
+    expect(spawned[0]!.env?.KODER_DESKTOP_OUTSIDE).toBe('1');
+  });
+
+  it('leaves it out when the project turned the setting off', async () => {
+    const { manager, spawned } = setup({ workspace: { allowOutsideSandbox: false } });
+
+    await manager.sendMessage({ sessionId: 's1', text: 'hi' });
+
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0]!.env?.KODER_DESKTOP_OUTSIDE).toBeUndefined();
   });
 });

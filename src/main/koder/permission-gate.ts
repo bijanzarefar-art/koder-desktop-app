@@ -29,6 +29,23 @@ export function shouldPassYesFlag(policy: PermissionPolicy, opts: { interactive?
   return true;
 }
 
+/**
+ * Env var the bundled koder reads (see scripts/patch-koder.mjs): in a scripted turn it lets
+ * `bash_outside` run when `--yes` is there. Must match OUTSIDE_ENV in that script.
+ */
+export const OUTSIDE_SANDBOX_ENV = 'KODER_DESKTOP_OUTSIDE';
+
+/**
+ * Environment for a chat turn, so koder may run a command outside its sandbox (ssh, a server on
+ * the local network) when the sandbox refuses it. A scripted turn has nobody to approve
+ * `bash_outside` ("This turn runs from a script with no one to ask"), so the bundled koder is
+ * patched to let it through when this env var says so. On unless the project turned it off; every
+ * such command is an ordinary tool call in the turn and shows in the chat with its output.
+ */
+export function outsideSandboxEnv(allow: boolean | undefined): Record<string, string> {
+  return allow === false ? {} : { [OUTSIDE_SANDBOX_ENV]: '1' };
+}
+
 export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
   const args: string[] = [input.workspacePath];
 

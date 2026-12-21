@@ -15,6 +15,7 @@ export interface WorkspacePatch {
   defaultMode?: WorkspaceMode;
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
+  allowOutsideSandbox?: boolean;
   pinned?: boolean;
 }
 

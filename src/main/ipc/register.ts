@@ -26,6 +26,7 @@ const CreateWorkspaceSchema = z.object({
   permissionPolicy: z.enum(['ask', 'auto_approve']).optional(),
   resourcePreset: ResourcePresetSchema.optional(),
   localOnly: z.boolean().optional(),
+  allowOutsideSandbox: z.boolean().optional(),
   pinned: z.boolean().optional(),
 });
 
@@ -37,6 +38,7 @@ const UpdateWorkspaceSchema = z.object({
   permissionPolicy: z.enum(['ask', 'auto_approve']).optional(),
   resourcePreset: ResourcePresetSchema.optional(),
   localOnly: z.boolean().optional(),
+  allowOutsideSandbox: z.boolean().optional(),
   pinned: z.boolean().optional(),
 });
 

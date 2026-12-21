@@ -15,7 +15,7 @@ import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret
 import { DiffEngine } from './diff-engine';
 import { resolveKoderEntry } from './paths';
 import { cloudTargetError, resolveCloudTarget, type CloudProjects } from './cloud-target';
-import { buildKoderArgs, PermissionGateMachine } from './permission-gate';
+import { buildKoderArgs, outsideSandboxEnv, PermissionGateMachine } from './permission-gate';
 import { ProcessTreeManager } from './process-tree';
 import { StreamJsonParser } from './stream-parser';
 
@@ -181,6 +181,9 @@ export class SessionManager {
       ELECTRON_RUN_AS_NODE: '1',
       FOLDRUN_URL: settings.serverUrl,
       ...(token ? { FOLDRUN_TOKEN: token } : {}),
+      // A scripted turn has nobody to approve bash_outside: the patched bundled koder reads this
+      // (the project's "commands outside the sandbox in chat" setting, on unless turned off).
+      ...outsideSandboxEnv(workspace?.allowOutsideSandbox),
     };
 
     const spawnCmd = koderEntry === 'koder' ? 'koder' : process.execPath;

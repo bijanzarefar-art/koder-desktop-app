@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
   permission_policy TEXT NOT NULL DEFAULT 'ask' CHECK (permission_policy IN ('ask', 'auto_approve')),
   resource_preset TEXT NOT NULL DEFAULT 'default',
   local_only INTEGER NOT NULL DEFAULT 0,
+  allow_outside_sandbox INTEGER NOT NULL DEFAULT 1,
   pinned INTEGER NOT NULL DEFAULT 0,
   last_opened_at INTEGER NOT NULL
 );

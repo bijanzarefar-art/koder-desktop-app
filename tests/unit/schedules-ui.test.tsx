@@ -63,6 +63,7 @@ describe('SchedulesView UI (RTL + LTR Cron lock + Local/Cloud)', () => {
               permissionPolicy: 'ask',
               resourcePreset: 'balanced',
               localOnly: false,
+              allowOutsideSandbox: true,
               pinned: false,
               lastOpenedAt: 1,
             },

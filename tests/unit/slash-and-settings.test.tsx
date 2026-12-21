@@ -53,6 +53,7 @@ const ws: WorkspaceRecord = {
   permissionPolicy: 'ask',
   resourcePreset: 'balanced',
   localOnly: false,
+  allowOutsideSandbox: true,
   pinned: false,
   lastOpenedAt: Date.now(),
 };

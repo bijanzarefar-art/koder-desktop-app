@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../src/main/db/database';
 import { KoderRepositories } from '../../src/main/db/repositories';
@@ -27,6 +28,7 @@ describe('SQLite persistence & SecretStore', () => {
     });
     expect(ws.defaultMode).toBe('local');
     expect(ws.permissionPolicy).toBe('ask');
+    expect(ws.allowOutsideSandbox).toBe(true);
 
     const session = repos.createSession({
       workspaceId: ws.id,
@@ -56,6 +58,48 @@ describe('SQLite persistence & SecretStore', () => {
       summary: 'All passed',
     });
     expect(finished.status).toBe('completed');
+    db.close();
+  });
+
+  it('keeps allowOutsideSandbox per project (on by default, a project can turn it off)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-db-outside-'));
+    tempDirs.push(dir);
+    const db = openDatabase(path.join(dir, 'app.sqlite'));
+    const repos = new KoderRepositories(db);
+
+    const created = repos.createWorkspace({ name: 'A', localPath: path.join(dir, 'a') });
+    expect(created.allowOutsideSandbox).toBe(true);
+    expect(repos.updateWorkspace({ id: created.id, allowOutsideSandbox: false }).allowOutsideSandbox).toBe(false);
+    // Another change keeps the stored choice.
+    expect(repos.updateWorkspace({ id: created.id, name: 'B' }).allowOutsideSandbox).toBe(false);
+    expect(repos.createWorkspace({ name: 'C', localPath: path.join(dir, 'c'), allowOutsideSandbox: false }).allowOutsideSandbox).toBe(false);
+    db.close();
+  });
+
+  it('adds allow_outside_sandbox to a database made before the setting existed (default on)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-db-migrate-outside-'));
+    tempDirs.push(dir);
+    const file = path.join(dir, 'app.sqlite');
+    const old = new Database(file);
+    old.exec(`CREATE TABLE workspaces (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      local_path TEXT NOT NULL UNIQUE,
+      cloud_workspace TEXT,
+      default_mode TEXT NOT NULL DEFAULT 'local',
+      permission_policy TEXT NOT NULL DEFAULT 'ask',
+      resource_preset TEXT NOT NULL DEFAULT 'default',
+      local_only INTEGER NOT NULL DEFAULT 0,
+      pinned INTEGER NOT NULL DEFAULT 0,
+      last_opened_at INTEGER NOT NULL)`);
+    old.prepare("INSERT INTO workspaces (id, name, local_path, last_opened_at) VALUES ('w', 'old', '/tmp/old', 1)").run();
+    old.close();
+
+    const db = openDatabase(file);
+    const repos = new KoderRepositories(db);
+    expect(repos.getWorkspace('w')?.allowOutsideSandbox).toBe(true);
+    repos.updateWorkspace({ id: 'w', allowOutsideSandbox: false });
+    expect(repos.getWorkspace('w')?.allowOutsideSandbox).toBe(false);
     db.close();
   });
 

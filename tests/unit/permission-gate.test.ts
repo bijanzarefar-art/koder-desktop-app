@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildKoderArgs,
+  OUTSIDE_SANDBOX_ENV,
+  outsideSandboxEnv,
   PermissionGateMachine,
   shouldPassYesFlag,
 } from '../../src/main/koder/permission-gate';
@@ -48,6 +50,13 @@ describe('Permission gate & koder CLI args', () => {
     expect(autoArgs).toContain('--local-only');
     expect(autoArgs).toContain('--resources');
     expect(autoArgs).toContain('cpu=2,memory=4Gi');
+  });
+
+  it('tells the bundled koder a chat turn may run outside-sandbox commands unless the project turned it off', () => {
+    expect(OUTSIDE_SANDBOX_ENV).toBe('KODER_DESKTOP_OUTSIDE');
+    expect(outsideSandboxEnv(true)).toEqual({ KODER_DESKTOP_OUTSIDE: '1' });
+    expect(outsideSandboxEnv(undefined)).toEqual({ KODER_DESKTOP_OUTSIDE: '1' });
+    expect(outsideSandboxEnv(false)).toEqual({});
   });
 
   it('transitions approval state machine strictly', () => {

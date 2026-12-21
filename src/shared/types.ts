@@ -23,6 +23,8 @@ export interface WorkspaceRecord {
   permissionPolicy: PermissionPolicy;
   resourcePreset: ResourcePreset;
   localOnly: boolean;
+  /** Let koder in this project's chat run a command outside its sandbox (ssh, the local network) when the sandbox refuses it. */
+  allowOutsideSandbox: boolean;
   pinned: boolean;
   lastOpenedAt: number;
 }
@@ -35,6 +37,7 @@ export interface CreateWorkspaceInput {
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
   localOnly?: boolean;
+  allowOutsideSandbox?: boolean;
   pinned?: boolean;
 }
 
@@ -46,6 +49,7 @@ export interface UpdateWorkspaceInput {
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
   localOnly?: boolean;
+  allowOutsideSandbox?: boolean;
   pinned?: boolean;
 }
 

@@ -37,6 +37,7 @@ describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
       permissionPolicy: 'ask',
       resourcePreset: 'balanced',
       localOnly: false,
+      allowOutsideSandbox: true,
       pinned: false,
       lastOpenedAt: Date.now(),
     };

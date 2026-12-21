@@ -12,7 +12,17 @@ export function openDatabase(dbPath: string): Database.Database {
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA_SQL);
   migrateResourcePreset(db);
+  migrateWorkspaceColumns(db);
   return db;
+}
+
+/** Columns added to workspaces after their first release: an older database gets them, rows kept. */
+function migrateWorkspaceColumns(db: Database.Database): void {
+  const columns = db.prepare('PRAGMA table_info(workspaces)').all() as Array<{ name: string }>;
+  if (!columns.some((c) => c.name === 'allow_outside_sandbox')) {
+    // On by default (the chat may run ssh or reach the local network outside koder's sandbox); a project turns it off.
+    db.exec('ALTER TABLE workspaces ADD COLUMN allow_outside_sandbox INTEGER NOT NULL DEFAULT 1');
+  }
 }
 
 /**

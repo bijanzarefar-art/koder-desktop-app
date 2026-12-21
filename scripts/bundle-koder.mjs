@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { patchKoderDir } from './patch-koder.mjs';
 
 const PINNED_VERSION = '61.1.1';
 const root = process.cwd();
@@ -59,4 +61,15 @@ if (!fs.existsSync(entry)) {
   process.exit(1);
 }
 
-console.log(`Bundled koder (foldrun ${pkg.version}) into ${destDir}`);
+// Koder Desktop's one patch on koder: a scripted (chat) turn may call bash_outside when the app
+// sets KODER_DESKTOP_OUTSIDE=1 (the project's "commands outside the sandbox in chat" setting).
+const patched = patchKoderDir(destDir);
+const check = spawnSync(process.execPath, ['--check', patched.file], { encoding: 'utf8' });
+if (check.status !== 0) {
+  console.error(`Patched koder does not parse: ${check.stderr || check.stdout}`);
+  process.exit(1);
+}
+
+console.log(
+  `Bundled koder (foldrun ${pkg.version}) into ${destDir}${patched.changed ? ' (patched for outside-sandbox commands)' : ''}`,
+);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, Laptop, Pencil, Pin, ShieldAlert, ShieldCheck, ShieldQuestion, Trash2 } from 'lucide-react';
+import { Cloud, Laptop, Pencil, Pin, ShieldAlert, ShieldCheck, ShieldQuestion, Terminal, Trash2 } from 'lucide-react';
 import type {
   PermissionPolicy,
   ResourcePreset,
@@ -21,6 +21,7 @@ export type WorkspacePatch = {
   defaultMode?: WorkspaceMode;
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
+  allowOutsideSandbox?: boolean;
   pinned?: boolean;
 };
 
@@ -49,6 +50,7 @@ export function ProjectSettingsPanel({
   const [cloudInput, setCloudInput] = useState(workspace.cloudWorkspace ?? '');
 
   const isAsk = workspace.permissionPolicy === 'ask';
+  const outsideOn = workspace.allowOutsideSandbox !== false;
 
   const chooseMode = (mode: WorkspaceMode) => {
     if (mode === workspace.defaultMode) return;
@@ -129,6 +131,40 @@ export function ProjectSettingsPanel({
         <p className="text-[11px] text-muted-foreground">
           {isAsk ? t.code.permissionAskDesc : t.code.permissionAutoDesc}
         </p>
+      </div>
+
+      <div className="space-y-1">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={outsideOn}
+          data-testid="outside-sandbox-toggle"
+          onClick={() => void onUpdate({ id: workspace.id, allowOutsideSandbox: !outsideOn })}
+          className={cn(
+            'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border px-2 py-1.5 text-xs font-medium transition-colors',
+            outsideOn ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <span className="flex items-center gap-1.5 text-start">
+            <Terminal className="h-3.5 w-3.5 shrink-0" />
+            <span>{t.code.outsideSandboxLabel}</span>
+          </span>
+          <span
+            aria-hidden
+            className={cn(
+              'relative h-4 w-7 shrink-0 rounded-full transition-colors',
+              outsideOn ? 'bg-primary' : 'bg-muted-foreground/30',
+            )}
+          >
+            <span
+              className={cn(
+                'absolute top-0.5 h-3 w-3 rounded-full bg-card shadow-xs transition-all',
+                outsideOn ? 'end-0.5' : 'start-0.5',
+              )}
+            />
+          </span>
+        </button>
+        <p className="text-[11px] text-muted-foreground">{t.code.outsideSandboxDesc}</p>
       </div>
 
       <div className="space-y-1">
