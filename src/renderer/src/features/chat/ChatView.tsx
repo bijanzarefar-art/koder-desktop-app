@@ -32,7 +32,8 @@ import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
 import { Input, Textarea } from '@renderer/components/ui/input';
 import type { LiveStreamState } from './live-stream';
-import { ToolCallCard } from './ToolCallCard';
+import { ToolCallGroup } from './ToolCallGroup';
+import { CopyMessageButton } from './CopyMessageButton';
 import { applySlash, buildSlashItems, slashQueryOf, type AppSlashCommand, type SlashItem } from './slash-commands';
 import { ModelPicker } from './ModelPicker';
 import { Popover } from '@renderer/components/ui/primitives';
@@ -290,13 +291,7 @@ export function ChatView({
                   </div>
                 )}
 
-                {msg.toolEvents.length > 0 && (
-                  <div className="mb-3 space-y-1.5">
-                    {msg.toolEvents.map((tool) => (
-                      <ToolCallCard key={tool.id} tool={tool} />
-                    ))}
-                  </div>
-                )}
+                <ToolCallGroup tools={msg.toolEvents} />
 
                 {msg.content.text && <MarkdownMessage text={msg.content.text} onSendToTerminal={msg.role === 'assistant' ? onSendToTerminal : undefined} />}
                 {msg.content.error && (
@@ -357,6 +352,16 @@ export function ChatView({
                     })()}
                   </div>
                 )}
+                {msg.content.text && (
+                  <div
+                    className={cn(
+                      'mt-1.5 flex',
+                      msg.role === 'user' ? 'justify-end' : 'justify-start',
+                    )}
+                  >
+                    <CopyMessageButton id={msg.id} text={msg.content.text} />
+                  </div>
+                )}
               </div>
             ))}
 
@@ -366,13 +371,7 @@ export function ChatView({
                   <span className="font-semibold">koder · streaming</span>
                   <Badge variant="success">running</Badge>
                 </div>
-                {liveState.liveTools.length > 0 && (
-                  <div className="mb-3 space-y-1.5">
-                    {liveState.liveTools.map((tool) => (
-                      <ToolCallCard key={tool.id} tool={tool} />
-                    ))}
-                  </div>
-                )}
+                <ToolCallGroup tools={liveState.liveTools} running />
                 {liveState.liveText && <MarkdownMessage text={liveState.liveText} />}
               </div>
             )}

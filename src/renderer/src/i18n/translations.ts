@@ -50,6 +50,11 @@ export interface TranslationDict {
     crashedBanner: string;
     resumeSession: string;
     sessionsTitle: string;
+    toolsSummary: string;
+    toolsRunning: string;
+    toolsFailed: string;
+    showTools: string;
+    hideTools: string;
   };
   code: {
     headerTitle: string;
@@ -522,6 +527,11 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       crashedBanner: 'پردازش قبلی koder به‌طور غیرمنتظره متوقف شد. تاریخچه محفوظ است.',
       resumeSession: 'ادامه سشن (--continue)',
       sessionsTitle: 'تاریخچه گفتگوها',
+      toolsSummary: '{n} ابزار اجرا شد',
+      toolsRunning: '{n} ابزار در حال اجرا',
+      toolsFailed: '{n} خطا',
+      showTools: 'نمایش ابزارها',
+      hideTools: 'پنهان کردن ابزارها',
     },
     code: {
       headerTitle: 'محیط کدنویسی محلی / ابری',
@@ -992,6 +1002,11 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       crashedBanner: 'The previous koder process exited unexpectedly. History is preserved.',
       resumeSession: 'Resume (--continue)',
       sessionsTitle: 'Session History',
+      toolsSummary: '{n} tools ran',
+      toolsRunning: '{n} tools running',
+      toolsFailed: '{n} failed',
+      showTools: 'Show tools',
+      hideTools: 'Hide tools',
     },
     code: {
       headerTitle: 'Code Workspace',
