@@ -46,6 +46,17 @@ export function outsideSandboxEnv(allow: boolean | undefined): Record<string, st
   return allow === false ? {} : { [OUTSIDE_SANDBOX_ENV]: '1' };
 }
 
+/**
+ * Env var the bundled koder reads (see scripts/patch-koder.mjs): a chat turn's local
+ * stream-json tool events then carry each call's input and each result's output, so the
+ * chat's tool rows can be opened to show them.
+ */
+export const CHAT_TOOL_IO_ENV = 'KODER_DESKTOP_TOOL_IO';
+
+export function chatToolIoEnv(): Record<string, string> {
+  return { [CHAT_TOOL_IO_ENV]: '1' };
+}
+
 export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
   const args: string[] = [input.workspacePath];
 

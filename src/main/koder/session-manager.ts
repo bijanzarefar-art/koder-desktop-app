@@ -1,4 +1,11 @@
 import { resolveResources } from '../../shared/resources';
+import {
+  clipToolPreview,
+  TOOL_INPUT_PREVIEW_MAX,
+  TOOL_OUTPUT_PREVIEW_MAX,
+  toolInputText,
+  toolOutputText,
+} from '../../shared/tool-preview';
 import { randomUUID } from 'node:crypto';
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,7 +22,7 @@ import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret
 import { DiffEngine } from './diff-engine';
 import { resolveKoderEntry } from './paths';
 import { cloudTargetError, resolveCloudTarget, type CloudProjects } from './cloud-target';
-import { buildKoderArgs, outsideSandboxEnv, PermissionGateMachine } from './permission-gate';
+import { buildKoderArgs, chatToolIoEnv, outsideSandboxEnv, PermissionGateMachine } from './permission-gate';
 import { ProcessTreeManager } from './process-tree';
 import { StreamJsonParser } from './stream-parser';
 
@@ -184,6 +191,9 @@ export class SessionManager {
       // A scripted turn has nobody to approve bash_outside: the patched bundled koder reads this
       // (the project's "commands outside the sandbox in chat" setting, on unless turned off).
       ...outsideSandboxEnv(workspace?.allowOutsideSandbox),
+      // The patched bundled koder then sends each local tool call's input and result's output, so
+      // the chat's tool rows open to show them (the app stores a redacted, clipped preview).
+      ...chatToolIoEnv(),
     };
 
     const spawnCmd = koderEntry === 'koder' ? 'koder' : process.execPath;
@@ -209,6 +219,9 @@ export class SessionManager {
     const parser = new StreamJsonParser();
 
     const handleEvent = (ev: KoderStreamEvent, flushing = false) => {
+      // What the renderer gets for the live view: a tool call's input and a tool result's output
+      // are sent as their redacted, clipped preview, never the raw value.
+      let forwarded: KoderStreamEvent = ev;
       if (!flushing && ev.type === 'result' && ev.is_error && ev.error && ev.status !== 'cancelled') {
         turnState.heldFailure = ev;
         return;
@@ -221,6 +234,14 @@ export class SessionManager {
       } else if (ev.type === 'message') {
         turnState.assistantTextChunks.push(ev.text);
       } else if (ev.type === 'tool_call') {
+        const inputText = toolInputText(ev.input);
+        const inputPreview =
+          inputText !== undefined
+            ? clipToolPreview(
+                redactSecrets(inputText, this.secretStore.listAllSecretValues()),
+                TOOL_INPUT_PREVIEW_MAX,
+              )
+            : undefined;
         turnState.toolEvents.push({
           id: ev.call ?? randomUUID(),
           callId: ev.call,
@@ -229,18 +250,20 @@ export class SessionManager {
           subagent: ev.subagent,
           status: 'running',
           timestamp: ev.t ?? new Date().toISOString(),
-          inputPreview: ev.input !== undefined ? JSON.stringify(ev.input).slice(0, 300) : undefined,
+          inputPreview,
         });
+        forwarded = { ...ev, ...(inputPreview !== undefined ? { input: inputPreview } : {}) };
       } else if (ev.type === 'tool_result') {
         const existing = turnState.toolEvents.find(
           (t) => (ev.call && t.callId === ev.call) || (t.tool === ev.tool && t.status === 'running'),
         );
+        const outputText = toolOutputText(ev.output);
         const outputPreview =
-          ev.output !== undefined
-            ? redactSecrets(
-                typeof ev.output === 'string' ? ev.output : JSON.stringify(ev.output),
-                this.secretStore.listAllSecretValues(),
-              ).slice(0, 400)
+          outputText !== undefined
+            ? clipToolPreview(
+                redactSecrets(outputText, this.secretStore.listAllSecretValues()),
+                TOOL_OUTPUT_PREVIEW_MAX,
+              )
             : undefined;
         if (existing) {
           existing.status = ev.error ? 'error' : 'completed';
@@ -259,6 +282,7 @@ export class SessionManager {
             outputPreview,
           });
         }
+        forwarded = { ...ev, ...(outputPreview !== undefined ? { output: outputPreview } : {}) };
       } else if (ev.type === 'result') {
         turnState.finished = true;
         if (ev.session_id) {
@@ -286,7 +310,7 @@ export class SessionManager {
 
       this.callbacks.onStreamEvent({
         sessionId: session.id,
-        event: ev,
+        event: forwarded,
       });
     };
 

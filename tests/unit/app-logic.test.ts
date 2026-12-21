@@ -23,6 +23,16 @@ describe('applyStreamEvent', () => {
     expect(s.s.liveTools[0].status).toBe('error');
     expect(applyStreamEvent(s, pkt({ type: 'result' })).s).toEqual(EMPTY_LIVE);
   });
+  it('keeps a live tool row openable: input preview at the call, output preview at the result', () => {
+    let s = applyStreamEvent(
+      {},
+      pkt({ type: 'tool_call', tool: 'Bash', call: 'c1', input: { command: 'ssh host' } }),
+      () => 0,
+    );
+    expect(s.s.liveTools[0]!.inputPreview).toBe('{"command":"ssh host"}');
+    s = applyStreamEvent(s, pkt({ type: 'tool_result', tool: 'Bash', call: 'c1', ms: 5, output: 'Milan-HP2\n' }));
+    expect(s.s.liveTools[0]!.outputPreview).toBe('Milan-HP2\n');
+  });
   it('does not touch other sessions or change state on unknown events', () => {
     const before = { other: { streaming: true, liveText: 'x', liveTools: [] } };
     const after = applyStreamEvent(before, pkt({ type: 'message', text: 'y' }));

@@ -21,6 +21,7 @@ function setup(opts: {
   workspace?: Partial<WorkspaceRecord>;
   settings?: Partial<AppSettings>;
   projects?: CloudProjects;
+  secrets?: string[];
 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-preflight-'));
   dirs.push(dir);
@@ -56,6 +57,7 @@ function setup(opts: {
     updateSessionMeta: () => session,
   };
   const spawned: Array<{ cmd: string; args: string[]; env?: NodeJS.ProcessEnv }> = [];
+  const children: Array<EventEmitter & { stdout: EventEmitter; stderr: EventEmitter }> = [];
   const processTree = {
     spawnDetachedGroup: (cmd: string, args: string[], opts?: { cwd?: string; env?: NodeJS.ProcessEnv }) => {
       const child = new EventEmitter() as EventEmitter & {
@@ -69,6 +71,7 @@ function setup(opts: {
       child.stdin = { write: () => undefined, end: () => undefined };
       child.pid = 4242;
       spawned.push({ cmd, args, env: opts?.env });
+      children.push(child);
       return child;
     },
     killProcessTree: async () => undefined,
@@ -77,7 +80,7 @@ function setup(opts: {
   const packets: RendererStreamPacket[] = [];
   const manager = new SessionManager(
     repos as never,
-    { getSecret: () => 'tok-123', listAllSecretValues: () => [] } as never,
+    { getSecret: () => 'tok-123', listAllSecretValues: () => opts.secrets ?? [] } as never,
     processTree as never,
     {
       onStreamEvent: (packet) => packets.push(packet),
@@ -87,7 +90,7 @@ function setup(opts: {
     dir,
     opts.projects,
   );
-  return { manager, workspace, messages, spawned, packets, dir };
+  return { manager, workspace, messages, spawned, children, packets, dir };
 }
 
 const flags = (args: string[]) => args.slice(1).join(' ');
@@ -192,5 +195,53 @@ describe('SessionManager outside-sandbox commands in chat', () => {
 
     expect(spawned).toHaveLength(1);
     expect(spawned[0]!.env?.KODER_DESKTOP_OUTSIDE).toBeUndefined();
+  });
+});
+
+describe('SessionManager tool input/output previews for the chat drill-down', () => {
+  const line = (o: unknown) => `${JSON.stringify(o)}\n`;
+
+  it('asks koder for tool input/output on a chat turn', async () => {
+    const { manager, spawned } = setup();
+
+    await manager.sendMessage({ sessionId: 's1', text: 'hi' });
+
+    expect(spawned[0]!.env?.KODER_DESKTOP_TOOL_IO).toBe('1');
+  });
+
+  it('stores redacted input/output previews on the turn\'s tool events and forwards previews live', async () => {
+    const { manager, children, messages, packets } = setup({ secrets: ['super-secret-token'] });
+
+    await manager.sendMessage({ sessionId: 's1', text: 'run it' });
+    const child = children[0]!;
+    child.stdout.emit(
+      'data',
+      Buffer.from(
+        line({ type: 'tool_call', agent: 'coder', tool: 'Bash', call: 'c1', input: { command: 'curl -H "x: super-secret-token" host' } }) +
+          line({ type: 'tool_result', agent: 'coder', tool: 'Bash', call: 'c1', ms: 12, output: [{ type: 'text', text: 'Milan-HP2 super-secret-token' }] }) +
+          line({ type: 'result', status: 'completed', is_error: false, result: 'done' }),
+      ),
+    );
+    child.emit('close', 0);
+    await new Promise((r) => setTimeout(r, 10));
+
+    const reply = messages.filter((m) => m.role === 'assistant').at(-1) as unknown as {
+      toolEvents?: Array<{ tool: string; status: string; inputPreview?: string; outputPreview?: string }>;
+    };
+    const tool = reply.toolEvents?.[0];
+    expect(tool).toMatchObject({ tool: 'Bash', status: 'completed' });
+    expect(tool?.inputPreview).toContain('curl');
+    expect(tool?.inputPreview).toContain('[REDACTED]');
+    expect(tool?.inputPreview).not.toContain('super-secret-token');
+    expect(tool?.outputPreview).toBe('Milan-HP2 [REDACTED]');
+
+    const callPacket = packets.find((p) => p.event.type === 'tool_call')!;
+    const resultPacket = packets.find((p) => p.event.type === 'tool_result')!;
+    expect(callPacket.event.type === 'tool_call' && callPacket.event.input).toEqual(
+      expect.stringContaining('"command"'),
+    );
+    expect(JSON.stringify(callPacket.event)).not.toContain('super-secret-token');
+    expect(resultPacket.event).toMatchObject({ tool: 'Bash', ms: 12 });
+    expect(resultPacket.event.type === 'tool_result' && resultPacket.event.output).toBe('Milan-HP2 [REDACTED]');
   });
 });

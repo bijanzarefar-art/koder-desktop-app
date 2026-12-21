@@ -1,4 +1,5 @@
 import type { RendererStreamPacket, ToolEventRecord } from '@shared/types';
+import { toolInputPreview, toolOutputPreview } from '@shared/tool-preview';
 
 /** What the chat shows while a turn is running. */
 export interface LiveStreamState {
@@ -38,14 +39,20 @@ export function applyStreamEvent(
       subagent: event.subagent,
       status: 'running',
       timestamp: event.t ?? new Date(now()).toISOString(),
-      inputPreview: event.input ? JSON.stringify(event.input).slice(0, 200) : undefined,
+      inputPreview: toolInputPreview(event.input),
     };
     return { ...prev, [sessionId]: { ...current, streaming: true, liveTools: [...current.liveTools, nextTool] } };
   }
   if (event.type === 'tool_result') {
+    const outputPreview = toolOutputPreview(event.output);
     const liveTools = current.liveTools.map((tool) =>
       (event.call && tool.callId === event.call) || (tool.tool === event.tool && tool.status === 'running')
-        ? { ...tool, status: (event.error ? 'error' : 'completed') as ToolEventRecord['status'], ms: event.ms }
+        ? {
+            ...tool,
+            status: (event.error ? 'error' : 'completed') as ToolEventRecord['status'],
+            ms: event.ms,
+            ...(outputPreview !== undefined ? { outputPreview } : {}),
+          }
         : tool,
     );
     return { ...prev, [sessionId]: { ...current, streaming: true, liveTools } };

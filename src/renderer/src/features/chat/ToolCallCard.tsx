@@ -61,13 +61,13 @@ export function ToolCallCard({ tool }: { tool: ToolEventRecord }) {
           {tool.inputPreview && (
             <div>
               <span className="font-semibold text-muted-foreground">input: </span>
-              <span className="break-all">{tool.inputPreview}</span>
+              <span className="whitespace-pre-wrap break-all">{tool.inputPreview}</span>
             </div>
           )}
           {tool.outputPreview && (
             <div>
               <span className="font-semibold text-muted-foreground">output: </span>
-              <span className="break-all">{tool.outputPreview}</span>
+              <span className="whitespace-pre-wrap break-all">{tool.outputPreview}</span>
             </div>
           )}
         </LtrBlock>

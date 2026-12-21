@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildKoderArgs,
+  CHAT_TOOL_IO_ENV,
+  chatToolIoEnv,
   OUTSIDE_SANDBOX_ENV,
   outsideSandboxEnv,
   PermissionGateMachine,
@@ -57,6 +59,11 @@ describe('Permission gate & koder CLI args', () => {
     expect(outsideSandboxEnv(true)).toEqual({ KODER_DESKTOP_OUTSIDE: '1' });
     expect(outsideSandboxEnv(undefined)).toEqual({ KODER_DESKTOP_OUTSIDE: '1' });
     expect(outsideSandboxEnv(false)).toEqual({});
+  });
+
+  it('asks the bundled koder to send tool input/output on chat turns', () => {
+    expect(CHAT_TOOL_IO_ENV).toBe('KODER_DESKTOP_TOOL_IO');
+    expect(chatToolIoEnv()).toEqual({ KODER_DESKTOP_TOOL_IO: '1' });
   });
 
   it('transitions approval state machine strictly', () => {
