@@ -52,6 +52,7 @@ export interface TranslationDict {
     sessionsTitle: string;
     toolsSummary: string;
     toolsRunning: string;
+    toolsRunningLabel: string;
     toolsFailed: string;
     showTools: string;
     hideTools: string;
@@ -529,6 +530,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       sessionsTitle: 'تاریخچه گفتگوها',
       toolsSummary: '{n} ابزار اجرا شد',
       toolsRunning: '{n} ابزار در حال اجرا',
+      toolsRunningLabel: 'در حال اجرا: {tool}',
       toolsFailed: '{n} خطا',
       showTools: 'نمایش ابزارها',
       hideTools: 'پنهان کردن ابزارها',
@@ -1004,6 +1006,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       sessionsTitle: 'Session History',
       toolsSummary: '{n} tools ran',
       toolsRunning: '{n} tools running',
+      toolsRunningLabel: 'Running: {tool}',
       toolsFailed: '{n} failed',
       showTools: 'Show tools',
       hideTools: 'Hide tools',

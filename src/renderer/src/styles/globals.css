@@ -90,3 +90,40 @@
 .font-serif-display {
   font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, "Vazirmatn", serif;
 }
+
+/* Tool calls while koder is working: the summary line breathes dim ↔ bright, dots blink. */
+@keyframes tool-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tool-breathe {
+  animation: tool-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes tool-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.tool-dot {
+  animation: tool-dot 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-breathe,
+  .tool-dot {
+    animation: none;
+  }
+}
