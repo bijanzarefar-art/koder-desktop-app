@@ -110,7 +110,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 const ITEM_BASE =
   'flex cursor-pointer items-center rounded-lg text-start text-[13px] font-medium transition-colors';
 const ITEM_IDLE = 'text-muted-foreground hover:bg-muted hover:text-foreground';
-const ITEM_ACTIVE = 'bg-accent text-foreground shadow-[inset_0_0_0_1px_var(--border)]';
+const ITEM_ACTIVE = 'bg-primary text-primary-foreground shadow-xs';
 
 function NavItem({
   testId,
@@ -136,7 +136,7 @@ function NavItem({
       aria-label={collapsed ? label : undefined}
       className={cn(ITEM_BASE, collapsed ? 'h-9 w-9 justify-center' : 'w-full gap-2.5 px-2.5 py-2', active ? ITEM_ACTIVE : ITEM_IDLE)}
     >
-      <Icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} />
+      <Icon className='h-4 w-4 shrink-0' />
       {!collapsed && <span className="truncate">{label}</span>}
     </button>
   );
@@ -275,43 +275,54 @@ export function Sidebar({
       {filteredSessions.length === 0 && (
         <div className="px-2.5 py-2 text-xs text-muted-foreground text-start">{t.sidebar.noChats}</div>
       )}
-      {filteredSessions.map((s) => (
-        <div
-          key={s.id}
-          className={cn(
-            'group flex items-center justify-between gap-1 rounded-lg px-2.5 py-1.5 text-xs transition-colors',
-            activeSession?.id === s.id && sessionPageActive
-              ? 'bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)]'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-          )}
-        >
-          <InlineRename
-            testId={`session-title-${s.id}`}
-            value={s.title}
-            onRename={(title) => onRenameSession(s.id, title)}
-            onOpen={() => onOpenSession(s)}
-          />
-          <button
-            type="button"
-            data-testid={`session-folder-${s.id}`}
-            aria-label={t.sidebar.openFolder}
-            title={t.sidebar.openFolder}
-            onClick={() => onOpenFolder({ kind: 'session', id: s.id })}
-            className="cursor-pointer text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+      {filteredSessions.map((s) => {
+        const active = activeSession?.id === s.id && sessionPageActive;
+        return (
+          <div
+            key={s.id}
+            className={cn(
+              'group flex items-center justify-between gap-1 rounded-lg px-2.5 py-1.5 text-xs transition-colors',
+              active
+                ? 'bg-primary font-medium text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
           >
-            <FolderSearch className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            data-testid={`session-delete-${s.id}`}
-            aria-label={t.common.delete}
-            onClick={() => onDeleteSession(s.id)}
-            className="cursor-pointer text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
-        </div>
-      ))}
+            <InlineRename
+              testId={`session-title-${s.id}`}
+              value={s.title}
+              onRename={(title) => onRenameSession(s.id, title)}
+              onOpen={() => onOpenSession(s)}
+            />
+            <button
+              type="button"
+              data-testid={`session-folder-${s.id}`}
+              aria-label={t.sidebar.openFolder}
+              title={t.sidebar.openFolder}
+              onClick={() => onOpenFolder({ kind: 'session', id: s.id })}
+              className={cn(
+                'cursor-pointer opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
+                active
+                  ? 'text-primary-foreground/70 hover:text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <FolderSearch className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              data-testid={`session-delete-${s.id}`}
+              aria-label={t.common.delete}
+              onClick={() => onDeleteSession(s.id)}
+              className={cn(
+                'cursor-pointer opacity-0 hover:text-destructive group-hover:opacity-100',
+                active ? 'text-primary-foreground/70' : 'text-muted-foreground',
+              )}
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -332,9 +343,9 @@ export function Sidebar({
       type="button"
       data-testid={showProjects ? 'new-project-btn' : 'new-session-btn'}
       onClick={showProjects ? onNewProject : () => onNewSession()}
-      className="mb-1 flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-card px-2 py-2 text-start text-[13px] font-medium text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-accent/60"
+      className="mb-1 flex w-full cursor-pointer items-center gap-2.5 rounded-lg bg-primary px-2 py-2 text-start text-[13px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
     >
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/12 text-primary">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary-foreground/10">
         {showProjects ? <FolderPlus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
       </span>
       <span className="truncate">{newLabel}</span>
@@ -422,13 +433,13 @@ export function Sidebar({
   );
 
   return (
-    <div className="flex h-full shrink-0 flex-col bg-muted/50 p-2 dark:bg-black/30">
+    <div className="flex h-full shrink-0 flex-col bg-zinc-100/70 p-2 dark:bg-black">
       <aside
         id="app-sidebar"
         data-testid="app-sidebar"
         data-collapsed={collapsed ? 'true' : 'false'}
         className={cn(
-          'relative flex h-full min-h-0 flex-col rounded-2xl border border-border bg-sidebar shadow-sm transition-[width] duration-200',
+          'sidebar-mono relative flex h-full min-h-0 flex-col rounded-2xl border border-border bg-sidebar shadow-sm transition-[width] duration-200',
           collapsed ? 'w-[68px]' : 'w-64',
         )}
       >
@@ -500,7 +511,7 @@ export function Sidebar({
           aria-label={collapsed ? t.sidebar.expand : t.sidebar.collapse}
           aria-expanded={!collapsed}
           onClick={toggleCollapsed}
-          className="absolute -end-3 top-[58px] z-30 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-foreground"
+          className="absolute -end-3 top-[58px] z-30 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:border-foreground/30 hover:text-foreground"
         >
           <ChevronsLeftRight className="h-3.5 w-3.5" />
         </button>
@@ -560,7 +571,7 @@ export function Sidebar({
                 data-testid="sidebar-permission"
                 className="flex h-8 w-8 items-center justify-center text-muted-foreground"
               >
-                <ShieldCheck className="h-4 w-4 text-primary" />
+                <ShieldCheck className="h-4 w-4" />
               </span>
             </RailTip>
           ) : (
@@ -568,7 +579,7 @@ export function Sidebar({
               data-testid="sidebar-permission"
               className="flex items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-muted-foreground"
             >
-              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+              <ShieldCheck className="h-4 w-4 shrink-0" />
               <span className="truncate">{permissionLabel}</span>
             </div>
           )}
@@ -580,17 +591,17 @@ export function Sidebar({
                 data-testid="auth-status-btn"
                 aria-label={accountName}
                 onClick={onOpenAuth}
-                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-accent"
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-muted/70"
               >
                 {authStatus.connected ? (
-                  <UserCheck className="h-4 w-4 text-primary" />
+                  <UserCheck className="h-4 w-4" />
                 ) : (
                   <UserCircle2 className="h-4 w-4" />
                 )}
                 <span
                   className={cn(
                     'absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full border-2 border-sidebar',
-                    authStatus.connected ? 'bg-emerald-500' : 'bg-zinc-400',
+                    authStatus.connected ? 'bg-zinc-900 dark:bg-zinc-100' : 'bg-zinc-400 dark:bg-zinc-600',
                   )}
                 />
               </button>
@@ -600,19 +611,19 @@ export function Sidebar({
               type="button"
               data-testid="auth-status-btn"
               onClick={onOpenAuth}
-              className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2 text-start hover:border-primary/40 hover:bg-accent/50"
+              className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2 text-start transition-colors hover:border-foreground/20 hover:bg-muted/60"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   {authStatus.connected ? (
-                    <UserCheck className="h-4 w-4 text-primary" />
+                    <UserCheck className="h-4 w-4" />
                   ) : (
                     <UserCircle2 className="h-4 w-4" />
                   )}
                   <span
                     className={cn(
                       'absolute -bottom-0.5 end-0 h-2.5 w-2.5 rounded-full border-2 border-card',
-                      authStatus.connected ? 'bg-emerald-500' : 'bg-zinc-400',
+                      authStatus.connected ? 'bg-zinc-900 dark:bg-zinc-100' : 'bg-zinc-400 dark:bg-zinc-600',
                     )}
                   />
                 </div>
@@ -643,7 +654,7 @@ export function Sidebar({
                   settingsOpen ? ITEM_ACTIVE : ITEM_IDLE,
                 )}
               >
-                <SettingsIcon className={cn('h-4 w-4', settingsOpen && 'text-primary')} />
+                <SettingsIcon className='h-4 w-4' />
               </button>
             </RailTip>
           ) : (
@@ -654,7 +665,7 @@ export function Sidebar({
               onClick={onToggleSettings}
               className={cn(ITEM_BASE, 'w-full gap-2.5 px-2.5 py-2', settingsOpen ? ITEM_ACTIVE : ITEM_IDLE)}
             >
-              <SettingsIcon className={cn('h-4 w-4 shrink-0', settingsOpen && 'text-primary')} />
+              <SettingsIcon className='h-4 w-4 shrink-0' />
               <span className="truncate">{t.sidebar.settings}</span>
             </button>
           )}

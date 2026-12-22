@@ -159,7 +159,8 @@ export function LiquidToggle({
       blob.style.transform = `translate3d(${originX}px, ${top}px, 0)`;
     }
 
-    // A label turns white exactly while the black liquid is under it; the rest stay gray.
+    // A label turns light exactly while the black liquid is under it; in dark mode the pill is
+    // white and the covered label turns black (both come from --liquid-ink). The rest stay gray.
     const selected = valueRef.current;
     for (const option of optionsRef.current) {
       const el = tabRefs.current.get(option.id);
@@ -167,7 +168,7 @@ export function LiquidToggle({
       if (!el || !r) continue;
       const center = r.left + r.width / 2;
       const lit = selected !== null && width > 0 && center >= originX && center <= originX + width;
-      el.style.color = lit ? '#ffffff' : '';
+      el.style.color = lit ? 'var(--liquid-ink)' : '';
     }
 
     // Droplets: a small detached bead ahead of the leading edge and a tail behind; they merge with
@@ -466,7 +467,7 @@ export function LiquidToggle({
         aria-hidden
         data-testid={`${testIdPrefix}liquid`}
         className={cn(
-          'pointer-events-none absolute inset-0 z-10 transition-opacity duration-200 dark:[filter:drop-shadow(0_0_1px_rgba(255,255,255,0.5))]',
+          'pointer-events-none absolute inset-0 z-10 transition-opacity duration-200',
           value ? 'opacity-100' : 'opacity-0',
         )}
       >
@@ -475,7 +476,7 @@ export function LiquidToggle({
             <div
               ref={blobRef}
               data-testid={`${testIdPrefix}blob`}
-              className="absolute rounded-full bg-zinc-950"
+              className="absolute rounded-full bg-zinc-900 dark:bg-zinc-50"
               style={{ left: 0, top: 0 }}
             />
             {Array.from({ length: DROP_COUNT }, (_, i) => (
@@ -484,7 +485,7 @@ export function LiquidToggle({
                 ref={(el) => {
                   dropRefs.current[i] = el;
                 }}
-                className="absolute rounded-full bg-zinc-950"
+                className="absolute rounded-full bg-zinc-900 dark:bg-zinc-50"
                 style={{ left: 0, top: 0 }}
               />
             ))}
@@ -494,7 +495,7 @@ export function LiquidToggle({
                 ref={(el) => {
                   particleRefs.current[i] = el;
                 }}
-                className="absolute rounded-full bg-zinc-950"
+                className="absolute rounded-full bg-zinc-900 dark:bg-zinc-50"
                 style={{ left: 0, top: 0 }}
               />
             ))}
@@ -523,7 +524,7 @@ export function LiquidToggle({
             onBlur={() => setHovered((h) => (h === o.id ? null : h))}
             className={cn(
               'relative z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-medium',
-              selected ? 'text-white' : 'text-muted-foreground hover:text-foreground',
+              'text-muted-foreground hover:text-foreground',
             )}
           >
             <Icon className="h-3.5 w-3.5" />

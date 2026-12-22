@@ -21,27 +21,69 @@
   --destructive-foreground: #ffffff;
   --success: #15803d;
   --warning: #b45309;
+  /* Text color on top of the liquid Chat/Code pill (black pill in light mode, white in dark). */
+  --liquid-ink: #ffffff;
 }
 
 .dark {
-  --background: #0b100d;
-  --foreground: #edf3ef;
-  --sidebar: #101713;
-  --card: #141d18;
-  --card-foreground: #edf3ef;
-  --muted: #18231d;
-  --muted-foreground: #8fa397;
-  --border: #223028;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --sidebar: #0f0f11;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --border: #27272a;
   --primary: #22c55e;
   --primary-foreground: #052e16;
-  --secondary: #1b2820;
-  --secondary-foreground: #e2ece6;
-  --accent: #182920;
-  --accent-foreground: #edf3ef;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #f87171;
+  --destructive-foreground: #09090b;
   --success: #22c55e;
   --warning: #f59e0b;
+  --liquid-ink: #09090b;
+}
+
+/* The sidebar and its menus follow the black-and-white Chat/Code switch instead of the green accent. */
+.sidebar-mono {
+  --background: #ffffff;
+  --foreground: #09090b;
+  --sidebar: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+}
+
+.dark .sidebar-mono {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --sidebar: #0f0f11;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --muted: #1f1f23;
+  --muted-foreground: #a1a1aa;
+  --border: #2a2a2e;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #f87171;
+  --destructive-foreground: #09090b;
 }
 
 @theme inline {

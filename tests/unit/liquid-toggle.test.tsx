@@ -86,12 +86,12 @@ describe('LiquidToggle', () => {
     render(<Harness initial="chat" />);
     const blob = screen.getByTestId('lt-blob');
     expect(blob.style.transform).toContain('translate3d(4px, 0px, 0)');
-    expect(screen.getByTestId('lt-chat').style.color).toBe('rgb(255, 255, 255)');
+    expect(screen.getByTestId('lt-chat').style.color).toBe('var(--liquid-ink)');
     expect(screen.getByTestId('lt-code').style.color).toBe('');
 
     fireEvent.click(screen.getByTestId('lt-code'));
     expect(blob.style.transform).toContain('translate3d(96px, 0px, 0)');
-    expect(screen.getByTestId('lt-code').style.color).toBe('rgb(255, 255, 255)');
+    expect(screen.getByTestId('lt-code').style.color).toBe('var(--liquid-ink)');
     expect(screen.getByTestId('lt-chat').style.color).toBe('');
   });
 

@@ -85,7 +85,7 @@ export function InlineRename({
         title={t.sidebar.rename}
         data-testid={`${testId}-rename`}
         onClick={start}
-        className="cursor-pointer text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+        className="cursor-pointer opacity-0 hover:opacity-70 focus-visible:opacity-100 group-hover:opacity-100"
       >
         <Pencil className="h-3 w-3" />
       </button>
