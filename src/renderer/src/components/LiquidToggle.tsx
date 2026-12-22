@@ -48,14 +48,14 @@ interface MotionState {
 }
 
 const DROP_COUNT = 4;
-const PARTICLE_COUNT = 8;
+const PARTICLE_COUNT = 6;
 const MAX_DT = 1 / 30;
-/** Spring constants: a snappy, slightly under-damped pull (ω ≈ 16 rad/s, ζ ≈ 0.8). */
-const POSITION_K = 260;
-const POSITION_C = 26;
-const SIZE_K = 290;
-const SIZE_C = 28;
-const BURST_SIZE = 6;
+/** Spring constants: a quick, slightly under-damped pull (ω ≈ 13.5 rad/s, ζ ≈ 0.8). */
+const POSITION_K = 180;
+const POSITION_C = 22;
+const SIZE_K = 220;
+const SIZE_C = 24;
+const BURST_SIZE = 5;
 
 function createMotion(): MotionState {
   return {
@@ -78,14 +78,6 @@ function createMotion(): MotionState {
     raf: 0,
     last: 0,
   };
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 function sameRects(a: Record<string, Rect>, b: Record<string, Rect>): boolean {
@@ -152,10 +144,10 @@ export function LiquidToggle({
     // Speed stretches the pill along its direction of travel and squeezes its height a little,
     // like a drop of liquid being pulled toward the next tab.
     const speed = Math.abs(m.vx);
-    const sp = Math.min(1, speed / 520);
-    const stretch = Math.min(44, speed * 0.03);
+    const sp = Math.min(1, speed / 380);
+    const stretch = Math.min(34, speed * 0.055);
     const width = Math.max(0, m.w + stretch);
-    const height = Math.max(0, m.h * (1 - Math.min(0.18, stretch / 380)));
+    const height = Math.max(0, m.h * (1 - Math.min(0.1, stretch / 420)));
     let originX = m.dir > 0 ? m.x : m.x - stretch;
     originX = Math.max(0, Math.min(originX, Math.max(0, m.boundsWidth - width)));
     const top = m.y + (m.h - height) / 2;
@@ -178,17 +170,23 @@ export function LiquidToggle({
       el.style.color = lit ? '#ffffff' : '';
     }
 
-    // Droplets: a couple ahead of the leading edge and a couple trailing behind; they merge with
-    // the pill through the goo filter while moving and vanish when it settles.
+    // Droplets: a small detached bead ahead of the leading edge and a tail behind; they merge with
+    // the pill through the goo filter while moving and vanish when it settles. All of them stay
+    // inside the bar (the liquid layer clips them), like the reference interaction.
     const cx = originX + width / 2;
     const cy = top + height / 2;
-    const wobble = sp * 2.2;
+    const wobble = sp * 1.3;
     const t = m.last / 1000;
+    const leadRadius = 4 * sp;
+    const leadX = cx + m.dir * (width / 2 + 8 + 24 * sp);
+    const maxLeadX = Math.max(leadRadius + 4, m.boundsWidth - leadRadius - 4);
+    const clampedLeadX = Math.min(maxLeadX, Math.max(leadRadius + 4, leadX));
     const drops = [
-      { x: cx + m.dir * (width / 2 + 3 + 13 * sp), y: cy + Math.sin(t * 21) * wobble, r: 8.5 * sp },
-      { x: cx + m.dir * (width / 2 + 5 + 27 * sp), y: cy - Math.cos(t * 17) * wobble, r: 6 * sp },
-      { x: cx - m.dir * (width / 2 + 2 + 12 * sp), y: cy + Math.cos(t * 19) * wobble, r: 9 * sp },
-      { x: cx - m.dir * (width / 2 + 4 + 25 * sp), y: cy - Math.sin(t * 23) * wobble, r: 6 * sp },
+      { x: cx + m.dir * (width / 2 + 2 + 9 * sp), y: cy + Math.sin(t * 21) * wobble, r: 7 * sp },
+      // The leading bead rides far enough ahead to stay a separate drop until it is caught up.
+      { x: clampedLeadX, y: cy - Math.cos(t * 17) * wobble, r: leadRadius },
+      { x: cx - m.dir * (width / 2 + 1 + 8 * sp), y: cy + Math.cos(t * 19) * wobble, r: 7 * sp },
+      { x: cx - m.dir * (width / 2 + 4 + 15 * sp), y: cy - Math.sin(t * 23) * wobble, r: 4.5 * sp },
     ];
     for (let i = 0; i < DROP_COUNT; i += 1) {
       const el = dropRefs.current[i];
@@ -327,15 +325,15 @@ export function LiquidToggle({
     const cy = m.y + m.h / 2;
     const startX = m.dir > 0 ? m.x + m.w * 0.4 : m.x + m.w * 0.6;
     for (let i = 0; i < BURST_SIZE; i += 1) {
-      const spread = (Math.random() - 0.5) * m.h * 0.7;
+      const spread = (Math.random() - 0.5) * m.h * 0.5;
       m.particles.push({
-        x: startX + (Math.random() - 0.5) * m.w * 0.4,
+        x: startX + (Math.random() - 0.5) * m.w * 0.3,
         y: cy + spread * 0.6,
-        vx: m.dir * (110 + Math.random() * 240),
-        vy: spread * 1.4,
-        r: 5 + Math.random() * 3,
+        vx: m.dir * (70 + Math.random() * 150),
+        vy: spread * 1.1,
+        r: 3.5 + Math.random() * 2,
         life: 0,
-        ttl: 0.32 + Math.random() * 0.3,
+        ttl: 0.28 + Math.random() * 0.24,
       });
     }
     if (m.particles.length > PARTICLE_COUNT) m.particles = m.particles.slice(-PARTICLE_COUNT);
@@ -376,7 +374,7 @@ export function LiquidToggle({
     if (!target) return;
 
     // First paint, coming back from a hidden state, a label/layout change or reduced motion: place instantly.
-    if (!m.started || !valueChanged || layoutChanged || previousValue === null || prefersReducedMotion()) {
+    if (!m.started || !valueChanged || layoutChanged || previousValue === null) {
       snapTo(target);
       return;
     }
@@ -433,17 +431,17 @@ export function LiquidToggle({
         <defs>
           <filter
             id={filterId}
-            x="-40%"
-            y="-120%"
-            width="180%"
-            height="340%"
+            x="-20%"
+            y="-60%"
+            width="140%"
+            height="220%"
             colorInterpolationFilters="sRGB"
           >
-            <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="liquid-blur" />
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="liquid-blur" />
             <feColorMatrix
               in="liquid-blur"
               mode="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -9.5"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -8"
               result="liquid-goo"
             />
             <feComposite in="SourceGraphic" in2="liquid-goo" operator="atop" />
@@ -472,31 +470,35 @@ export function LiquidToggle({
           value ? 'opacity-100' : 'opacity-0',
         )}
       >
-        <div className="absolute inset-0 overflow-visible" style={{ filter: `url(#${filterId})` }}>
-          <div
-            ref={blobRef}
-            data-testid={`${testIdPrefix}blob`}
-            className="absolute rounded-full bg-zinc-950"
-            style={{ left: 0, top: 0 }}
-          />
-          {Array.from({ length: DROP_COUNT }, (_, i) => (
+        <div className="absolute inset-0 overflow-hidden rounded-full">
+          <div className="absolute inset-0" style={{ filter: `url(#${filterId})` }}>
             <div
-              key={`liquid-drop-${i}`}
-              ref={(el) => {
-                dropRefs.current[i] = el;
-              }}
-              className="absolute rounded-full bg-zinc-950" style={{ left: 0, top: 0 }}
+              ref={blobRef}
+              data-testid={`${testIdPrefix}blob`}
+              className="absolute rounded-full bg-zinc-950"
+              style={{ left: 0, top: 0 }}
             />
-          ))}
-          {Array.from({ length: PARTICLE_COUNT }, (_, i) => (
-            <div
-              key={`liquid-particle-${i}`}
-              ref={(el) => {
-                particleRefs.current[i] = el;
-              }}
-              className="absolute rounded-full bg-zinc-950" style={{ left: 0, top: 0 }}
-            />
-          ))}
+            {Array.from({ length: DROP_COUNT }, (_, i) => (
+              <div
+                key={`liquid-drop-${i}`}
+                ref={(el) => {
+                  dropRefs.current[i] = el;
+                }}
+                className="absolute rounded-full bg-zinc-950"
+                style={{ left: 0, top: 0 }}
+              />
+            ))}
+            {Array.from({ length: PARTICLE_COUNT }, (_, i) => (
+              <div
+                key={`liquid-particle-${i}`}
+                ref={(el) => {
+                  particleRefs.current[i] = el;
+                }}
+                className="absolute rounded-full bg-zinc-950"
+                style={{ left: 0, top: 0 }}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
