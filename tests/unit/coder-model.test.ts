@@ -72,4 +72,8 @@ describe('withStderr', () => {
     expect(withStderr('did not finish', '  \n')).toBe('did not finish');
     expect(withStderr('e', 'x'.repeat(5000)).length).toBeLessThan(2100);
   });
+  it('does not repeat a failure koder writes again on stderr behind its ✗ marker', () => {
+    const msg = "this is your home folder, which holds foldrun's sign-in (~/.foldrun)";
+    expect(withStderr(msg, `\u001b[31m✗ ${msg}\u001b[0m\r\n`)).toBe(msg);
+  });
 });

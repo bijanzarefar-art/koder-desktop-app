@@ -9,7 +9,7 @@ import type { KoderRepositories } from '../db/repositories';
 import { listDirectory, previewFile } from '../files/browse';
 import { FolderRegistry } from '../files/folder-registry';
 import { parentFolder, resolveFolderTarget, resolveFolderToOpen } from '../files/folder-target';
-import { normalizeWorkspacePath } from '../koder/paths';
+import { HOME_WORKSPACE_ERROR, isHomeDirectory, normalizeWorkspacePath } from '../koder/paths';
 import type { SessionManager } from '../koder/session-manager';
 import { validateExternalUrl } from '../security/url-policy';
 
@@ -139,11 +139,21 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
     if (res.canceled || res.filePaths.length === 0) {
       return null;
     }
+    if (isHomeDirectory(res.filePaths[0])) {
+      await dialog.showMessageBox(win ?? BrowserWindow.getFocusedWindow()!, {
+        type: 'info',
+        message: HOME_WORKSPACE_ERROR,
+      });
+      return null;
+    }
     return res.filePaths[0];
   });
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_CREATE, (_ev, rawInput: unknown) => {
     const parsed = CreateWorkspaceSchema.parse(rawInput);
     const normalizedPath = normalizeWorkspacePath(parsed.localPath);
+    if (isHomeDirectory(normalizedPath)) {
+      throw new Error(HOME_WORKSPACE_ERROR);
+    }
     return repos.createWorkspace({
       ...parsed,
       localPath: normalizedPath,

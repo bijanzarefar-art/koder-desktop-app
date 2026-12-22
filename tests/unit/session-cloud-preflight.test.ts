@@ -22,6 +22,7 @@ function setup(opts: {
   settings?: Partial<AppSettings>;
   projects?: CloudProjects;
   secrets?: string[];
+  mode?: 'chat' | 'code';
 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-preflight-'));
   dirs.push(dir);
@@ -39,7 +40,7 @@ function setup(opts: {
   const session = {
     id: 's1',
     workspaceId: 'w1',
-    mode: 'code',
+    mode: opts.mode ?? 'code',
     title: 'code one',
     koderContextId: null,
     crashed: false,
@@ -56,7 +57,7 @@ function setup(opts: {
     },
     updateSessionMeta: () => session,
   };
-  const spawned: Array<{ cmd: string; args: string[]; env?: NodeJS.ProcessEnv }> = [];
+  const spawned: Array<{ cmd: string; args: string[]; env?: NodeJS.ProcessEnv; cwd?: string }> = [];
   const children: Array<EventEmitter & { stdout: EventEmitter; stderr: EventEmitter }> = [];
   const processTree = {
     spawnDetachedGroup: (cmd: string, args: string[], opts?: { cwd?: string; env?: NodeJS.ProcessEnv }) => {
@@ -70,7 +71,7 @@ function setup(opts: {
       child.stderr = new EventEmitter();
       child.stdin = { write: () => undefined, end: () => undefined };
       child.pid = 4242;
-      spawned.push({ cmd, args, env: opts?.env });
+      spawned.push({ cmd, args, env: opts?.env, cwd: opts?.cwd });
       children.push(child);
       return child;
     },
@@ -174,6 +175,36 @@ describe('SessionManager cloud project preflight', () => {
 
     expect(spawned).toHaveLength(1);
     expect(flags(spawned[0]!.args)).toContain('--to koder');
+  });
+});
+
+describe('SessionManager home-folder workspaces', () => {
+  it('runs a chat turn in the app chat folder instead of the home folder koder refuses', async () => {
+    const { manager, spawned, dir } = setup({
+      mode: 'chat',
+      workspace: { localPath: os.homedir() },
+    });
+
+    const res = await manager.sendMessage({ sessionId: 's1', text: 'hi' });
+
+    expect(res).toEqual({ accepted: true });
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0]!.cwd).toBe(dir);
+    expect(spawned[0]!.cwd).not.toBe(os.homedir());
+  });
+
+  it('refuses a code turn in the home folder up front with a helpful message', async () => {
+    const { manager, spawned, messages, packets } = setup({
+      mode: 'code',
+      workspace: { localPath: os.homedir() },
+    });
+
+    const res = await manager.sendMessage({ sessionId: 's1', text: 'hi' });
+
+    expect(res).toEqual({ accepted: false });
+    expect(spawned).toHaveLength(0);
+    expect(messages.at(-1)!.content.error).toContain("can't run in your home folder");
+    expect(packets.at(-1)!.event).toMatchObject({ type: 'result', status: 'failed', is_error: true });
   });
 });
 

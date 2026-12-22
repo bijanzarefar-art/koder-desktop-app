@@ -20,7 +20,7 @@ import type {
 import type { SessionStore, SettingsReader, WorkspaceLookup } from '../ports/stores';
 import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret-store';
 import { DiffEngine } from './diff-engine';
-import { resolveKoderEntry } from './paths';
+import { HOME_WORKSPACE_CODE_ERROR, isHomeDirectory, resolveKoderEntry } from './paths';
 import { cloudTargetError, resolveCloudTarget, type CloudProjects } from './cloud-target';
 import { buildKoderArgs, chatToolIoEnv, outsideSandboxEnv, PermissionGateMachine } from './permission-gate';
 import { ProcessTreeManager } from './process-tree';
@@ -124,8 +124,25 @@ export class SessionManager {
     }
 
     const workspace = session.workspaceId ? this.repos.getWorkspace(session.workspaceId) : null;
-    const workspacePath = workspace?.localPath ?? this.defaultChatDir;
-    if (!workspace) {
+    // koder refuses to run in the home folder (it holds foldrun's sign-in). Chat turns fall back
+    // to the app's own chat folder like a project-less chat; code turns are refused up front so
+    // the diff view never points at a folder koder did not work in.
+    const homeWorkspace = Boolean(workspace && isHomeDirectory(workspace.localPath));
+    if (workspace && homeWorkspace && session.mode === 'code') {
+      this.repos.addMessage({
+        sessionId: session.id,
+        role: 'assistant',
+        content: { text: '', error: HOME_WORKSPACE_CODE_ERROR },
+        toolEvents: [],
+      });
+      this.callbacks.onStreamEvent({
+        sessionId: session.id,
+        event: { type: 'result', status: 'failed', is_error: true, result: '', error: HOME_WORKSPACE_CODE_ERROR },
+      });
+      return { accepted: false };
+    }
+    const workspacePath = workspace && !homeWorkspace ? workspace.localPath : this.defaultChatDir;
+    if (!workspace || homeWorkspace) {
       fs.mkdirSync(workspacePath, { recursive: true });
     } else if (!fs.existsSync(workspacePath)) {
       throw new Error(`Workspace folder does not exist: ${workspacePath}`);
@@ -408,6 +425,13 @@ export function withStderr(error: string, stderr: string): string {
   // eslint-disable-next-line no-control-regex
   const clean = stderr.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '').trim();
   if (!clean || error.includes(clean)) return error;
+  // koder repeats the same failure on stderr behind a "✗ " marker: don't show it twice.
+  const plain = clean
+    .split('\n')
+    .map((line) => line.replace(/^[✗✔•]\s*/u, '').trim())
+    .filter(Boolean)
+    .join('\n');
+  if (!plain || error.includes(plain)) return error;
   const tail = clean.length > 2000 ? `…${clean.slice(-2000)}` : clean;
   return `${error}\n\n${tail}`;
 }

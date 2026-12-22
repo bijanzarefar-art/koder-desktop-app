@@ -11,7 +11,7 @@ import type {
   UpdateLocalScheduleInput,
 } from '../../shared/types';
 import type { ScheduleStore, SettingsStore, WorkspaceLookup } from '../ports/stores';
-import { resolveKoderEntry } from '../koder/paths';
+import { HOME_WORKSPACE_CODE_ERROR, isHomeDirectory, resolveKoderEntry } from '../koder/paths';
 import { buildKoderArgs } from '../koder/permission-gate';
 import { ProcessTreeManager } from '../koder/process-tree';
 import { StreamJsonParser } from '../koder/stream-parser';
@@ -223,6 +223,13 @@ export class LocalScheduler {
 
     const workspace = this.repos.getWorkspace(sched.workspaceId);
     const workspacePath = workspace?.localPath ?? os.tmpdir();
+    if (workspace && isHomeDirectory(workspace.localPath)) {
+      const failed = this.repos.createScheduleRun({ scheduleId, status: 'failed' });
+      return this.repos.finishScheduleRun(failed.id, {
+        status: 'failed',
+        errorText: HOME_WORKSPACE_CODE_ERROR,
+      });
+    }
     if (!fs.existsSync(workspacePath)) {
       const failed = this.repos.createScheduleRun({ scheduleId, status: 'failed' });
       return this.repos.finishScheduleRun(failed.id, {
