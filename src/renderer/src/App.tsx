@@ -33,7 +33,7 @@ import { exportChatMarkdown, exportFileName, type PaletteItem } from './lib/comf
 import { ProjectSetupModal } from './features/workspaces/ProjectSetupModal';
 import { FlowsInboxView } from './features/flows/FlowsInboxView';
 import { SchedulesView } from './features/schedules/SchedulesView';
-import { cn } from './lib/utils';
+import { LiquidToggle } from './components/LiquidToggle';
 import { useApi } from './api/ApiContext';
 import { ConfirmDialog } from './components/ConfirmDialog';
 
@@ -306,36 +306,22 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
             )}
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Primary mode switcher"
-            className="inline-flex items-center rounded-xl bg-muted p-1"
-          >
-            {(['chat', 'code'] as const).map((mod) => {
-              const Icon = mod === 'chat' ? MessageSquare : Code2;
-              const onAutomation = activeModule === 'flows' || activeModule === 'schedules';
-              const selected = !settingsOpen && (activeModule === mod || (onAutomation && sessionMode === mod));
-              return (
-                <button
-                  key={mod}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  data-testid={`mode-switch-${mod}`}
-                  onClick={() => goToModule(mod)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
-                    selected
-                      ? 'bg-card text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{t.modules[mod]}</span>
-                </button>
-              );
-            })}
-          </div>
+          <LiquidToggle
+            ariaLabel="Primary mode switcher"
+            testIdPrefix="mode-switch-"
+            value={
+              settingsOpen
+                ? null
+                : activeModule === 'chat' || activeModule === 'code'
+                  ? activeModule
+                  : sessionMode
+            }
+            options={[
+              { id: 'chat', label: t.modules.chat, icon: MessageSquare },
+              { id: 'code', label: t.modules.code, icon: Code2 },
+            ]}
+            onChange={(id) => goToModule(id as 'chat' | 'code')}
+          />
 
           <div className="flex justify-end">
             {status && (
