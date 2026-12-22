@@ -4,22 +4,22 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #0f1713;
-  --sidebar: #f6f9f7;
+  --foreground: #09090b;
+  --sidebar: #fafafa;
   --card: #ffffff;
-  --card-foreground: #0f1713;
-  --muted: #f1f5f2;
-  --muted-foreground: #55645c;
-  --border: #e2e8e4;
-  --primary: #16a34a;
+  --card-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
+  --primary: #18181b;
   --primary-foreground: #ffffff;
-  --secondary: #ebf1ed;
-  --secondary-foreground: #17231d;
-  --accent: #edf6f0;
-  --accent-foreground: #0f1713;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --success: #15803d;
+  --success: #18181b;
   --warning: #b45309;
   /* Text color on top of the liquid Chat/Code pill (black pill in light mode, white in dark). */
   --liquid-ink: #ffffff;
@@ -34,20 +34,71 @@
   --muted: #27272a;
   --muted-foreground: #a1a1aa;
   --border: #27272a;
-  --primary: #22c55e;
-  --primary-foreground: #052e16;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
   --secondary: #27272a;
   --secondary-foreground: #fafafa;
   --accent: #27272a;
   --accent-foreground: #fafafa;
   --destructive: #f87171;
   --destructive-foreground: #09090b;
-  --success: #22c55e;
+  --success: #fafafa;
   --warning: #f59e0b;
   --liquid-ink: #09090b;
 }
 
-/* The sidebar and its menus follow the black-and-white Chat/Code switch instead of the green accent. */
+/*
+ * The app is strictly black-and-white: the success/green utility palette used by status badges,
+ * check marks and "enabled" states is remapped onto neutral zinc so no green accent is left.
+ */
+@theme {
+  --color-emerald-50: #fafafa;
+  --color-emerald-100: #f4f4f5;
+  --color-emerald-200: #e4e4e7;
+  --color-emerald-300: #d4d4d8;
+  --color-emerald-400: #a1a1aa;
+  --color-emerald-500: #71717a;
+  --color-emerald-600: #52525b;
+  --color-emerald-700: #3f3f46;
+  --color-emerald-800: #27272a;
+  --color-emerald-900: #18181b;
+  --color-emerald-950: #09090b;
+  --color-green-50: #fafafa;
+  --color-green-100: #f4f4f5;
+  --color-green-200: #e4e4e7;
+  --color-green-300: #d4d4d8;
+  --color-green-400: #a1a1aa;
+  --color-green-500: #71717a;
+  --color-green-600: #52525b;
+  --color-green-700: #3f3f46;
+  --color-green-800: #27272a;
+  --color-green-900: #18181b;
+  --color-green-950: #09090b;
+  --color-lime-50: #fafafa;
+  --color-lime-100: #f4f4f5;
+  --color-lime-200: #e4e4e7;
+  --color-lime-300: #d4d4d8;
+  --color-lime-400: #a1a1aa;
+  --color-lime-500: #71717a;
+  --color-lime-600: #52525b;
+  --color-lime-700: #3f3f46;
+  --color-lime-800: #27272a;
+  --color-lime-900: #18181b;
+  --color-lime-950: #09090b;
+  --color-teal-50: #fafafa;
+  --color-teal-100: #f4f4f5;
+  --color-teal-200: #e4e4e7;
+  --color-teal-300: #d4d4d8;
+  --color-teal-400: #a1a1aa;
+  --color-teal-500: #71717a;
+  --color-teal-600: #52525b;
+  --color-teal-700: #3f3f46;
+  --color-teal-800: #27272a;
+  --color-teal-900: #18181b;
+  --color-teal-950: #09090b;
+}
+
+/* The sidebar and its menus follow the black-and-white Chat/Code switch. */
 .sidebar-mono {
   --background: #ffffff;
   --foreground: #09090b;

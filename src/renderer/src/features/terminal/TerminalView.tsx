@@ -9,8 +9,8 @@ import { Button } from '@renderer/components/ui/button';
 import { useApi } from '../../api/ApiContext';
 import { sanitizeForTerminal } from '../../lib/terminal-input';
 
-const LIGHT = { background: '#ffffff', foreground: '#1b2a22', cursor: '#15803d', selectionBackground: '#bbf7d0' };
-const DARK = { background: '#0c1411', foreground: '#dbe7df', cursor: '#4ade80', selectionBackground: '#14532d' };
+const LIGHT = { background: '#ffffff', foreground: '#18181b', cursor: '#18181b', selectionBackground: '#e4e4e7' };
+const DARK = { background: '#09090b', foreground: '#fafafa', cursor: '#fafafa', selectionBackground: '#3f3f46' };
 
 /**
  * koder's own interactive session for the project, drawn by xterm.js: this is where `/model`, `/status`,
