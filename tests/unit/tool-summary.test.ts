@@ -36,6 +36,16 @@ describe('toolSummary', () => {
     expect(toolSummary({ tool: 'Glob', inputPreview: input({}) })).toBe('Glob');
   });
 
+  it('shows what a tool search looked for', () => {
+    expect(toolSummary({ tool: 'tool_search_tool_regex', inputPreview: input({ regex: 'web.*' }) })).toBe(
+      'tool_search_tool_regex(web.*)',
+    );
+    expect(toolSummary({ tool: 'tool_search_tool_bm25', inputPreview: input({ query: 'browser' }) })).toBe(
+      'tool_search_tool_bm25(browser)',
+    );
+    expect(toolSummary({ tool: 'tool_search_tool_regex', inputPreview: input({}) })).toBe('tool_search_tool_regex');
+  });
+
   it('never throws on a cut or odd preview', () => {
     expect(toolSummary({ tool: 'Bash', inputPreview: '{"command":"npm te' })).toBe('Bash');
     expect(toolSummary({ tool: 'Read', inputPreview: '[1,2,3]' })).toBe('Read');
