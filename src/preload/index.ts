@@ -146,6 +146,7 @@ const koderApi: KoderDesktopApi = {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.MODEL_GET),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.MODEL_SET, input),
     prices: () => ipcRenderer.invoke(IPC_CHANNELS.MODEL_PRICES),
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.MODEL_LIST),
   },
   skills: {
     list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.SKILL_LIST, workspaceId),

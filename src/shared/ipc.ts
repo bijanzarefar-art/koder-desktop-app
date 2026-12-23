@@ -5,6 +5,7 @@ import type {
   AuthStatus,
   CliLoginInit,
   CloudConnectionSummary,
+  CloudModelInfo,
   CloudScheduleItem,
   CloudWorkspaceOption,
   CreateLocalScheduleInput,
@@ -138,6 +139,7 @@ export const IPC_CHANNELS = {
   MODEL_GET: 'model:get',
   MODEL_SET: 'model:set',
   MODEL_PRICES: 'model:prices',
+  MODEL_LIST: 'model:list',
 
   SKILL_LIST: 'skill:list',
   SKILL_SAVE_LOCAL: 'skill:save-local',
@@ -322,6 +324,8 @@ export interface KoderDesktopApi {
     get: () => Promise<ModelConfig>;
     set: (input: ModelChoiceInput) => Promise<{ ok: boolean; output: string }>;
     prices: () => Promise<{ ok: boolean; output: string }>;
+    /** The platform's model list, from GET /v1/models. */
+    list: () => Promise<CloudModelInfo[]>;
   };
   skills: {
     list: (workspaceId: string | null) => Promise<SkillSummary[]>;

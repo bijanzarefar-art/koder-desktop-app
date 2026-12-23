@@ -210,4 +210,62 @@ describe('FoldrunOpenApiClient integration', () => {
     }
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
+
+  it('reads GET /v1/models in pages, keeps active and deprecated models and drops retired ones', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-api-'));
+    tempDirs.push(dir);
+    const store = new SecretStore(path.join(dir, 'sec.json'), {
+      isEncryptionAvailable: () => true,
+      encryptString: (s) => Buffer.from(s, 'utf8'),
+      decryptString: (b) => b.toString('utf8'),
+    });
+    store.setSecret(SECRET_KEYS.FOLDRUN_TOKEN, 'fr_test_token_123456');
+
+    const pages: Record<string, unknown> = {
+      '': {
+        data: [
+          {
+            type: 'model',
+            id: 'claude-opus-5-6',
+            display_name: 'Claude Opus 5.6',
+            created_at: '2026-01-01T00:00:00Z',
+            lifecycle: 'active',
+          },
+          { type: 'model', id: 'claude-opus-3', display_name: 'Claude Opus 3', lifecycle: 'retired' },
+        ],
+        has_more: true,
+        first_id: 'claude-opus-5-6',
+        last_id: 'claude-opus-3',
+      },
+      'claude-opus-3': {
+        data: [{ type: 'model', id: 'claude-sonnet-5-6', display_name: '  ', lifecycle: 'deprecated' }],
+        has_more: false,
+        first_id: 'claude-sonnet-5-6',
+        last_id: 'claude-sonnet-5-6',
+      },
+    };
+    const asked: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = new URL(typeof input === 'string' ? input : input.toString());
+      asked.push(url.pathname + url.search);
+      const after = url.searchParams.get('after_id') ?? '';
+      return new Response(JSON.stringify(pages[after] ?? { data: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const client = new FoldrunOpenApiClient(() => 'https://api.foldrun.test', store, undefined, fetchImpl);
+
+    const models = await client.listModels();
+    expect(models).toEqual([
+      {
+        id: 'claude-opus-5-6',
+        displayName: 'Claude Opus 5.6',
+        createdAt: '2026-01-01T00:00:00Z',
+        lifecycle: 'active',
+      },
+      { id: 'claude-sonnet-5-6', displayName: 'claude-sonnet-5-6', lifecycle: 'deprecated' },
+    ]);
+    expect(asked).toEqual(['/v1/models?limit=100', '/v1/models?limit=100&after_id=claude-opus-3']);
+  });
 });

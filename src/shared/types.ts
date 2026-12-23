@@ -439,6 +439,18 @@ export type ModelChoiceInput =
   | { kind: 'remove-key'; ifVersion?: number }
   | { kind: 'key'; provider: ModelProvider; key: string; use: boolean };
 
+/** One model the platform offers, read from GET /v1/models (Anthropic's ModelInfo shape). */
+export interface CloudModelInfo {
+  /** The id an agent's `model:` line takes, as the platform lists it. */
+  id: string;
+  /** Human name from `display_name`, falling back to the id. */
+  displayName: string;
+  /** When the model was made (`created_at`). */
+  createdAt?: string;
+  /** Retired models are left out of the list; active and deprecated ones are listed. */
+  lifecycle?: 'active' | 'deprecated' | 'retired';
+}
+
 export type StatusSessionState = 'idle' | 'running' | 'waiting';
 
 export interface StatusSnapshot {

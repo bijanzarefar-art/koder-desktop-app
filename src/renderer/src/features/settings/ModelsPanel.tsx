@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Cloud, KeyRound, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
-import type { ModelConfig, ModelProvider } from '@shared/types';
+import type { CloudModelInfo, ModelConfig, ModelProvider } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
@@ -26,6 +26,8 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
   const [keyDraft, setKeyDraft] = useState('');
   const [confirmFoldrun, setConfirmFoldrun] = useState<ModelProvider | null>(null);
   const [prices, setPrices] = useState<string | null>(null);
+  /** undefined = not asked yet, null = the platform could not list models. */
+  const [catalog, setCatalog] = useState<CloudModelInfo[] | null | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (!api || !connected) return;
@@ -34,6 +36,12 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
       setConfig(await api.models.get());
     } finally {
       setLoading(false);
+    }
+    try {
+      const list = typeof api.models.list === 'function' ? await api.models.list() : null;
+      setCatalog(Array.isArray(list) ? list : null);
+    } catch {
+      setCatalog(null);
     }
   }, [connected, api]);
 
@@ -109,6 +117,31 @@ export function ModelsPanel({ connected, onOpenAuth }: { connected: boolean; onO
         <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-700 dark:text-red-300">
           {config.error}
         </p>
+      )}
+
+      {catalog !== undefined && (
+        <section className="space-y-2" data-testid="models-catalog">
+          <h3 className="text-sm font-semibold">{t.models.availableTitle}</h3>
+          <p className="text-xs text-muted-foreground">{t.models.availableHint}</p>
+          {catalog && catalog.length > 0 ? (
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+              {catalog.map((m) => (
+                <li
+                  key={m.id}
+                  data-testid={`catalog-model-${m.id}`}
+                  className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                >
+                  <span className="font-medium" dir="ltr">{m.displayName}</span>
+                  <span className="truncate text-[11px] text-muted-foreground" dir="ltr">{m.id}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p data-testid="models-catalog-empty" className="text-xs text-muted-foreground">
+              {t.models.availableEmpty}
+            </p>
+          )}
+        </section>
       )}
 
       <section className="space-y-2">

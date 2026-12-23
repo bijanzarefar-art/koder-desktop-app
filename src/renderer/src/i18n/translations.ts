@@ -344,6 +344,9 @@ export interface TranslationDict {
     perChatHint: string;
     confirmTitle: string;
     confirmBody: string;
+    availableTitle: string;
+    availableHint: string;
+    availableEmpty: string;
   };
   settings: {
     title: string;
@@ -831,6 +834,9 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       perChatHint: 'مدل هر عامل با /model در خود koder یا خط model: در agent.md تعیین می‌شود.',
       confirmTitle: 'تغییر مدل حساب؟',
       confirmBody: 'همه عامل‌های این حساب از این پس با مدل انتخابی اجرا می‌شوند و هزینه از اعتبار حساب کسر می‌شود.',
+      availableTitle: 'مدل‌های در دسترس',
+      availableHint: 'از GET /v1/models در پلتفرم خوانده می‌شود؛ مدل‌های بازنشسته نمایش داده نمی‌شوند.',
+      availableEmpty: 'پلتفرم فهرست مدلی برنگرداند.',
     },
     settings: {
       title: 'تنظیمات',
@@ -1316,6 +1322,9 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       perChatHint: 'Each agent\'s model is set with /model in koder, or the model: line in agent.md.',
       confirmTitle: 'Change the account model?',
       confirmBody: 'Every agent in this account will run on this model from now on, billed from your credits.',
+      availableTitle: 'Available models',
+      availableHint: 'Read from the platform\'s GET /v1/models; retired models are not shown.',
+      availableEmpty: 'The platform did not list any models.',
     },
     settings: {
       title: 'Settings',

@@ -3,6 +3,7 @@ import type {
   RunDetail,
   CliLoginInit,
   CloudConnectionSummary,
+  CloudModelInfo,
   CloudScheduleItem,
   FlowSummary,
   InboxItem,
@@ -64,6 +65,21 @@ export interface CloudAgentSummary {
   name: string;
   description?: string;
   model?: string;
+}
+
+/** One row of GET /v1/models as the platform sends it (Anthropic's ModelInfo). */
+interface RawModelInfo {
+  id?: string;
+  display_name?: string;
+  created_at?: string;
+  lifecycle?: string;
+}
+
+/** A page of GET /v1/models. */
+interface ModelListPage {
+  data?: RawModelInfo[];
+  has_more?: boolean;
+  last_id?: string | null;
 }
 
 const DEFAULT_CODER_AGENT_MD = `---
@@ -247,6 +263,46 @@ export class FoldrunOpenApiClient {
 
   getMe(): Promise<MeResponse> {
     return this.request<MeResponse>('GET', '/v1/me');
+  }
+
+  // --- Models ---
+  /**
+   * The models the platform offers: GET /v1/models in Anthropic's shape — a page of
+   * `{ data: [{ type: "model", id, display_name, created_at, lifecycle }], has_more, first_id, last_id }`.
+   * Pages are followed with `after_id` up to `last_id`; retired models are left out.
+   */
+  async listModels(): Promise<CloudModelInfo[]> {
+    const out: CloudModelInfo[] = [];
+    const seen = new Set<string>();
+    let afterId: string | undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const query = new URLSearchParams({ limit: '100' });
+      if (afterId) query.set('after_id', afterId);
+      const res = await this.request<ModelListPage>('GET', `/v1/models?${query.toString()}`);
+      const rows = Array.isArray(res.data) ? res.data : [];
+      let lastRowId = '';
+      for (const row of rows) {
+        if (typeof row?.id !== 'string' || !row.id) continue;
+        lastRowId = row.id;
+        if (seen.has(row.id)) continue;
+        seen.add(row.id);
+        const lifecycle =
+          row.lifecycle === 'active' || row.lifecycle === 'deprecated' || row.lifecycle === 'retired'
+            ? row.lifecycle
+            : undefined;
+        if (lifecycle === 'retired') continue;
+        out.push({
+          id: row.id,
+          displayName: typeof row.display_name === 'string' && row.display_name.trim() ? row.display_name.trim() : row.id,
+          ...(typeof row.created_at === 'string' ? { createdAt: row.created_at } : {}),
+          ...(lifecycle ? { lifecycle } : {}),
+        });
+      }
+      const next = typeof res.last_id === 'string' && res.last_id ? res.last_id : lastRowId;
+      if (res.has_more !== true || !next || next === afterId) break;
+      afterId = next;
+    }
+    return out;
   }
 
   // --- Workspaces & Connections ---

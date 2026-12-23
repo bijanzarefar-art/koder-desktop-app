@@ -85,5 +85,6 @@ export function registerPlatformIpcHandlers(ctx: CloudIpcContext): void {
     cliOps.setModelChoice(ModelChoiceSchema.parse(raw)),
   );
   ipcMain.handle(IPC_CHANNELS.MODEL_PRICES, () => cliOps.listModelPrices());
+  ipcMain.handle(IPC_CHANNELS.MODEL_LIST, () => apiClient.listModels());
 
 }
