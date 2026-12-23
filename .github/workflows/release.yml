@@ -21,7 +21,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: npm install -g foldrun@61.1.1
       - run: pnpm install
       - run: pnpm rebuild:native
       - run: pnpm build

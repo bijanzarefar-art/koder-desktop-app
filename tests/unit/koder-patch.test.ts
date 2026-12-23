@@ -35,7 +35,12 @@ const STREAM_FEED = [
 ].join('\n');
 
 const GATEWAY_RUNS = [
-  '      if (said !== null) s.gatewayRuns = said.split(",").map((x) => x.trim()).filter((x) => /^[a-z_]+_\\d{8}$/.test(x));',
+  'function latestServerTools(header) {',
+  '  for (const type of header.split(",").map(x => x.trim())) {',
+  '    const name = /^([a-z_]+)_\\d{8}$/.exec(type)?.[1];',
+  '    if (name && !name.startsWith("foldrun_")) latest.set(name, type);',
+  '  }',
+  '}',
 ].join('\n');
 
 const SERVER_TOOLS_FOR = [
@@ -51,10 +56,12 @@ const WEB_TOOLS_FOR = [
 
 const SOURCE = `${HEADLESS_BRANCH}\n${STREAM_FEED}\n${GATEWAY_RUNS}\n${SERVER_TOOLS_FOR}\n${WEB_TOOLS_FOR}\n`;
 
-const CORE_COMMON = `    const ok = { web_search: /^web_search_\\d{8}$/, web_fetch: /^web_fetch_\\d{8}$/, web_browse: /^foldrun_web_browse_\\d{8}$/ };\n`;
+const CORE_COMMON = `    const ok = { web_search: /^web_search_\\d{8}$/, web_fetch: /^web_fetch_\\d{8}$/, web_browse: /^web_browse_20251125$/ };\n`;
 
 const CORE_LOOP = [
   '        ...(announced !== null ? { serverTools: announced.split(",").map((x) => x.trim()).filter((x) => /^[a-z_]+_\\d{8}$/.test(x)) } : {}),',
+  '    const searchEnabled = options.toolSearch !== false',
+  '        && !(Array.isArray(options.disallowedTools) && options.disallowedTools.includes(SEARCH_NAME));',
   '    // Server tools first (FOL-304): the cache mark stays on the last client tool.',
   '    const tools = [',
   '        ...(o.serverTools ?? []),',
@@ -118,7 +125,7 @@ describe('bundled koder patches (outside-sandbox commands and tool input/output 
 describe('bundled koder patches (Anthropic tool search)', () => {
   it('keeps server-tool names with digits and offers tool_search when the gateway runs it', () => {
     const { source } = patchCommandsSource(SOURCE);
-    expect(source).toContain('/^[a-z][a-z0-9_]*_\\d{8}$/.test(x)');
+    expect(source).toContain('const name = /^([a-z][a-z0-9_]*)_\\d{8}$/.exec(type)?.[1];');
     expect(source).toContain('const toolSearch = await toolSearchToolsFor(s, gateway, w1);');
     expect(source).toContain('return [...web, ...docs, ...second, ...toolSearch];');
     expect(source).toContain('async function toolSearchToolsFor(s, gateway, why) {');
@@ -126,7 +133,7 @@ describe('bundled koder patches (Anthropic tool search)', () => {
   });
 
   it('patches the code session so a tool search shows its regex', () => {
-    const source = '  if (n === "web_fetch" || n === "web_browse" || n === "foldrun_extract") return str(q.url);\n  return str(q.query) || str(q.url);\n';
+    const source = '  if (n === "web_fetch" || n === "web_browse" || n === "file_extract") return str(q.url);\n  return str(q.query) || str(q.url);\n';
     const r = patchCodeSessionSource(source);
     expect(r.changed).toBe(true);
     expect(r.source).toContain(
@@ -146,7 +153,11 @@ describe('bundled koder patches (Anthropic tool search)', () => {
     expect(loop.changed).toBe(true);
     expect(loop.source).toContain('/^[a-z][a-z0-9_]*_\\d{8}$/.test(x)');
     expect(loop.source).toContain('const LOADED_ALWAYS = new Set(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]);');
-    expect(loop.source).toContain('...(toolSearch && !LOADED_ALWAYS.has(t.name) ? { defer_loading: true } : {}),');
+    expect(loop.source).toContain('...(deferred(t) ? { defer_loading: true } : {}),');
+    // The engine's own client-side tool_search steps aside when the gateway offers Anthropic's server tool.
+    expect(loop.source).toContain(
+      '&& !(o.serverTools ?? []).some((t) => t && typeof t.name === "string" && t.name.startsWith("tool_search"));',
+    );
     expect(patchCoreEngineLoopSource(loop.source).changed).toBe(false);
   });
 
@@ -170,23 +181,29 @@ describe('bundled koder patches (Anthropic tool search)', () => {
     const engine = await import(pathToFileURL(files[3]).href);
     const accepted = engine.serverToolsOf([{ type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' }]);
     expect(accepted).toEqual([{ type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' }]);
-    const req = engine.buildRequest(
+    const build = (serverTools: unknown[]) => engine.buildRequest(
       {
         model: 'claude-sonnet-5-6',
         systemPrompt: 'x',
         env: {},
-        serverTools: accepted,
+        serverTools,
         tools: [
           { name: 'Read', description: 'r', input_schema: { type: 'object' } },
           { name: 'web', description: 'w', input_schema: { type: 'object' } },
         ],
       },
       [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
-      false,
     );
+    const req = build(accepted);
     const web = req.tools.find((t: { name?: string }) => t.name === 'web');
     const read = req.tools.find((t: { name?: string }) => t.name === 'Read');
     expect(web?.defer_loading).toBe(true);
     expect(read?.defer_loading).toBeUndefined();
+    // The API refuses a tool with both: the cache mark sits on the last tool that is not deferred.
+    expect(web?.cache_control).toBeUndefined();
+    expect(read?.cache_control).toEqual({ type: 'ephemeral' });
+    const plain = build([]);
+    expect(plain.tools.at(-1)).toMatchObject({ name: 'web', cache_control: { type: 'ephemeral' } });
+    expect(plain.tools.at(-1).defer_loading).toBeUndefined();
   });
 });
