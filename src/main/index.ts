@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, ipcMain, Notification, powerMonitor, safeStorage, session, shell } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import { FoldrunOpenApiClient } from './cloud/openapi-client';
@@ -13,9 +14,9 @@ import { KoderCliOps } from './koder/cli-ops';
 import { ProcessTreeManager } from './koder/process-tree';
 import { SessionManager } from './koder/session-manager';
 import { StatusTracker } from './status/status-tracker';
-import { LocalScheduler } from './scheduler/local-scheduler';
+import { LocalScheduler, logRunError } from './scheduler/local-scheduler';
 import { SECRET_KEYS, type SafeCryptoAdapter, SecretStore } from './security/secret-store';
-import { buildCspHeader, validateExternalUrl } from './security/url-policy';
+import { buildCspHeader, isAppPage, validateExternalUrl } from './security/url-policy';
 import { spawnWithNodePty } from './terminal/node-pty-factory';
 import { TerminalManager } from './terminal/terminal-manager';
 import { SystemTrayManager } from './tray/system-tray';
@@ -45,20 +46,20 @@ function createCloudProjects(client: FoldrunOpenApiClient): CloudProjects & { in
     async listNames() {
       if (namesCache && Date.now() - namesCache.at < CLOUD_PROJECTS_TTL_MS) return namesCache.names;
       try {
-        const names = (await client.listWorkspaces()).map((w) => w.name);
+        const names = (await client.listProjects()).map((w) => w.name);
         namesCache = { at: Date.now(), names };
         return names;
       } catch {
         return null; // offline or no token: the bound name is passed through and koder says what it finds
       }
     },
-    async hasCoderAgent(workspace: string) {
-      const cached = coderCache.get(workspace);
+    async hasCoderAgent(project: string) {
+      const cached = coderCache.get(project);
       if (cached && Date.now() - cached.at < CLOUD_PROJECTS_TTL_MS) return cached.hasCoder;
       try {
-        const agents = await client.listAgents(workspace);
+        const agents = await client.listAgents(project);
         const hasCoder = agents.some((a) => a.name === 'coder');
-        coderCache.set(workspace, { at: Date.now(), hasCoder });
+        coderCache.set(project, { at: Date.now(), hasCoder });
         return hasCoder;
       } catch {
         return null;
@@ -92,6 +93,7 @@ function createCryptoAdapter(): SafeCryptoAdapter {
 
 function createMainWindow(): BrowserWindow {
   const isDev = Boolean(process.env['ELECTRON_RENDERER_URL']);
+  const rendererFile = path.join(__dirname, '../renderer/index.html');
   const win = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -120,10 +122,7 @@ function createMainWindow(): BrowserWindow {
   });
 
   win.webContents.on('will-navigate', (event, url) => {
-    const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
-    const isAllowedDev = isDev && rendererUrl && url.startsWith(rendererUrl);
-    const isAllowedProd = !isDev && url.startsWith('file://');
-    if (!isAllowedDev && !isAllowedProd) {
+    if (!isAppPage(url, process.env['ELECTRON_RENDERER_URL'] || pathToFileURL(rendererFile).href)) {
       event.preventDefault();
     }
   });
@@ -146,7 +145,7 @@ function createMainWindow(): BrowserWindow {
   if (isDev && process.env['ELECTRON_RENDERER_URL']) {
     void win.loadURL(process.env['ELECTRON_RENDERER_URL']);
   } else {
-    void win.loadFile(path.join(__dirname, '../renderer/index.html'));
+    void win.loadFile(rendererFile);
   }
 
   return win;
@@ -166,6 +165,8 @@ app.whenReady().then(() => {
   });
 
   const userDataDir = app.getPath('userData');
+  // The name on disk since the first release: renaming it would lose the files of existing chats.
+  const CHAT_DIR = 'chat-workspace';
   const db = openDatabase(path.join(userDataDir, 'koder.sqlite'));
   const repos = new KoderRepositories(db);
   const secretStore = new SecretStore(
@@ -207,6 +208,8 @@ app.whenReady().then(() => {
     () => {
       mainWindow?.webContents.send(IPC_CHANNELS.EVENT_AUTH_REQUIRED);
     },
+    fetch,
+    app.getVersion(),
   );
   const cloudProjects = createCloudProjects(apiClient);
 
@@ -228,7 +231,7 @@ app.whenReady().then(() => {
         mainWindow?.webContents.send(IPC_CHANNELS.EVENT_AUTH_REQUIRED);
       },
     },
-    path.join(userDataDir, 'chat-workspace'),
+    path.join(userDataDir, CHAT_DIR),
     cloudProjects,
   );
 
@@ -259,7 +262,7 @@ app.whenReady().then(() => {
     repos,
     spawn: spawnWithNodePty,
     getToken: () => secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN),
-    defaultDir: path.join(userDataDir, 'chat-workspace'),
+    defaultDir: path.join(userDataDir, CHAT_DIR),
     track: (pid, alive) => (alive ? processTree.register(pid) : processTree.unregister(pid)),
     killTree: (pid) => processTree.killProcessTree(pid),
     onData: (id, data) => mainWindow?.webContents.send(IPC_CHANNELS.EVENT_TERMINAL_DATA, { id, data }),
@@ -279,8 +282,8 @@ app.whenReady().then(() => {
     repos,
     sessionManager,
     getWindow: () => mainWindow,
-    chatDir: path.join(userDataDir, 'chat-workspace'),
-    runWorkspaceCheck: (wsPath) => cliOps.checkWorkspace(wsPath),
+    chatDir: path.join(userDataDir, CHAT_DIR),
+    runProjectCheck: (wsPath) => cliOps.checkProject(wsPath),
     getUpdaterStatus: () => autoUpdater?.getStatus() ?? { state: 'idle' },
     installUpdate: () =>
       autoUpdater ? autoUpdater.installIfIdle() : Promise.resolve({ installed: false }),
@@ -319,7 +322,7 @@ app.whenReady().then(() => {
 
   localScheduler.start();
   powerMonitor.on('resume', () => {
-    void localScheduler?.handleWakeOrStartup(Date.now());
+    localScheduler?.handleWakeOrStartup(Date.now()).catch(logRunError);
   });
 
   app.on('activate', () => {

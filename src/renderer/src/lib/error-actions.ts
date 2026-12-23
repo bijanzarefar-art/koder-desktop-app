@@ -4,7 +4,7 @@
  */
 
 /** The project name in "add it to <name>?": the Foldrun project exists but has no coder agent. */
-export function missingCoderWorkspace(error: string): string | null {
+export function missingCoderProject(error: string): string | null {
   return error.match(/add it to ([^\s?:]+)\?/i)?.[1] ?? null;
 }
 

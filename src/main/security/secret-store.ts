@@ -33,17 +33,26 @@ export class SecretStore {
       this.cache = typeof raw === 'object' && raw !== null ? raw : {};
     } catch {
       this.cache = {};
+      try {
+        // Set the unreadable file aside: the next setSecret would overwrite it.
+        fs.renameSync(this.filePath, `${this.filePath}.corrupt`);
+      } catch {
+        // it stays where it is
+      }
     }
   }
 
   private persist(): void {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.cache, null, 2), { mode: 0o600 });
+    // Written beside and renamed over, so a crash midway leaves the old file whole.
+    const tmp = `${this.filePath}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.cache, null, 2), { mode: 0o600 });
     try {
-      fs.chmodSync(this.filePath, 0o600);
+      fs.chmodSync(tmp, 0o600);
     } catch {
       // chmod best-effort on Windows
     }
+    fs.renameSync(tmp, this.filePath);
   }
 
   setSecret(key: SecretKeyName, value: string): void {

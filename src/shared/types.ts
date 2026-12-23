@@ -3,7 +3,7 @@ export type ThemeMode = 'light' | 'dark';
 export type TextDirection = 'rtl' | 'ltr';
 export type AppModule = 'chat' | 'code' | 'connectors' | 'skills' | 'flows' | 'schedules';
 
-export type WorkspaceMode = 'local' | 'cloud';
+export type ProjectMode = 'local' | 'cloud';
 export type PermissionPolicy = 'ask' | 'auto_approve';
 /** `default` (follow the app's default profile) or a spec such as `balanced`, `off`, `cpu=2,memory=4Gi`. */
 export type ResourcePreset = string;
@@ -14,12 +14,12 @@ export interface ResourceProfile {
   spec: string;
 }
 
-export interface WorkspaceRecord {
+export interface ProjectRecord {
   id: string;
   name: string;
   localPath: string;
-  cloudWorkspace: string | null;
-  defaultMode: WorkspaceMode;
+  cloudProject: string | null;
+  defaultMode: ProjectMode;
   permissionPolicy: PermissionPolicy;
   resourcePreset: ResourcePreset;
   localOnly: boolean;
@@ -29,11 +29,11 @@ export interface WorkspaceRecord {
   lastOpenedAt: number;
 }
 
-export interface CreateWorkspaceInput {
+export interface CreateProjectInput {
   name: string;
   localPath: string;
-  cloudWorkspace?: string | null;
-  defaultMode?: WorkspaceMode;
+  cloudProject?: string | null;
+  defaultMode?: ProjectMode;
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
   localOnly?: boolean;
@@ -41,11 +41,11 @@ export interface CreateWorkspaceInput {
   pinned?: boolean;
 }
 
-export interface UpdateWorkspaceInput {
+export interface UpdateProjectInput {
   id: string;
   name?: string;
-  cloudWorkspace?: string | null;
-  defaultMode?: WorkspaceMode;
+  cloudProject?: string | null;
+  defaultMode?: ProjectMode;
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
   localOnly?: boolean;
@@ -57,7 +57,7 @@ export type SessionMode = 'chat' | 'code';
 
 export interface SessionRecord {
   id: string;
-  workspaceId: string | null;
+  projectId: string | null;
   mode: SessionMode;
   title: string;
   koderContextId: string | null;
@@ -107,7 +107,7 @@ export type KoderStreamEvent =
       project?: string;
       agent?: string;
       folder?: string;
-      where?: WorkspaceMode;
+      where?: ProjectMode;
       version?: string;
     }
   | {
@@ -153,7 +153,7 @@ export type KoderStreamEvent =
       run_id?: string;
       cost_usd?: number;
       applied?: boolean;
-      where?: WorkspaceMode;
+      where?: ProjectMode;
       error?: string;
     };
 
@@ -172,8 +172,8 @@ export interface DiffFileEntry {
 
 export interface PendingDiffBundle {
   sessionId: string;
-  workspaceId: string;
-  workspacePath: string;
+  projectId: string;
+  projectPath: string;
   createdAt: number;
   files: DiffFileEntry[];
   isGitRepo: boolean;
@@ -184,7 +184,7 @@ export type MissedSchedulePolicy = 'skip' | 'run_once';
 export interface LocalScheduleRecord {
   id: string;
   name: string;
-  workspaceId: string;
+  projectId: string;
   prompt: string;
   cronExpr: string;
   timezone: string;
@@ -197,7 +197,7 @@ export interface LocalScheduleRecord {
 
 export interface CreateLocalScheduleInput {
   name: string;
-  workspaceId: string;
+  projectId: string;
   prompt: string;
   cronExpr: string;
   timezone?: string;
@@ -210,7 +210,7 @@ export interface CreateLocalScheduleInput {
 export interface UpdateLocalScheduleInput {
   id: string;
   name?: string;
-  workspaceId?: string;
+  projectId?: string;
   prompt?: string;
   cronExpr?: string;
   timezone?: string;
@@ -350,22 +350,21 @@ export interface RunSummary {
 export interface InboxItem {
   id: string;
   kind: 'approval' | 'question' | 'issue' | 'proposal' | 'run';
-  bucket: 'mine' | 'started' | 'team';
+  bucket: 'mine' | 'started' | 'organization';
   why?: string;
-  workspace: string;
+  project: string;
   title: string;
   detail: string;
   at: string;
   href?: string;
   read: boolean;
   dismissed: boolean;
-  runId?: string;
 }
 
 export interface CloudScheduleItem {
-  workspace: string;
+  project: string;
   flow: string;
-  cron: string;
+  schedule: string;
   timezone?: string;
   valid: boolean;
   upcoming: string[];
@@ -381,7 +380,7 @@ export interface AuthStatus {
   error?: string;
 }
 
-export interface CloudWorkspaceOption {
+export interface CloudProjectOption {
   name: string;
   description?: string;
   hasCoder: boolean;
@@ -405,7 +404,7 @@ export interface AppSettings {
   locale: AppLocale;
   theme: ThemeMode;
   serverUrl: string;
-  defaultCloudWorkspace: string | null;
+  defaultCloudProject: string | null;
   trayPaused: boolean;
   /** The spec projects follow when they are set to `default`. */
   defaultResources: string;
@@ -502,7 +501,7 @@ export interface RunDetail {
 }
 
 /** A project or a conversation, named by id: the app finds its folder itself. */
-export type FolderTarget = { kind: 'workspace' | 'session' | 'folder'; id: string };
+export type FolderTarget = { kind: 'project' | 'session' | 'folder'; id: string };
 
 /** One item of a folder being browsed (read-only). */
 export interface BrowseEntry {
@@ -603,7 +602,7 @@ export interface TeamMember {
   /** owner is shown, never set from here. */
   role: TeamRole | 'owner';
   /** null: every project. */
-  workspaces: string[] | null;
+  projects: string[] | null;
   joinedAt?: string;
 }
 
@@ -612,7 +611,7 @@ export interface TeamInvite {
   /** null: a link anyone may use. */
   email: string | null;
   role: string;
-  workspaces: string[] | null;
+  projects: string[] | null;
   status: string;
   expiresAt?: string;
 }
@@ -626,7 +625,7 @@ export interface TeamInviteInput {
   email: string;
   role: TeamRole;
   /** Omitted: every project. */
-  workspaces?: string[];
+  projects?: string[];
   send: boolean;
 }
 

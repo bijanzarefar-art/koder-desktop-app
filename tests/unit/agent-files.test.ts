@@ -21,10 +21,11 @@ describe('agent files', () => {
     expect(summarizeAgent('agents/x/agent.md', 'no front').hasFrontmatter).toBe(false);
   });
 
-  it('lists agents at the root and under workspaces/*', () => {
+  it('lists agents at the root and under projects/* (workspaces/* in older repositories)', () => {
     createAgent(root, '', 'alpha');
-    createAgent(root, 'workspaces/p1', 'beta');
-    expect(listAgents(root).map((a) => a.path)).toEqual(['agents/alpha/agent.md', 'workspaces/p1/agents/beta/agent.md']);
+    createAgent(root, 'projects/p1', 'beta');
+    createAgent(root, 'workspaces/old', 'gamma');
+    expect(listAgents(root).map((a) => a.path)).toEqual(['agents/alpha/agent.md', 'projects/p1/agents/beta/agent.md', 'workspaces/old/agents/gamma/agent.md']);
   });
 
   it('only allows agent.md paths and keeps name equal to folder', () => {

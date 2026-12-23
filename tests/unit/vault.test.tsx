@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseSecretList } from '../../src/main/cloud/openapi-client';
 import { VaultView } from '../../src/renderer/src/features/vault/VaultView';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import type { ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
@@ -19,16 +19,16 @@ describe('parseSecretList', () => {
 });
 
 describe('VaultView', () => {
-  const ws = { id: 'w1', name: 'shop', localPath: '/p' } as WorkspaceRecord;
+  const ws = { id: 'w1', name: 'shop', localPath: '/p' } as ProjectRecord;
 
   function setup() {
     const vault = {
-      list: vi.fn().mockResolvedValue([{ name: 'STRIPE_KEY', scope: 'workspace', sites: ['api.stripe.com'] }]),
+      list: vi.fn().mockResolvedValue([{ name: 'STRIPE_KEY', scope: 'project', sites: ['api.stripe.com'] }]),
       set: vi.fn().mockResolvedValue({ ok: true }),
       delete: vi.fn().mockResolvedValue({ ok: true }),
     };
     (window as unknown as { koderApi: unknown }).koderApi = { vault };
-    render(<I18nProvider initialLocale="en"><VaultView workspace={ws} /></I18nProvider>);
+    render(<I18nProvider initialLocale="en"><VaultView project={ws} /></I18nProvider>);
     return vault;
   }
 
@@ -48,7 +48,7 @@ describe('VaultView', () => {
     fireEvent.change(screen.getByTestId('vault-value'), { target: { value: 'sk-secret-123' } });
     expect((screen.getByTestId('vault-value') as HTMLInputElement).type).toBe('password');
     fireEvent.click(save);
-    await waitFor(() => expect(vault.set).toHaveBeenCalledWith({ workspaceName: 'shop', name: 'NEW_KEY', value: 'sk-secret-123' }));
+    await waitFor(() => expect(vault.set).toHaveBeenCalledWith({ projectName: 'shop', name: 'NEW_KEY', value: 'sk-secret-123' }));
     await waitFor(() => expect(screen.queryByTestId('vault-value')).toBeNull());
     expect(document.body.innerHTML).not.toContain('sk-secret-123');
   });
@@ -66,7 +66,7 @@ describe('VaultView', () => {
     fireEvent.click(await screen.findByTestId('secret-remove-STRIPE_KEY'));
     expect(vault.delete).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByTestId('vault-remove-confirm'));
-    await waitFor(() => expect(vault.delete).toHaveBeenCalledWith({ workspaceName: 'shop', name: 'STRIPE_KEY' }));
+    await waitFor(() => expect(vault.delete).toHaveBeenCalledWith({ projectName: 'shop', name: 'STRIPE_KEY' }));
     fireEvent.click(screen.getByTestId('vault-scope-account'));
     await waitFor(() => expect(vault.list).toHaveBeenLastCalledWith(null));
   });

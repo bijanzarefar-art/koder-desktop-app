@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/renderer/src/features/terminal/TerminalView', () => ({
-  TerminalView: ({ workspaceId, visible, inject }: { workspaceId: string | null; visible: boolean; inject?: { seq: number; text: string } | null }) => (
-    <div data-testid="fake-terminal" data-ws={workspaceId ?? ''} data-visible={String(visible)} data-inject={inject ? `${inject.seq}:${inject.text}` : ''} />
+  TerminalView: ({ projectId, visible, inject }: { projectId: string | null; visible: boolean; inject?: { seq: number; text: string } | null }) => (
+    <div data-testid="fake-terminal" data-ws={projectId ?? ''} data-visible={String(visible)} data-inject={inject ? `${inject.seq}:${inject.text}` : ''} />
   ),
 }));
 vi.mock('../../src/renderer/src/features/chat/ChatView', () => ({
@@ -30,12 +30,13 @@ if (!('PointerEvent' in window)) {
   };
 }
 
-const view = (workspace: { id: string } | null, session: { workspaceId: string | null } | null = null) => (
+const view = (project: { id: string } | null, session: { projectId: string | null } | null = null) => (
   <I18nProvider initialLocale="en">
     <CodeView
       {...({
-        activeWorkspace: workspace,
+        activeProject: project,
         activeSession: session,
+        liveState: { streaming: false, liveText: '', liveTools: [] },
         pendingDiff: null,
         diffDrawerOpen: false,
         onOpenDiffDrawer: () => {},
@@ -81,21 +82,21 @@ describe('terminal side panel in Code mode', () => {
   });
 
   it('opens in the folder the open conversation works in, even when another project is selected', () => {
-    const { rerender } = render(view({ id: 'selected' }, { workspaceId: 'other' }));
+    const { rerender } = render(view({ id: 'selected' }, { projectId: 'other' }));
     fireEvent.click(screen.getByTestId('terminal-toggle-btn'));
     expect(screen.getByTestId('fake-terminal').dataset.ws).toBe('other');
-    rerender(view({ id: 'selected' }, { workspaceId: 'third' })); // open another conversation: the terminal follows
+    rerender(view({ id: 'selected' }, { projectId: 'third' })); // open another conversation: the terminal follows
     expect(screen.getByTestId('fake-terminal').dataset.ws).toBe('third');
   });
 
   it('uses the chat folder (no project) for a conversation without one', () => {
-    render(view({ id: 'selected' }, { workspaceId: null }));
+    render(view({ id: 'selected' }, { projectId: null }));
     fireEvent.click(screen.getByTestId('terminal-toggle-btn'));
     expect(screen.getByTestId('fake-terminal').dataset.ws).toBe('');
   });
 
   it('opens the terminal and hands it the text when a code block is sent, again on a second send, never before', () => {
-    render(view({ id: 'a' }, { workspaceId: 'a' }));
+    render(view({ id: 'a' }, { projectId: 'a' }));
     expect(screen.queryByTestId('terminal-panel')).toBeNull();
     fireEvent.click(screen.getByTestId('fake-chat')); // "Send to terminal" from the chat
     expect(screen.getByTestId('terminal-panel')).toBeTruthy();
@@ -105,7 +106,7 @@ describe('terminal side panel in Code mode', () => {
   });
 
   it('has icon-only toggles for the terminal and the files, and the file panel opens next to the terminal', () => {
-    render(view({ id: 'a' }, { workspaceId: 'a' }));
+    render(view({ id: 'a' }, { projectId: 'a' }));
     expect(screen.getByTestId('terminal-toggle-btn').textContent).toBe('');
     expect(screen.getByTestId('terminal-toggle-btn').getAttribute('aria-label')).toBe('Terminal');
     expect(screen.getByTestId('explorer-toggle-btn').textContent).toBe('');

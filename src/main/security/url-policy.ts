@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:']);
 
 export function validateExternalUrl(rawUrl: string): URL {
@@ -20,6 +22,21 @@ export function isAllowedExternalUrl(rawUrl: string): boolean {
   try {
     validateExternalUrl(rawUrl);
     return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether the main window may navigate to `rawUrl`: only the app's own page. That is the dev server's origin, or the
+ * one packaged index.html. Any other page in this window would get the app's preload API.
+ */
+export function isAppPage(rawUrl: string, appUrl: string): boolean {
+  try {
+    const target = new URL(rawUrl);
+    const app = new URL(appUrl);
+    if (app.protocol !== 'file:') return target.origin === app.origin;
+    return target.protocol === 'file:' && fileURLToPath(target) === fileURLToPath(app);
   } catch {
     return false;
   }

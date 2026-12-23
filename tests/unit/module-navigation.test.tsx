@@ -13,17 +13,17 @@ function fakeApi() {
     id: 'w1',
     name: 'BareshDesign',
     localPath: '/tmp/baresh',
-    cloudWorkspace: null,
+    cloudProject: null,
     defaultMode: 'local',
     permissionPolicy: 'ask',
     resourcePreset: 'balanced',
     localOnly: false,
   };
-  const chat = { id: 'c1', workspaceId: 'w1', mode: 'chat', title: 'chat one', koderContextId: null, crashed: false };
-  const code = { id: 'k1', workspaceId: 'w1', mode: 'code', title: 'code one', koderContextId: null, crashed: false };
+  const chat = { id: 'c1', projectId: 'w1', mode: 'chat', title: 'chat one', koderContextId: null, crashed: false };
+  const code = { id: 'k1', projectId: 'w1', mode: 'code', title: 'code one', koderContextId: null, crashed: false };
   return {
     app: { getSettings: vi.fn(async () => ({ locale: 'en', theme: 'light' })) },
-    workspaces: { list: vi.fn(async () => [ws]), create: vi.fn(async () => ws), update: vi.fn(async () => ws), delete: vi.fn(ok) },
+    projects: { list: vi.fn(async () => [ws]), create: vi.fn(async () => ws), update: vi.fn(async () => ws), delete: vi.fn(ok) },
     sessions: {
       list: vi.fn(async () => [chat, code]),
       search: vi.fn(async () => [chat, code]),
@@ -54,10 +54,10 @@ function setup() {
 const selected = (id: string) => screen.getByTestId(id).getAttribute('aria-selected');
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
 
-describe('Flows and Schedules keep the workspace they were opened from', () => {
+describe('Flows and Schedules keep the project they were opened from', () => {
   it('keeps the Code tab, its projects and New project while browsing Flows and Schedules', async () => {
     const api = setup();
-    await waitFor(() => expect(api.workspaces.list).toHaveBeenCalled());
+    await waitFor(() => expect(api.projects.list).toHaveBeenCalled());
 
     fireEvent.click(screen.getByTestId('mode-switch-code'));
     expect(selected('mode-switch-code')).toBe('true');
@@ -81,7 +81,7 @@ describe('Flows and Schedules keep the workspace they were opened from', () => {
 
   it('keeps the Chat tab and chat recents when Flows is opened from Chat', async () => {
     const api = setup();
-    await waitFor(() => expect(api.workspaces.list).toHaveBeenCalled());
+    await waitFor(() => expect(api.projects.list).toHaveBeenCalled());
 
     fireEvent.click(screen.getByTestId('mode-switch-chat'));
     expect(selected('mode-switch-chat')).toBe('true');
@@ -96,9 +96,9 @@ describe('Flows and Schedules keep the workspace they were opened from', () => {
     expect(screen.queryByTestId('project-w1')).toBeNull();
   });
 
-  it('the top tabs still switch the workspace from Flows', async () => {
+  it('the top tabs still switch the project from Flows', async () => {
     const api = setup();
-    await waitFor(() => expect(api.workspaces.list).toHaveBeenCalled());
+    await waitFor(() => expect(api.projects.list).toHaveBeenCalled());
 
     fireEvent.click(screen.getByTestId('mode-switch-code'));
     fireEvent.click(screen.getByTestId('nav-schedules'));

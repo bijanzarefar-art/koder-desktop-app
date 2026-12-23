@@ -5,7 +5,7 @@ import { ApiProvider } from '../../src/renderer/src/api/ApiContext';
 import { FileExplorer } from '../../src/renderer/src/features/files/FileExplorer';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
 import { explorerTarget } from '../../src/renderer/src/lib/session-selection';
-import type { BrowsePreview, FolderTarget, SessionRecord, WorkspaceRecord } from '../../src/shared/types';
+import type { BrowsePreview, FolderTarget, SessionRecord, ProjectRecord } from '../../src/shared/types';
 import type { KoderDesktopApi } from '../../src/shared/ipc';
 
 afterEach(cleanup);
@@ -39,7 +39,7 @@ const show = (api: KoderDesktopApi, target: FolderTarget | null) => (
 );
 
 describe('FileExplorer', () => {
-  const target: FolderTarget = { kind: 'workspace', id: 'w1' };
+  const target: FolderTarget = { kind: 'project', id: 'w1' };
 
   it('lists the top level, opens a folder one level at a time and shows a file as text', async () => {
     const f = fakeApi();
@@ -101,7 +101,7 @@ describe('FileExplorer', () => {
 });
 
 describe('FileExplorer: changing folder', () => {
-  const home: FolderTarget = { kind: 'workspace', id: 'w1' };
+  const home: FolderTarget = { kind: 'project', id: 'w1' };
   it('shows where it is, goes up, chooses another folder, and comes back to the project folder', async () => {
     const f = fakeApi();
     render(show(f.api, home));
@@ -153,10 +153,10 @@ describe('FileExplorer: changing folder', () => {
 
 describe('explorerTarget', () => {
   const s = { id: 's1' } as SessionRecord;
-  const w = { id: 'w1' } as WorkspaceRecord;
+  const w = { id: 'w1' } as ProjectRecord;
   it('follows the open conversation, else the open project, else nothing', () => {
     expect(explorerTarget(s, w)).toEqual({ kind: 'session', id: 's1' });
-    expect(explorerTarget(null, w)).toEqual({ kind: 'workspace', id: 'w1' });
+    expect(explorerTarget(null, w)).toEqual({ kind: 'project', id: 'w1' });
     expect(explorerTarget(null, null)).toBeNull();
   });
 });

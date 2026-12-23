@@ -78,11 +78,11 @@ function Step({ step, defaultOpen }: { step: RunStepDetail; defaultOpen: boolean
 }
 
 export function RunDetailDialog({
-  workspaceName,
+  projectName,
   runId,
   onClose,
 }: {
-  workspaceName: string;
+  projectName: string;
   runId: string | null;
   onClose: () => void;
 }) {
@@ -95,14 +95,14 @@ export function RunDetailDialog({
   const load = useCallback(async () => {
     if (!runId || !api) return;
     try {
-      const d = await api.flows.getRun({ workspaceName, runId });
+      const d = await api.flows.getRun({ projectName, runId });
       setDetail(d);
       setError(null);
       if (isLiveStatus(d.status)) timer.current = setTimeout(() => void load(), 2500);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }
-  }, [runId, workspaceName, api]);
+  }, [runId, projectName, api]);
 
   useEffect(() => {
     setDetail(null);

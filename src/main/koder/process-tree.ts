@@ -38,6 +38,13 @@ export class ProcessTreeManager {
       detached: process.platform !== 'win32',
       windowsHide: true,
     });
+    // Whole characters: one split across two chunks (Persian, emoji) would break its JSON line.
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    // Without a listener a missing command would end the app. `close` still follows, so the caller settles as for any
+    // failed run; the reason reaches it as stderr text.
+    child.on('error', (err) => child.stderr.emit('data', `Could not run ${command}: ${err.message}\n`));
+    child.stdin.on('error', () => undefined);
     this.register(child.pid);
     child.once('exit', () => {
       this.unregister(child.pid);

@@ -2,14 +2,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import { ProjectSettingsPanel } from '../../src/renderer/src/features/workspaces/ProjectSettingsPanel';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import { ProjectSettingsPanel } from '../../src/renderer/src/features/projects/ProjectSettingsPanel';
+import type { ProjectRecord } from '../../src/shared/types';
 
-const base: WorkspaceRecord = {
+const base: ProjectRecord = {
   id: 'w1',
   name: 'Demo',
   localPath: '/tmp/demo',
-  cloudWorkspace: null,
+  cloudProject: null,
   defaultMode: 'local',
   permissionPolicy: 'ask',
   resourcePreset: 'balanced',
@@ -24,7 +24,7 @@ describe('project setting: commands outside the sandbox in chat', () => {
     const onUpdate = vi.fn();
     render(
       <I18nProvider initialLocale="en">
-        <ProjectSettingsPanel workspace={base} onUpdate={onUpdate} />
+        <ProjectSettingsPanel project={base} onUpdate={onUpdate} />
       </I18nProvider>,
     );
     const toggle = screen.getByTestId('outside-sandbox-toggle');
@@ -38,7 +38,7 @@ describe('project setting: commands outside the sandbox in chat', () => {
     const onUpdate = vi.fn();
     render(
       <I18nProvider initialLocale="fa">
-        <ProjectSettingsPanel workspace={{ ...base, allowOutsideSandbox: false }} onUpdate={onUpdate} />
+        <ProjectSettingsPanel project={{ ...base, allowOutsideSandbox: false }} onUpdate={onUpdate} />
       </I18nProvider>,
     );
     const toggle = screen.getByTestId('outside-sandbox-toggle');

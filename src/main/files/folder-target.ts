@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { FolderTarget } from '../../shared/types';
 import { resolveInside } from './browse';
 import type { PickedFolders } from './folder-registry';
-import type { SessionStore, WorkspaceLookup } from '../ports/stores';
+import type { SessionStore, ProjectLookup } from '../ports/stores';
 
 /**
  * The folder a project or a conversation works in. The renderer names the project or conversation, never a path,
@@ -11,7 +11,7 @@ import type { SessionStore, WorkspaceLookup } from '../ports/stores';
  */
 export function resolveFolderTarget(
   target: FolderTarget,
-  repos: WorkspaceLookup & Pick<SessionStore, 'getSession'>,
+  repos: ProjectLookup & Pick<SessionStore, 'getSession'>,
   chatDir: string,
   picked?: PickedFolders,
 ): string {
@@ -20,14 +20,14 @@ export function resolveFolderTarget(
     const chosen = picked?.get(target.id);
     if (!chosen) throw new Error('Folder not found');
     dir = chosen;
-  } else if (target.kind === 'workspace') {
-    const ws = repos.getWorkspace(target.id);
+  } else if (target.kind === 'project') {
+    const ws = repos.getProject(target.id);
     if (!ws) throw new Error('Project not found');
     dir = ws.localPath;
   } else {
     const session = repos.getSession(target.id);
     if (!session) throw new Error('Conversation not found');
-    const ws = session.workspaceId ? repos.getWorkspace(session.workspaceId) : null;
+    const ws = session.projectId ? repos.getProject(session.projectId) : null;
     dir = ws ? ws.localPath : chatDir;
     if (!ws) fs.mkdirSync(dir, { recursive: true });
   }
@@ -39,7 +39,7 @@ export function resolveFolderTarget(
 export function resolveFolderToOpen(
   target: FolderTarget,
   rel: string,
-  repos: WorkspaceLookup & Pick<SessionStore, 'getSession'>,
+  repos: ProjectLookup & Pick<SessionStore, 'getSession'>,
   chatDir: string,
   picked?: PickedFolders,
 ): string {

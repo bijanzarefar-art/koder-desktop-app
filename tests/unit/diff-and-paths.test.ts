@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiffEngine } from '../../src/main/koder/diff-engine';
-import { normalizeLineEndings, resolveKoderEntry } from '../../src/main/koder/paths';
+import { koderVersion, normalizeLineEndings, resolveKoderEntry } from '../../src/main/koder/paths';
 
 const tempDirs: string[] = [];
 
@@ -35,8 +35,42 @@ describe('DiffEngine & Path utilities', () => {
     expect(bundle!.files.find((f) => f.path === 'added.ts')?.status).toBe('added');
 
     engine.rejectAndRevert('sess-1');
-    expect(fs.readFileSync(targetFile, 'utf8')).toBe('line1\nline2\n');
+    expect(fs.readFileSync(targetFile, 'utf8')).toBe('line1\r\nline2\r\n');
     expect(fs.existsSync(path.join(base, 'added.ts'))).toBe(false);
+  });
+
+  it('never deletes a file that existed before the turn, and restores bytes that are not UTF-8', async () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-many-'));
+    tempDirs.push(base);
+    const count = 1520; // more than a snapshot reads
+    for (let i = 0; i < count; i += 1) fs.writeFileSync(path.join(base, `f${i}.txt`), `${i}\n`);
+    fs.writeFileSync(path.join(base, 'big.txt'), 'x'.repeat(600 * 1024));
+    const legacyBytes = Buffer.from([0xd3, 0xe1, 0xc7, 0xe3, 0x0d, 0x0a]); // windows-1256
+
+    // A small folder of its own for the bytes check: past the limit it would not be read.
+    const small = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-small-'));
+    tempDirs.push(small);
+    fs.writeFileSync(path.join(small, 'legacy.txt'), legacyBytes);
+
+    const engine = new DiffEngine();
+    await engine.capturePreTurnSnapshot('many', base);
+    await engine.capturePreTurnSnapshot('small', small);
+    // The turn frees room under the limit, shrinks the large file and adds one of its own.
+    for (let i = 0; i < 100; i += 1) fs.rmSync(path.join(base, `f${i}.txt`));
+    fs.writeFileSync(path.join(base, 'big.txt'), 'small now');
+    fs.writeFileSync(path.join(base, 'new.txt'), 'new');
+    fs.writeFileSync(path.join(small, 'legacy.txt'), 'changed');
+
+    const bundle = await engine.computePostTurnDiff('many', 'p', base);
+    expect(bundle!.files.filter((f) => f.status === 'added').map((f) => f.path)).toEqual(['new.txt']);
+    engine.rejectAndRevert('many');
+    expect(fs.existsSync(path.join(base, 'new.txt'))).toBe(false);
+    expect(fs.existsSync(path.join(base, 'big.txt'))).toBe(true);
+    for (let i = 100; i < count; i += 1) expect(fs.existsSync(path.join(base, `f${i}.txt`)), `f${i}`).toBe(true);
+
+    await engine.computePostTurnDiff('small', 'p', small);
+    engine.rejectAndRevert('small');
+    expect(fs.readFileSync(path.join(small, 'legacy.txt')).equals(legacyBytes)).toBe(true);
   });
 
   it('normalizes CRLF line endings and resolves koder entry precedence', () => {
@@ -49,5 +83,10 @@ describe('DiffEngine & Path utilities', () => {
     fs.writeFileSync(binPath, '// stub', 'utf8');
 
     expect(resolveKoderEntry({ resourcesPath: dir, envPath: '' })).toBe(binPath);
+
+    expect(koderVersion(binPath)).toBeNull();
+    fs.writeFileSync(path.join(dir, 'koder', 'package.json'), '{"version":"1.2.3"}');
+    expect(koderVersion(binPath)).toBe('1.2.3');
+    expect(koderVersion('koder')).toBeNull();
   });
 });

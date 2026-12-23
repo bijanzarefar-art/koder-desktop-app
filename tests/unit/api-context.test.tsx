@@ -19,7 +19,7 @@ describe('ApiProvider', () => {
     render(
       <ApiProvider api={api}>
         <I18nProvider initialLocale="en">
-          <ModelPicker workspaceId="w" />
+          <ModelPicker projectId="w" />
         </I18nProvider>
       </ApiProvider>,
     );

@@ -21,10 +21,12 @@ export function listAgents(root: string): AgentFileSummary[] {
     }
   };
   scan('');
-  const wsDir = path.join(root, 'workspaces');
-  if (fs.existsSync(wsDir)) {
-    for (const d of fs.readdirSync(wsDir, { withFileTypes: true })) {
-      if (d.isDirectory() && !d.name.startsWith('.')) scan(`workspaces/${d.name}`);
+  // foldrun repositories made before the rename keep their projects in workspaces/.
+  for (const parent of ['projects', 'workspaces']) {
+    const parentDir = path.join(root, parent);
+    if (!fs.existsSync(parentDir)) continue;
+    for (const d of fs.readdirSync(parentDir, { withFileTypes: true })) {
+      if (d.isDirectory() && !d.name.startsWith('.')) scan(`${parent}/${d.name}`);
     }
   }
   return found.sort((a, b) => a.path.localeCompare(b.path));

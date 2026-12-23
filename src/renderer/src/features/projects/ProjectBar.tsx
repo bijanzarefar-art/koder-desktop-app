@@ -11,11 +11,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import type {
-  CreateWorkspaceInput,
+  CreateProjectInput,
   PermissionPolicy,
   ResourcePreset,
-  WorkspaceMode,
-  WorkspaceRecord,
+  ProjectMode,
+  ProjectRecord,
 } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
@@ -25,59 +25,59 @@ import { Input } from '@renderer/components/ui/input';
 import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { ProjectSetupModal } from './ProjectSetupModal';
 
-interface WorkspaceBarProps {
-  workspaces: WorkspaceRecord[];
-  activeWorkspace: WorkspaceRecord | null;
+interface ProjectBarProps {
+  projects: ProjectRecord[];
+  activeProject: ProjectRecord | null;
   connected?: boolean;
-  onSelectWorkspace: (id: string) => void;
+  onSelectProject: (id: string) => void;
   onOpenFolder: () => void;
-  onCreateWorkspace?: (input: CreateWorkspaceInput) => Promise<void> | void;
-  onUpdateWorkspace: (patch: {
+  onCreateProject?: (input: CreateProjectInput) => Promise<void> | void;
+  onUpdateProject: (patch: {
     id: string;
     name?: string;
-    cloudWorkspace?: string | null;
-    defaultMode?: WorkspaceMode;
+    cloudProject?: string | null;
+    defaultMode?: ProjectMode;
     permissionPolicy?: PermissionPolicy;
     resourcePreset?: ResourcePreset;
     pinned?: boolean;
   }) => Promise<void> | void;
-  onDeleteWorkspace: (id: string) => void;
-  onRunCheck?: (workspacePath: string) => void;
+  onDeleteProject: (id: string) => void;
+  onRunCheck?: (projectPath: string) => void;
 }
 
-export function WorkspaceBar({
-  workspaces,
-  activeWorkspace,
+export function ProjectBar({
+  projects,
+  activeProject,
   connected = false,
-  onSelectWorkspace,
+  onSelectProject,
   onOpenFolder,
-  onCreateWorkspace,
-  onUpdateWorkspace,
-  onDeleteWorkspace,
+  onCreateProject,
+  onUpdateProject,
+  onDeleteProject,
   onRunCheck,
-}: WorkspaceBarProps) {
+}: ProjectBarProps) {
   const { t } = useI18n();
   const [confirmAutoOpen, setConfirmAutoOpen] = useState(false);
   const [confirmCloudOpen, setConfirmCloudOpen] = useState(false);
-  const [cloudInput, setCloudInput] = useState(activeWorkspace?.cloudWorkspace ?? '');
+  const [cloudInput, setCloudInput] = useState(activeProject?.cloudProject ?? '');
   const [projectModalOpen, setProjectModalOpen] = useState(false);
-  const [editingProject, setEditingProject] = useState<WorkspaceRecord | null>(null);
+  const [editingProject, setEditingProject] = useState<ProjectRecord | null>(null);
 
   const handlePermissionToggle = () => {
-    if (!activeWorkspace) return;
-    if (activeWorkspace.permissionPolicy === 'ask') {
+    if (!activeProject) return;
+    if (activeProject.permissionPolicy === 'ask') {
       setConfirmAutoOpen(true);
     } else {
-      void onUpdateWorkspace({ id: activeWorkspace.id, permissionPolicy: 'ask' });
+      void onUpdateProject({ id: activeProject.id, permissionPolicy: 'ask' });
     }
   };
 
   const handleModeToggle = () => {
-    if (!activeWorkspace) return;
-    if (activeWorkspace.defaultMode === 'local') {
+    if (!activeProject) return;
+    if (activeProject.defaultMode === 'local') {
       setConfirmCloudOpen(true);
     } else {
-      void onUpdateWorkspace({ id: activeWorkspace.id, defaultMode: 'local' });
+      void onUpdateProject({ id: activeProject.id, defaultMode: 'local' });
     }
   };
 
@@ -109,31 +109,31 @@ export function WorkspaceBar({
           <span>{t.common.openFolder}</span>
         </Button>
 
-        {workspaces.length > 0 ? (
+        {projects.length > 0 ? (
           <select
-            aria-label={t.common.selectWorkspace}
-            data-testid="workspace-selector"
-            value={activeWorkspace?.id ?? ''}
-            onChange={(e) => onSelectWorkspace(e.target.value)}
+            aria-label={t.common.selectProject}
+            data-testid="project-selector"
+            value={activeProject?.id ?? ''}
+            onChange={(e) => onSelectProject(e.target.value)}
             className="h-8 max-w-52 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35"
           >
-            {workspaces.map((ws) => (
+            {projects.map((ws) => (
               <option key={ws.id} value={ws.id}>
                 {ws.name}
               </option>
             ))}
           </select>
         ) : (
-          <span className="text-xs text-muted-foreground">{t.common.noWorkspace}</span>
+          <span className="text-xs text-muted-foreground">{t.common.noProject}</span>
         )}
 
-        {activeWorkspace && (
+        {activeProject && (
           <>
-            <BdiToken className="max-w-60 truncate text-[11px]">{activeWorkspace.localPath}</BdiToken>
-            {activeWorkspace.cloudWorkspace && (
+            <BdiToken className="max-w-60 truncate text-[11px]">{activeProject.localPath}</BdiToken>
+            {activeProject.cloudProject && (
               <Badge variant="outline" className="text-[11px]">
                 <Cloud className="h-3 w-3 text-primary" />
-                <BdiToken className="bg-transparent p-0">{activeWorkspace.cloudWorkspace}</BdiToken>
+                <BdiToken className="bg-transparent p-0">{activeProject.cloudProject}</BdiToken>
               </Badge>
             )}
             <Button
@@ -143,7 +143,7 @@ export function WorkspaceBar({
               data-testid="edit-project-btn"
               aria-label="Project settings"
               onClick={() => {
-                setEditingProject(activeWorkspace);
+                setEditingProject(activeProject);
                 setProjectModalOpen(true);
               }}
             >
@@ -152,10 +152,10 @@ export function WorkspaceBar({
             <Button
               type="button"
               size="icon"
-              variant={activeWorkspace.pinned ? 'secondary' : 'ghost'}
-              aria-label="Pin workspace"
+              variant={activeProject.pinned ? 'secondary' : 'ghost'}
+              aria-label="Pin project"
               onClick={() =>
-                void onUpdateWorkspace({ id: activeWorkspace.id, pinned: !activeWorkspace.pinned })
+                void onUpdateProject({ id: activeProject.id, pinned: !activeProject.pinned })
               }
             >
               <Pin className="h-3.5 w-3.5" />
@@ -165,7 +165,7 @@ export function WorkspaceBar({
               size="icon"
               variant="ghost"
               aria-label={t.common.delete}
-              onClick={() => onDeleteWorkspace(activeWorkspace.id)}
+              onClick={() => onDeleteProject(activeProject.id)}
             >
               <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
             </Button>
@@ -173,7 +173,7 @@ export function WorkspaceBar({
         )}
       </div>
 
-      {activeWorkspace && (
+      {activeProject && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/60 p-0.5">
             <button
@@ -182,7 +182,7 @@ export function WorkspaceBar({
               onClick={handleModeToggle}
               className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer hover:bg-card"
             >
-              {activeWorkspace.defaultMode === 'local' ? (
+              {activeProject.defaultMode === 'local' ? (
                 <>
                   <Laptop className="h-3.5 w-3.5 text-primary" />
                   <span>{t.common.local}</span>
@@ -202,22 +202,22 @@ export function WorkspaceBar({
             onClick={handlePermissionToggle}
             className="cursor-pointer"
             title={
-              activeWorkspace.permissionPolicy === 'ask'
+              activeProject.permissionPolicy === 'ask'
                 ? t.code.permissionAskDesc
                 : t.code.permissionAutoDesc
             }
           >
             <Badge
-              variant={activeWorkspace.permissionPolicy === 'ask' ? 'success' : 'warning'}
+              variant={activeProject.permissionPolicy === 'ask' ? 'success' : 'warning'}
               className="px-2.5 py-1"
             >
-              {activeWorkspace.permissionPolicy === 'ask' ? (
+              {activeProject.permissionPolicy === 'ask' ? (
                 <ShieldCheck className="h-3.5 w-3.5" />
               ) : (
                 <ShieldAlert className="h-3.5 w-3.5" />
               )}
               <span>
-                {activeWorkspace.permissionPolicy === 'ask'
+                {activeProject.permissionPolicy === 'ask'
                   ? t.common.ask
                   : t.common.autoApprove}
               </span>
@@ -226,10 +226,10 @@ export function WorkspaceBar({
 
           <select
             aria-label={t.code.resourceLimit}
-            value={activeWorkspace.resourcePreset}
+            value={activeProject.resourcePreset}
             onChange={(e) =>
-              void onUpdateWorkspace({
-                id: activeWorkspace.id,
+              void onUpdateProject({
+                id: activeProject.id,
                 resourcePreset: e.target.value as ResourcePreset,
               })
             }
@@ -246,7 +246,7 @@ export function WorkspaceBar({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => onRunCheck(activeWorkspace.localPath)}
+              onClick={() => onRunCheck(activeProject.localPath)}
             >
               {t.code.runCheck}
             </Button>
@@ -258,13 +258,13 @@ export function WorkspaceBar({
         open={projectModalOpen}
         onOpenChange={setProjectModalOpen}
         connected={connected}
-        editingWorkspace={editingProject}
+        editingProject={editingProject}
         onCreateProject={async (input) => {
-          if (onCreateWorkspace) {
-            await onCreateWorkspace(input);
+          if (onCreateProject) {
+            await onCreateProject(input);
           }
         }}
-        onUpdateProject={onUpdateWorkspace}
+        onUpdateProject={onUpdateProject}
       />
 
       <Dialog open={confirmAutoOpen} onOpenChange={setConfirmAutoOpen}>
@@ -279,9 +279,9 @@ export function WorkspaceBar({
               variant="destructive"
               data-testid="confirm-auto-approve-btn"
               onClick={() => {
-                if (activeWorkspace) {
-                  void onUpdateWorkspace({
-                    id: activeWorkspace.id,
+                if (activeProject) {
+                  void onUpdateProject({
+                    id: activeProject.id,
                     permissionPolicy: 'auto_approve',
                   });
                 }
@@ -300,7 +300,7 @@ export function WorkspaceBar({
             <p className="text-sm text-muted-foreground text-start">{t.code.cloudSwitchBody}</p>
             <Input
               dir="ltr"
-              placeholder="foldrun-workspace-name"
+              placeholder="foldrun-project-name"
               value={cloudInput}
               onChange={(e) => setCloudInput(e.target.value)}
             />
@@ -312,11 +312,11 @@ export function WorkspaceBar({
                 type="button"
                 data-testid="confirm-cloud-switch-btn"
                 onClick={() => {
-                  if (activeWorkspace) {
-                    void onUpdateWorkspace({
-                      id: activeWorkspace.id,
+                  if (activeProject) {
+                    void onUpdateProject({
+                      id: activeProject.id,
                       defaultMode: 'cloud',
-                      cloudWorkspace: cloudInput.trim() || activeWorkspace.name,
+                      cloudProject: cloudInput.trim() || activeProject.name,
                     });
                   }
                   setConfirmCloudOpen(false);

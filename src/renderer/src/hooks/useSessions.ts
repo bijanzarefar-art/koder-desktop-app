@@ -5,7 +5,7 @@ import type {
   PendingDiffBundle,
   RendererStreamPacket,
   SessionRecord,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '@shared/types';
 import { useApi } from '../api/ApiContext';
 import { applyStreamEvent, EMPTY_LIVE, type LiveStreamState } from '../features/chat/live-stream';
@@ -13,8 +13,8 @@ import { pickActiveSession, sessionsForPage } from '../lib/session-selection';
 
 export interface UseSessionsOptions {
   activeModule: AppModule;
-  activeWorkspace: WorkspaceRecord | null;
-  selectWorkspace: (id: string) => void;
+  activeProject: ProjectRecord | null;
+  selectProject: (id: string) => void;
   assistantDefault: boolean;
   /** A session was opened from outside the page (a notification): leave Settings if it was open. */
   onOpenSession: () => void;
@@ -23,11 +23,12 @@ export interface UseSessionsOptions {
 /** The conversations: the list and search, the open one, its messages, live stream and pending diff. */
 export function useSessions(opts: UseSessionsOptions) {
   const api = useApi();
-  const { activeModule, activeWorkspace, selectWorkspace, assistantDefault } = opts;
+  const { activeModule, activeProject, selectProject, assistantDefault } = opts;
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [messagesBySession, setMessagesBySession] = useState<Record<string, MessageRecord[]>>({});
   const [liveBySession, setLiveBySession] = useState<Record<string, LiveStreamState>>({});
+  const [diffError, setDiffError] = useState<string | null>(null);
   const [pendingDiffBySession, setPendingDiffBySession] = useState<Record<string, PendingDiffBundle>>({});
   const [diffDrawerOpen, setDiffDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,8 +41,8 @@ export function useSessions(opts: UseSessionsOptions) {
 
   const pageMode = activeModule === 'code' ? 'code' : 'chat';
   const filteredSessions = useMemo(
-    () => sessionsForPage(sessions, pageMode, activeWorkspace),
-    [sessions, pageMode, activeWorkspace],
+    () => sessionsForPage(sessions, pageMode, activeProject),
+    [sessions, pageMode, activeProject],
   );
   const activeSession = useMemo(
     () => pickActiveSession(filteredSessions, activeSessionId),
@@ -79,6 +80,7 @@ export function useSessions(opts: UseSessionsOptions) {
     });
     const unsubDiff = api.events.onDiffReady((bundle) => {
       setPendingDiffBySession((prev) => ({ ...prev, [bundle.sessionId]: bundle }));
+      setDiffError(null);
       setDiffDrawerOpen(true);
     });
     const unsubOpen = api.events.onOpenSession((id) => {
@@ -101,11 +103,11 @@ export function useSessions(opts: UseSessionsOptions) {
     void refreshSessions(q);
   };
 
-  const createSession = async (assistantMode: boolean, workspaceId?: string) => {
+  const createSession = async (assistantMode: boolean, projectId?: string) => {
     if (!api) return;
-    if (workspaceId) selectWorkspace(workspaceId);
+    if (projectId) selectProject(projectId);
     const created = await api.sessions.create({
-      workspaceId: workspaceId ?? activeWorkspace?.id ?? null,
+      projectId: projectId ?? activeProject?.id ?? null,
       mode: pageMode,
       title: `${pageMode === 'code' ? 'Code' : 'Chat'} · ${new Date().toLocaleTimeString()}`,
       assistantMode,
@@ -132,7 +134,7 @@ export function useSessions(opts: UseSessionsOptions) {
     let target = activeSession;
     if (!target) {
       target = await api.sessions.create({
-        workspaceId: activeWorkspace?.id ?? null,
+        projectId: activeProject?.id ?? null,
         mode: pageMode,
         title: text.slice(0, 48),
         assistantMode: assistantDefault,
@@ -160,7 +162,13 @@ export function useSessions(opts: UseSessionsOptions) {
 
   const settleDiff = async (sessionId: string, decide: 'approveDiff' | 'rejectDiff') => {
     if (!api) return;
-    await api.sessions[decide](sessionId);
+    setDiffError(null);
+    try {
+      await api.sessions[decide](sessionId);
+    } catch (e) {
+      setDiffError(e instanceof Error ? e.message : 'Failed');
+      return;
+    }
     setPendingDiffBySession((prev) => {
       const copy = { ...prev };
       delete copy[sessionId];
@@ -186,6 +194,7 @@ export function useSessions(opts: UseSessionsOptions) {
     rejectDiff: (id: string) => settleDiff(id, 'rejectDiff'),
     diffDrawerOpen,
     setDiffDrawerOpen,
+    diffError,
     activeMessages: activeSession ? (messagesBySession[activeSession.id] ?? []) : [],
     activeLive: activeSession ? (liveBySession[activeSession.id] ?? EMPTY_LIVE) : EMPTY_LIVE,
     activePendingDiff: activeSession ? (pendingDiffBySession[activeSession.id] ?? null) : null,

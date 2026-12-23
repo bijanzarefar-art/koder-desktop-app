@@ -87,10 +87,10 @@ describe('composer extras', () => {
       <I18nProvider initialLocale="en">
         <ChatView
           mode="chat" activeSession={session} messages={messages}
-          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} workspaces={[ws]} activeWorkspace={ws}
-          assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} projects={[ws]} activeProject={ws}
+          assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
           onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-          onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+          onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
           onAppCommand={() => undefined} onSendMessage={() => undefined} onCancelTurn={() => undefined}
           onResumeSession={() => undefined}
         />
@@ -126,10 +126,10 @@ describe('plus menu', () => {
       <I18nProvider initialLocale="en">
         <ChatView
           mode="chat" activeSession={null} messages={[]}
-          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} workspaces={[ws]} activeWorkspace={ws}
-          assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} projects={[ws]} activeProject={ws}
+          assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
           onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-          onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+          onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
           onAppCommand={onAppCommand} onSendMessage={() => undefined} onCancelTurn={() => undefined}
           onResumeSession={() => undefined}
         />
@@ -157,10 +157,10 @@ describe('plus menu skills', () => {
       <I18nProvider initialLocale="en">
         <ChatView
           mode="chat" activeSession={null} messages={[]}
-          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={skills as never} workspaces={[ws]} activeWorkspace={ws}
-          assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={skills as never} projects={[ws]} activeProject={ws}
+          assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
           onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-          onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+          onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
           onAppCommand={onAppCommand} onSendMessage={() => undefined} onCancelTurn={() => undefined}
           onResumeSession={() => undefined}
         />
@@ -204,10 +204,10 @@ describe('sent history', () => {
       <I18nProvider initialLocale="en">
         <ChatView
           mode="chat" activeSession={null} messages={[msg('user', 'first'), msg('assistant', 'ok'), msg('user', 'second')]}
-          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} workspaces={[ws]} activeWorkspace={ws}
-          assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} projects={[ws]} activeProject={ws}
+          assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
           onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-          onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+          onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
           onAppCommand={() => undefined} onSendMessage={() => undefined} onCancelTurn={() => undefined}
           onResumeSession={() => undefined}
         />

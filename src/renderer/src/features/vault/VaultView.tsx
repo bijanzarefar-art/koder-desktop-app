@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import type { SecretEntry, WorkspaceRecord } from '@shared/types';
+import type { SecretEntry, ProjectRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { Button } from '@renderer/components/ui/button';
@@ -9,13 +9,13 @@ import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
 import { useApi } from '../../api/ApiContext';
 
-type Scope = 'workspace' | 'account';
+type Scope = 'project' | 'account';
 const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
-export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) {
+export function VaultView({ project }: { project: ProjectRecord | null }) {
   const api = useApi();
   const { t } = useI18n();
-  const [scope, setScope] = useState<Scope>(workspace ? 'workspace' : 'account');
+  const [scope, setScope] = useState<Scope>(project ? 'project' : 'account');
   const [secrets, setSecrets] = useState<SecretEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
 
-  const wsName = scope === 'workspace' ? (workspace?.name ?? null) : null;
+  const wsName = scope === 'project' ? (project?.name ?? null) : null;
 
   const refresh = useCallback(async () => {
     if (!api) return;
@@ -56,7 +56,7 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
     if (!api) return;
     setSaving(true);
     try {
-      await api.vault.set({ workspaceName: wsName, name, value });
+      await api.vault.set({ projectName: wsName, name, value });
       closeAdd();
       setError(null);
       await refresh();
@@ -73,7 +73,7 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
     const target = removing;
     setRemoving(null);
     try {
-      await api.vault.delete({ workspaceName: wsName, name: target });
+      await api.vault.delete({ projectName: wsName, name: target });
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
@@ -84,20 +84,20 @@ export function VaultView({ workspace }: { workspace: WorkspaceRecord | null }) 
     <div className="space-y-3 text-start" data-testid="vault-view">
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-border p-0.5">
-          {(['workspace', 'account'] as const).map((s) => (
+          {(['project', 'account'] as const).map((s) => (
             <button
               key={s}
               type="button"
               data-testid={`vault-scope-${s}`}
-              disabled={s === 'workspace' && !workspace}
+              disabled={s === 'project' && !project}
               onClick={() => setScope(s)}
               className={cn('rounded-md px-3 py-1 text-xs cursor-pointer disabled:opacity-40', scope === s ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
             >
-              {s === 'workspace' ? t.vault.project : t.vault.account}
+              {s === 'project' ? t.vault.project : t.vault.account}
             </button>
           ))}
         </div>
-        <span className="text-[11px] text-muted-foreground">{scope === 'workspace' ? t.vault.projectHint : t.vault.accountHint}</span>
+        <span className="text-[11px] text-muted-foreground">{scope === 'project' ? t.vault.projectHint : t.vault.accountHint}</span>
         <div className="ms-auto flex gap-1.5">
           <Button type="button" size="icon" variant="ghost" aria-label={t.common.refresh} onClick={() => void refresh()}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}

@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
 import { MarkdownMessage } from '../../src/renderer/src/components/MarkdownMessage';
-import { WorkspaceBar } from '../../src/renderer/src/features/workspaces/WorkspaceBar';
+import { ProjectBar } from '../../src/renderer/src/features/projects/ProjectBar';
 import { DiffApprovalDrawer } from '../../src/renderer/src/features/code/DiffApprovalDrawer';
 import type { KoderDesktopApi } from '../../src/shared/ipc';
-import type { PendingDiffBundle, WorkspaceRecord } from '../../src/shared/types';
+import type { PendingDiffBundle, ProjectRecord } from '../../src/shared/types';
 
-describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
+describe('Chat, Code, Project & Diff Approval Drawer UI', () => {
   it('renders RTL prose with dir="auto", <bdi dir="ltr"> inline tokens, and LTR fenced code blocks', () => {
     const { container } = render(
       <I18nProvider initialLocale="fa">
@@ -26,13 +26,13 @@ describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
     expect(codeBox?.textContent).toContain('const x = 1;');
   });
 
-  it('requires explicit confirmation modal before switching workspace from Ask to Auto-approve', () => {
+  it('requires explicit confirmation modal before switching project from Ask to Auto-approve', () => {
     const onUpdate = vi.fn();
-    const ws: WorkspaceRecord = {
+    const ws: ProjectRecord = {
       id: 'w1',
       name: 'Demo',
       localPath: '/tmp/demo',
-      cloudWorkspace: null,
+      cloudProject: null,
       defaultMode: 'local',
       permissionPolicy: 'ask',
       resourcePreset: 'balanced',
@@ -44,13 +44,13 @@ describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
 
     render(
       <I18nProvider initialLocale="en">
-        <WorkspaceBar
-          workspaces={[ws]}
-          activeWorkspace={ws}
-          onSelectWorkspace={() => undefined}
+        <ProjectBar
+          projects={[ws]}
+          activeProject={ws}
+          onSelectProject={() => undefined}
           onOpenFolder={() => undefined}
-          onUpdateWorkspace={onUpdate}
-          onDeleteWorkspace={() => undefined}
+          onUpdateProject={onUpdate}
+          onDeleteProject={() => undefined}
         />
       </I18nProvider>,
     );
@@ -67,8 +67,8 @@ describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
     const onReject = vi.fn();
     const diff: PendingDiffBundle = {
       sessionId: 's1',
-      workspaceId: 'w1',
-      workspacePath: '/tmp/demo',
+      projectId: 'w1',
+      projectPath: '/tmp/demo',
       createdAt: Date.now(),
       isGitRepo: true,
       files: [
@@ -106,32 +106,32 @@ describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
   });
 
   it('defines a new project in Code, binds a local folder, and creates a Foldrun cloud project', async () => {
-    const onCreateWorkspace = vi.fn();
-    const createCloudWorkspace = vi.fn().mockResolvedValue({
+    const onCreateProject = vi.fn();
+    const createCloudProject = vi.fn().mockResolvedValue({
       name: 'persian-app',
       hasCoder: true,
     });
     window.koderApi = {
-      workspaces: {
+      projects: {
         pickFolder: vi.fn().mockResolvedValue('/tmp/my-persian-app'),
       },
       auth: {
-        listCloudWorkspaces: vi.fn().mockResolvedValue([]),
-        createCloudWorkspace,
+        listCloudProjects: vi.fn().mockResolvedValue([]),
+        createCloudProject,
       },
     } as unknown as KoderDesktopApi;
 
     render(
       <I18nProvider initialLocale="en">
-        <WorkspaceBar
-          workspaces={[]}
-          activeWorkspace={null}
+        <ProjectBar
+          projects={[]}
+          activeProject={null}
           connected
-          onSelectWorkspace={() => undefined}
+          onSelectProject={() => undefined}
           onOpenFolder={() => undefined}
-          onCreateWorkspace={onCreateWorkspace}
-          onUpdateWorkspace={() => undefined}
-          onDeleteWorkspace={() => undefined}
+          onCreateProject={onCreateProject}
+          onUpdateProject={() => undefined}
+          onDeleteProject={() => undefined}
         />
       </I18nProvider>,
     );
@@ -149,15 +149,15 @@ describe('Chat, Code, Workspace & Diff Approval Drawer UI', () => {
     fireEvent.click(screen.getByTestId('save-project-btn'));
 
     await waitFor(() => {
-      expect(createCloudWorkspace).toHaveBeenCalledWith({
+      expect(createCloudProject).toHaveBeenCalledWith({
         name: 'persian-app',
         withCoder: true,
       });
-      expect(onCreateWorkspace).toHaveBeenCalledWith(
+      expect(onCreateProject).toHaveBeenCalledWith(
         expect.objectContaining({
           name: 'my-persian-app',
           localPath: '/tmp/my-persian-app',
-          cloudWorkspace: 'persian-app',
+          cloudProject: 'persian-app',
           defaultMode: 'local',
           permissionPolicy: 'ask',
         }),

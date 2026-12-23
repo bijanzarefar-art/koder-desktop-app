@@ -6,7 +6,7 @@ import type {
   MissedSchedulePolicy,
   PermissionPolicy,
   ScheduleRunRecord,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
@@ -26,11 +26,11 @@ import {
 import { useApi } from '../../api/ApiContext';
 
 interface SchedulesViewProps {
-  workspaces: WorkspaceRecord[];
+  projects: ProjectRecord[];
   connected: boolean;
 }
 
-export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
+export function SchedulesView({ projects, connected }: SchedulesViewProps) {
   const api = useApi();
   const { t } = useI18n();
   const [localSchedules, setLocalSchedules] = useState<LocalScheduleRecord[]>([]);
@@ -41,7 +41,7 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
 
   // Create form state
   const [name, setName] = useState('');
-  const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? '');
+  const [projectId, setProjectId] = useState(projects[0]?.id ?? '');
   const [prompt, setPrompt] = useState('');
   const [cronMode, setCronMode] = useState<'simple' | 'raw'>('raw');
   const [simplePreset, setSimplePreset] = useState<'hourly' | 'daily' | 'weekly'>('daily');
@@ -56,10 +56,10 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
   }>({ valid: true, upcoming: [] });
 
   useEffect(() => {
-    if (!workspaceId && workspaces.length > 0) {
-      setWorkspaceId(workspaces[0].id);
+    if (!projectId && projects.length > 0) {
+      setProjectId(projects[0].id);
     }
-  }, [workspaceId, workspaces]);
+  }, [projectId, projects]);
 
   const loadAll = useCallback(async () => {
     if (!api) return;
@@ -105,10 +105,10 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
   };
 
   const handleCreate = async () => {
-    if (!api || !name.trim() || !workspaceId || !prompt.trim()) return;
+    if (!api || !name.trim() || !projectId || !prompt.trim()) return;
     await api.schedules.createLocal({
       name: name.trim(),
-      workspaceId,
+      projectId,
       prompt: prompt.trim(),
       cronExpr: cronExpr.trim(),
       permissionPolicy,
@@ -225,14 +225,14 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
         </Card>
       ) : (
         cloudSchedules.map((cs) => (
-          <Card key={`${cs.workspace}-${cs.flow}`}>
+          <Card key={`${cs.project}-${cs.flow}`}>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-xs">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Cloud className="h-3.5 w-3.5 text-sky-600" />
-                  <BdiToken>{cs.workspace}</BdiToken>
+                  <BdiToken>{cs.project}</BdiToken>
                   <BdiToken>{cs.flow}</BdiToken>
-                  <BdiToken>{cs.cron}</BdiToken>
+                  <BdiToken>{cs.schedule}</BdiToken>
                   <Badge variant={cs.valid ? 'success' : 'destructive'}>
                     {cs.valid ? 'valid' : 'invalid'}
                   </Badge>
@@ -369,13 +369,13 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
             </div>
 
             <div className="space-y-1">
-              <label className="block font-medium text-start">{t.common.selectWorkspace}</label>
+              <label className="block font-medium text-start">{t.common.selectProject}</label>
               <select
-                value={workspaceId}
-                onChange={(e) => setWorkspaceId(e.target.value)}
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
                 className="h-9 w-full rounded-lg border border-border bg-card px-2.5"
               >
-                {workspaces.map((ws) => (
+                {projects.map((ws) => (
                   <option key={ws.id} value={ws.id}>
                     {ws.name}
                   </option>
@@ -495,7 +495,7 @@ export function SchedulesView({ workspaces, connected }: SchedulesViewProps) {
               <Button
                 type="button"
                 data-testid="save-schedule-btn"
-                disabled={!name.trim() || !workspaceId || !prompt.trim() || !cronPreview.valid}
+                disabled={!name.trim() || !projectId || !prompt.trim() || !cronPreview.valid}
                 onClick={() => void handleCreate()}
               >
                 {t.common.save}

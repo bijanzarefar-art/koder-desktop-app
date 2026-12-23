@@ -31,8 +31,8 @@ export interface TranslationDict {
     enable: string;
     enabled: string;
     disabled: string;
-    noWorkspace: string;
-    selectWorkspace: string;
+    noProject: string;
+    selectProject: string;
     assistantMode: string;
     inspectDiff: string;
     confirm: string;
@@ -429,7 +429,7 @@ export interface TranslationDict {
     collapse: string;
     expand: string;
     more: string;
-    workspaceMenu: string;
+    projectMenu: string;
   };
   composer: {
     plusMenu: string;
@@ -520,8 +520,8 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       enable: 'فعال‌سازی',
       enabled: 'فعال',
       disabled: 'غیرفعال',
-      noWorkspace: 'فولدری انتخاب نشده',
-      selectWorkspace: 'انتخاب Workspace',
+      noProject: 'فولدری انتخاب نشده',
+      selectProject: 'انتخاب پروژه',
       assistantMode: 'حالت koder assistant',
       inspectDiff: 'بررسی تغییرات (Diff)',
       confirm: 'تایید و ادامه',
@@ -569,8 +569,8 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       outsideSandboxDesc:
         'دستورهایی که سندباکس koder نمی‌پذیرد، مثل ssh یا دسترسی به شبکهٔ محلی، در چت به‌جای شما بیرون از سندباکس اجرا می‌شوند. هر دستور در فهرست ابزارهای همان نوبت دیده می‌شود.',
       autoApproveWarningTitle: 'فعال‌سازی حالت Auto-approve؟',
-      autoApproveWarningBody: 'در این حالت koder با پرچم --yes اجرا می‌شود و فایل‌های داخل این Workspace را بدون پرسش تغییر می‌دهد. آیا مطمئن هستید؟',
-      cloudSwitchTitle: 'ارسال Workspace به Cloud Sandbox؟',
+      autoApproveWarningBody: 'در این حالت koder با پرچم --yes اجرا می‌شود و فایل‌های داخل این پروژه را بدون پرسش تغییر می‌دهد. آیا مطمئن هستید؟',
+      cloudSwitchTitle: 'ارسال پروژه به Cloud Sandbox؟',
       cloudSwitchBody: 'با جابه‌جایی به حالت Cloud، اسنپ‌شات کد این فولدر با تایید شما به پلتفرم Foldrun ارسال می‌شود.',
       resourceLimit: 'سقف منابع',
       diffDrawerTitle: 'بررسی و تایید تغییرات (Diff & Patch)',
@@ -595,7 +595,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     },
     skills: {
       title: 'مهارت‌ها (Skills)',
-      localSkills: 'مهارت‌های Workspace محلی',
+      localSkills: 'مهارت‌های پروژه محلی',
       cloudLibrary: 'کتابخانه و گالری ابری',
       importSkill: 'ایمپورت مهارت (.skill / .zip / claude: / codex:)',
       importHint: 'پیش از نصب، بررسی امنیتی koder import --dry-run اجرا می‌شود.',
@@ -761,7 +761,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       title: 'گاوصندوق رمزها',
       hint: 'مقدارهایی مثل کلید API را در گاوصندوق پلتفرم نگه دارید تا عامل‌ها با نام از آن‌ها استفاده کنند.',
       project: 'پروژه',
-      account: 'حساب',
+      account: 'سازمان',
       projectHint: 'فقط برای همین پروژه',
       accountHint: 'مشترک بین همه‌ی پروژه‌ها',
       add: 'افزودن رمز',
@@ -775,7 +775,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     },
     team: {
       title: 'تیم و دسترسی',
-      hint: 'اعضای حساب را ببینید، نقش‌ها را عوض کنید و کسی را دعوت کنید.',
+      hint: 'اعضای سازمان را ببینید، نقش‌ها را عوض کنید و کسی را دعوت کنید.',
       members: 'اعضا',
       pending: 'دعوت‌های در انتظار',
       invite: 'دعوت',
@@ -854,7 +854,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       projects: 'پروژه‌ها',
       connectors: 'اتصال‌ها و MCP',
       skills: 'مهارت‌ها',
-      account: 'حساب',
+      account: 'سازمان',
       appearance: 'ظاهر',
       theme: 'پوسته',
       themeLight: 'روشن',
@@ -919,7 +919,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       collapse: 'جمع کردن سایدبار',
       expand: 'باز کردن سایدبار',
       more: 'بیشتر',
-      workspaceMenu: 'پروژه‌ها و گفتگوها',
+      projectMenu: 'پروژه‌ها و گفتگوها',
     },
     composer: {
       plusMenu: 'افزودن',
@@ -965,7 +965,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
   },
   en: {
     appName: 'Koder Desktop',
-    tagline: 'Native Desktop Workspace for the koder Engine',
+    tagline: 'Native Desktop App for the koder Engine',
     directionLabel: 'LTR (English)',
     switchLanguage: 'فارسی / EN',
     modules: {
@@ -1008,8 +1008,8 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       enable: 'Enable',
       enabled: 'Enabled',
       disabled: 'Disabled',
-      noWorkspace: 'No workspace selected',
-      selectWorkspace: 'Select Workspace',
+      noProject: 'No project selected',
+      selectProject: 'Select Project',
       assistantMode: 'koder assistant mode',
       inspectDiff: 'Inspect Diff',
       confirm: 'Confirm',
@@ -1035,7 +1035,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       hideTools: 'Hide tools',
     },
     code: {
-      headerTitle: 'Code Workspace',
+      headerTitle: 'Code Project',
       tabTerminal: 'Terminal',
       sendToTerminal: 'Send to terminal',
       explorer: 'Files',
@@ -1057,8 +1057,8 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       outsideSandboxDesc:
         'Commands koder’s sandbox refuses, such as ssh or the local network, run outside the sandbox as you in chat. Each one shows in the turn’s tool list.',
       autoApproveWarningTitle: 'Enable Auto-approve?',
-      autoApproveWarningBody: 'This runs koder with --yes and modifies files in this workspace without prompting. Proceed?',
-      cloudSwitchTitle: 'Switch Workspace to Cloud Sandbox?',
+      autoApproveWarningBody: 'This runs koder with --yes and modifies files in this project without prompting. Proceed?',
+      cloudSwitchTitle: 'Switch Project to Cloud Sandbox?',
       cloudSwitchBody: 'Switching to Cloud sends a snapshot of this folder to Foldrun with your confirmation.',
       resourceLimit: 'Resource limit',
       diffDrawerTitle: 'Diff & Approval Drawer',
@@ -1072,7 +1072,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     connectors: {
       title: 'Connectors & MCP Servers',
       localMcpTitle: 'Local MCP Servers',
-      cloudConnectionsTitle: 'Cloud Workspace Connections',
+      cloudConnectionsTitle: 'Cloud Project Connections',
       addConnector: 'Add MCP Server',
       oauthConnect: 'OAuth Connect (koder connect)',
       transport: 'Transport',
@@ -1083,7 +1083,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     },
     skills: {
       title: 'Skills Manager',
-      localSkills: 'Local Workspace Skills',
+      localSkills: 'Local Project Skills',
       cloudLibrary: 'Cloud Library & Gallery',
       importSkill: 'Import Skill (.skill / .zip / claude: / codex:)',
       importHint: 'Runs koder import --dry-run security inspection before installing.',
@@ -1249,7 +1249,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       title: 'Secrets vault',
       hint: 'Keep values such as API keys in the platform vault; agents use them by name.',
       project: 'Project',
-      account: 'Account',
+      account: 'Organization',
       projectHint: 'Only this project',
       accountHint: 'Shared by every project',
       add: 'Add secret',
@@ -1263,7 +1263,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
     },
     team: {
       title: 'Team & access',
-      hint: 'See the account\'s members, change roles and invite people.',
+      hint: 'See the organization\'s members, change roles and invite people.',
       members: 'Members',
       pending: 'Pending invites',
       invite: 'Invite',
@@ -1342,7 +1342,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       projects: 'Projects',
       connectors: 'Connectors & MCP',
       skills: 'Skills',
-      account: 'Account',
+      account: 'Organization',
       appearance: 'Appearance',
       theme: 'Theme',
       themeLight: 'Light',
@@ -1407,7 +1407,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDict> = {
       collapse: 'Collapse sidebar',
       expand: 'Expand sidebar',
       more: 'More',
-      workspaceMenu: 'Projects and chats',
+      projectMenu: 'Projects and chats',
     },
     composer: {
       plusMenu: 'Add',

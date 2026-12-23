@@ -7,9 +7,9 @@ import type {
   CloudConnectionSummary,
   CloudModelInfo,
   CloudScheduleItem,
-  CloudWorkspaceOption,
+  CloudProjectOption,
   CreateLocalScheduleInput,
-  CreateWorkspaceInput,
+  CreateProjectInput,
   AgentFileSummary,
   ResourceProfile,
   CoderSettings,
@@ -43,9 +43,9 @@ import type {
   SkillImportDryRunResult,
   SkillSummary,
   UpdateLocalScheduleInput,
-  UpdateWorkspaceInput,
+  UpdateProjectInput,
   UpdaterStatus,
-  WorkspaceRecord,
+  ProjectRecord,
   BrowseEntry,
   BrowsePreview,
   FolderTarget,
@@ -56,17 +56,18 @@ export const IPC_CHANNELS = {
   APP_SET_LOCALE: 'app:set-locale',
   APP_SET_THEME: 'app:set-theme',
   APP_SET_RESOURCES: 'app:set-resources',
-  APP_SET_DEFAULT_CLOUD_WORKSPACE: 'app:set-default-cloud-workspace',
+  APP_SET_DEFAULT_CLOUD_PROJECT: 'app:set-default-cloud-project',
   APP_OPEN_EXTERNAL: 'app:open-external',
+  APP_GET_KODER_VERSION: 'app:get-koder-version',
   APP_GET_UPDATER_STATUS: 'app:get-updater-status',
   APP_INSTALL_UPDATE: 'app:install-update',
 
-  WORKSPACE_LIST: 'workspace:list',
-  WORKSPACE_PICK_FOLDER: 'workspace:pick-folder',
-  WORKSPACE_CREATE: 'workspace:create',
-  WORKSPACE_UPDATE: 'workspace:update',
-  WORKSPACE_DELETE: 'workspace:delete',
-  WORKSPACE_RUN_CHECK: 'workspace:run-check',
+  PROJECT_LIST: 'project:list',
+  PROJECT_PICK_FOLDER: 'project:pick-folder',
+  PROJECT_CREATE: 'project:create',
+  PROJECT_UPDATE: 'project:update',
+  PROJECT_DELETE: 'project:delete',
+  PROJECT_RUN_CHECK: 'project:run-check',
   FOLDER_OPEN: 'folder:open',
   FOLDER_LIST: 'folder:list',
   FOLDER_PREVIEW: 'folder:preview',
@@ -91,8 +92,8 @@ export const IPC_CHANNELS = {
   AUTH_START_DEVICE_LOGIN: 'auth:start-device-login',
   AUTH_POLL_DEVICE_LOGIN: 'auth:poll-device-login',
   AUTH_SIGN_OUT: 'auth:sign-out',
-  CLOUD_LIST_WORKSPACES: 'cloud:list-workspaces',
-  CLOUD_CREATE_WORKSPACE: 'cloud:create-workspace',
+  CLOUD_LIST_PROJECTS: 'cloud:list-projects',
+  CLOUD_CREATE_PROJECT: 'cloud:create-project',
   CLOUD_ADD_CODER_AGENT: 'cloud:add-coder-agent',
 
   CONNECTOR_LIST_LOCAL: 'connector:list-local',
@@ -193,24 +194,26 @@ export interface KoderDesktopApi {
     setLocale: (locale: AppLocale) => Promise<AppSettings>;
     setTheme: (theme: ThemeMode) => Promise<AppSettings>;
     setResources: (input: { defaultResources: string; profiles: ResourceProfile[] }) => Promise<AppSettings>;
-    setDefaultCloudWorkspace: (workspaceName: string | null) => Promise<AppSettings>;
+    setDefaultCloudProject: (projectName: string | null) => Promise<AppSettings>;
     openExternal: (url: string) => Promise<void>;
+    /** The version of the koder the app runs, or null when it cannot be read. */
+    getKoderVersion: () => Promise<string | null>;
     getUpdaterStatus: () => Promise<UpdaterStatus>;
     installUpdate: () => Promise<{ installed: boolean; reason?: string }>;
   };
-  workspaces: {
-    list: () => Promise<WorkspaceRecord[]>;
+  projects: {
+    list: () => Promise<ProjectRecord[]>;
     pickFolder: () => Promise<string | null>;
-    create: (input: CreateWorkspaceInput) => Promise<WorkspaceRecord>;
-    update: (input: UpdateWorkspaceInput) => Promise<WorkspaceRecord>;
+    create: (input: CreateProjectInput) => Promise<ProjectRecord>;
+    update: (input: UpdateProjectInput) => Promise<ProjectRecord>;
     delete: (id: string) => Promise<void>;
-    runCheck: (workspacePath: string) => Promise<{ ok: boolean; output: string }>;
+    runCheck: (projectPath: string) => Promise<{ ok: boolean; output: string }>;
   };
   sessions: {
-    list: (workspaceId?: string | null) => Promise<SessionRecord[]>;
+    list: (projectId?: string | null) => Promise<SessionRecord[]>;
     search: (query: string) => Promise<SessionRecord[]>;
     create: (input: {
-      workspaceId: string | null;
+      projectId: string | null;
       mode: SessionMode;
       title: string;
       assistantMode?: boolean;
@@ -234,12 +237,12 @@ export interface KoderDesktopApi {
       auth?: AuthStatus;
     }>;
     signOut: () => Promise<void>;
-    listCloudWorkspaces: () => Promise<CloudWorkspaceOption[]>;
-    createCloudWorkspace: (input: {
+    listCloudProjects: () => Promise<CloudProjectOption[]>;
+    createCloudProject: (input: {
       name: string;
       withCoder?: boolean;
-    }) => Promise<CloudWorkspaceOption>;
-    addCoderAgent: (workspaceName: string) => Promise<{ ok: boolean }>;
+    }) => Promise<CloudProjectOption>;
+    addCoderAgent: (projectName: string) => Promise<{ ok: boolean }>;
   };
   connectors: {
     listLocal: () => Promise<LocalConnectorRecord[]>;
@@ -248,10 +251,10 @@ export interface KoderDesktopApi {
     ) => Promise<LocalConnectorRecord>;
     deleteLocal: (id: string) => Promise<void>;
     connectOauthMcp: (input: {
-      workspaceName: string;
+      projectName: string;
       serverName?: string;
     }) => Promise<{ ok: boolean; output: string }>;
-    listCloud: (workspaceName: string) => Promise<CloudConnectionSummary>;
+    listCloud: (projectName: string) => Promise<CloudConnectionSummary>;
   };
   status: {
     get: () => Promise<StatusSnapshot>;
@@ -267,40 +270,40 @@ export interface KoderDesktopApi {
     remove: (id: string) => Promise<{ ok: boolean }>;
   };
   vault: {
-    list: (workspaceName: string | null) => Promise<SecretEntry[]>;
-    set: (input: { workspaceName: string | null; name: string; value: string }) => Promise<{ ok: boolean }>;
-    delete: (input: { workspaceName: string | null; name: string }) => Promise<{ ok: boolean }>;
+    list: (projectName: string | null) => Promise<SecretEntry[]>;
+    set: (input: { projectName: string | null; name: string; value: string }) => Promise<{ ok: boolean }>;
+    delete: (input: { projectName: string | null; name: string }) => Promise<{ ok: boolean }>;
   };
   deploy: {
-    run: (input: { workspaceId: string; action: DeployAction }) => Promise<DeployResult>;
+    run: (input: { projectId: string; action: DeployAction }) => Promise<DeployResult>;
   };
   evals: {
-    list: (workspaceId: string) => Promise<EvalFileSummary[]>;
-    read: (input: { workspaceId: string; path: string }) => Promise<string>;
-    write: (input: { workspaceId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
-    create: (input: { workspaceId: string; name: string; agent: string }) => Promise<{ path: string }>;
-    run: (input: { workspaceId: string; name: string; lastOnly: boolean }) => Promise<EvalRunResult>;
+    list: (projectId: string) => Promise<EvalFileSummary[]>;
+    read: (input: { projectId: string; path: string }) => Promise<string>;
+    write: (input: { projectId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
+    create: (input: { projectId: string; name: string; agent: string }) => Promise<{ path: string }>;
+    run: (input: { projectId: string; name: string; lastOnly: boolean }) => Promise<EvalRunResult>;
   };
   agents: {
-    list: (workspaceId: string) => Promise<AgentFileSummary[]>;
-    read: (input: { workspaceId: string; path: string }) => Promise<string>;
-    write: (input: { workspaceId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
-    create: (input: { workspaceId: string; base: string; name: string }) => Promise<{ path: string }>;
+    list: (projectId: string) => Promise<AgentFileSummary[]>;
+    read: (input: { projectId: string; path: string }) => Promise<string>;
+    write: (input: { projectId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
+    create: (input: { projectId: string; base: string; name: string }) => Promise<{ path: string }>;
   };
   coder: {
-    get: (workspaceId: string) => Promise<CoderSettings>;
-    set: (input: { workspaceId: string; key: 'model' | 'effort'; value: string | null }) => Promise<CoderSettings>;
+    get: (projectId: string) => Promise<CoderSettings>;
+    set: (input: { projectId: string; key: 'model' | 'effort'; value: string | null }) => Promise<CoderSettings>;
   };
   terminal: {
     /** Starts koder's own interactive session in the folder the app works in: the project's, or the chat folder when there is none. */
-    open: (input: { workspaceId: string | null; cols: number; rows: number }) => Promise<{ id: string; cwd: string }>;
+    open: (input: { projectId: string | null; cols: number; rows: number }) => Promise<{ id: string; cwd: string }>;
     write: (input: { id: string; data: string }) => Promise<void>;
     resize: (input: { id: string; cols: number; rows: number }) => Promise<void>;
     close: (id: string) => Promise<void>;
   };
   gallery: {
-    list: (workspaceId: string | null) => Promise<GalleryEntry[]>;
-    install: (input: { workspaceId: string; name: string; overwrite?: boolean }) => Promise<GalleryInstallResult>;
+    list: (projectId: string | null) => Promise<GalleryEntry[]>;
+    install: (input: { projectId: string; name: string; overwrite?: boolean }) => Promise<GalleryInstallResult>;
     upgrade: (name: string) => Promise<{ ok: boolean; output: string }>;
   };
   folders: {
@@ -315,10 +318,10 @@ export interface KoderDesktopApi {
     preview: (target: FolderTarget, path: string) => Promise<BrowsePreview>;
   };
   files: {
-    list: (workspaceId: string) => Promise<ProjectFileEntry[]>;
-    read: (input: { workspaceId: string; path: string }) => Promise<{ content: string; editable: boolean }>;
-    write: (input: { workspaceId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
-    remove: (input: { workspaceId: string; path: string }) => Promise<{ ok: boolean }>;
+    list: (projectId: string) => Promise<ProjectFileEntry[]>;
+    read: (input: { projectId: string; path: string }) => Promise<{ content: string; editable: boolean }>;
+    write: (input: { projectId: string; path: string; content: string }) => Promise<{ ok: boolean }>;
+    remove: (input: { projectId: string; path: string }) => Promise<{ ok: boolean }>;
   };
   models: {
     get: () => Promise<ModelConfig>;
@@ -328,50 +331,50 @@ export interface KoderDesktopApi {
     list: () => Promise<CloudModelInfo[]>;
   };
   skills: {
-    list: (workspaceId: string | null) => Promise<SkillSummary[]>;
+    list: (projectId: string | null) => Promise<SkillSummary[]>;
     saveLocal: (input: {
-      workspaceId: string;
+      projectId: string;
       name: string;
       content: string;
     }) => Promise<SkillSummary>;
     pickArchive: () => Promise<string | null>;
     importDryRun: (input: {
-      workspaceId: string | null;
+      projectId: string | null;
       source: string;
     }) => Promise<SkillImportDryRunResult>;
     importApply: (input: {
-      workspaceId: string | null;
+      projectId: string | null;
       source: string;
       overwrite?: boolean;
     }) => Promise<{ ok: boolean; output: string }>;
   };
   flows: {
-    list: (workspaceName: string) => Promise<FlowSummary[]>;
+    list: (projectName: string) => Promise<FlowSummary[]>;
     create: (input: {
-      workspaceName: string;
+      projectName: string;
       name: string;
       pattern: 'pipeline' | 'review-loop' | 'fan-out' | 'debate' | 'router';
     }) => Promise<FlowSummary>;
     update: (input: {
-      workspaceName: string;
+      projectName: string;
       flowName: string;
       edit: Record<string, unknown>;
     }) => Promise<{ ok: boolean }>;
     run: (input: {
-      workspaceName: string;
+      projectName: string;
       flowName: string;
       task?: string;
       test?: boolean;
     }) => Promise<{ ok: boolean; runId: string }>;
-    listRuns: (workspaceName: string) => Promise<RunSummary[]>;
-    getRun: (input: { workspaceName: string; runId: string }) => Promise<RunDetail>;
-    stopRun: (input: { workspaceName: string; runId: string }) => Promise<void>;
-    listInbox: (workspaceName?: string) => Promise<InboxItem[]>;
+    listRuns: (projectName: string) => Promise<RunSummary[]>;
+    getRun: (input: { projectName: string; runId: string }) => Promise<RunDetail>;
+    stopRun: (input: { projectName: string; runId: string }) => Promise<void>;
+    listInbox: (projectName?: string) => Promise<InboxItem[]>;
     decideInbox: (input: {
-      workspaceName: string;
-      runId?: string;
+      projectName: string;
       inboxId: string;
-      action: 'approve' | 'deny' | 'answer' | 'dismiss';
+      href?: string;
+      action: 'approve' | 'reject' | 'answer' | 'dismiss';
       answerText?: string;
     }) => Promise<{ ok: boolean }>;
   };

@@ -17,6 +17,18 @@ export type InstallResult =
   | { ok: true; dir: string; written: string[] }
   | { ok: false; reason: 'exists' | 'invalid' | 'empty' | 'too-large'; detail?: string };
 
+/** Whether writing `abs` stays in `rootReal` once symbolic links are followed. A dangling link counts as outside. */
+function landsInside(rootReal: string, abs: string): boolean {
+  let probe = abs;
+  while (!fs.lstatSync(probe, { throwIfNoEntry: false })) probe = path.dirname(probe);
+  try {
+    const real = fs.realpathSync(probe);
+    return real === rootReal || real.startsWith(rootReal + path.sep);
+  } catch {
+    return false;
+  }
+}
+
 /** Write a gallery skill into `<project>/skills/<name>/`. Never leaves the project folder. */
 export function installGallerySkill(
   projectRoot: string,
@@ -40,10 +52,10 @@ export function installGallerySkill(
   const dir = path.join(projectRoot, 'skills', name);
   const rootReal = fs.realpathSync(projectRoot);
   fs.mkdirSync(path.join(projectRoot, 'skills'), { recursive: true });
-  if (fs.realpathSync(path.join(projectRoot, 'skills')).indexOf(rootReal) !== 0) {
-    return { ok: false, reason: 'invalid', detail: 'skills' };
-  }
   if (fs.existsSync(dir) && !overwrite) return { ok: false, reason: 'exists' };
+  // Checked for every file before the first is written, so a refused install leaves nothing half done.
+  const escaping = planned.find((p) => !landsInside(rootReal, path.join(dir, p.rel)));
+  if (escaping) return { ok: false, reason: 'invalid', detail: escaping.rel };
   const written: string[] = [];
   for (const p of planned) {
     const abs = path.join(dir, p.rel);

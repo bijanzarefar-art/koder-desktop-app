@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
-import type { AuthStatus, CloudWorkspaceOption } from '../../shared/types';
+import type { AuthStatus, CloudProjectOption } from '../../shared/types';
 import { FoldrunApiError } from '../cloud/openapi-client';
 import { SECRET_KEYS } from '../security/secret-store';
 import { validateExternalUrl } from '../security/url-policy';
@@ -29,10 +29,10 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   const { repos, secretStore, apiClient, cliOps } = ctx;
   const cloudProjectsChanged = () => ctx.cloudProjects?.invalidate();
 
-  const listCloudWorkspacesWithCoder = async (): Promise<CloudWorkspaceOption[]> => {
-    const workspaces = await apiClient.listWorkspaces();
+  const listCloudProjectsWithCoder = async (): Promise<CloudProjectOption[]> => {
+    const projects = await apiClient.listProjects();
     const checked = await Promise.all(
-      workspaces.slice(0, 10).map(async (ws): Promise<CloudWorkspaceOption> => {
+      projects.slice(0, 10).map(async (ws): Promise<CloudProjectOption> => {
         try {
           const agents = await apiClient.listAgents(ws.name);
           return {
@@ -47,7 +47,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     );
     return [
       ...checked,
-      ...workspaces.slice(10).map((ws) => ({
+      ...projects.slice(10).map((ws) => ({
         name: ws.name,
         description: ws.description,
         hasCoder: false,
@@ -55,21 +55,21 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     ];
   };
 
-  const ensureDefaultCloudWorkspace = async (): Promise<void> => {
+  const ensureDefaultCloudProject = async (): Promise<void> => {
     try {
-      const options = await listCloudWorkspacesWithCoder();
+      const options = await listCloudProjectsWithCoder();
       if (options.length === 0) return;
-      const currentName = repos.getAppSettings().defaultCloudWorkspace;
+      const currentName = repos.getAppSettings().defaultCloudProject;
       const currentEntry = currentName ? options.find((w) => w.name === currentName) : undefined;
       if (currentEntry?.hasCoder) return;
 
       const withCoder = options.find((w) => w.hasCoder);
       const chosen = withCoder?.name ?? currentEntry?.name ?? options[0].name;
       if (chosen && chosen !== currentName) {
-        repos.saveAppSettings({ defaultCloudWorkspace: chosen });
+        repos.saveAppSettings({ defaultCloudProject: chosen });
       }
     } catch {
-      // best-effort fallback when offline or account has no workspaces yet
+      // best-effort fallback when offline or account has no projects yet
     }
   };
 
@@ -82,11 +82,11 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     }
     try {
       const me = await apiClient.getMe();
-      await ensureDefaultCloudWorkspace();
+      await ensureDefaultCloudProject();
       return {
         connected: true,
         serverUrl: settings.serverUrl,
-        account: me.account,
+        account: me.organization ?? me.account,
         email: me.person?.email ?? me.actor?.email,
         role: me.role,
       };
@@ -107,11 +107,11 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     cloudProjectsChanged();
     try {
       const me = await apiClient.getMe();
-      await ensureDefaultCloudWorkspace();
+      await ensureDefaultCloudProject();
       return {
         connected: true,
         serverUrl: validatedUrl,
-        account: me.account,
+        account: me.organization ?? me.account,
         email: me.person?.email ?? me.actor?.email,
         role: me.role,
       };
@@ -139,13 +139,13 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     if (res.status === 'approved' && res.token) {
       secretStore.setSecret(SECRET_KEYS.FOLDRUN_TOKEN, res.token);
       cloudProjectsChanged();
-      await ensureDefaultCloudWorkspace();
+      await ensureDefaultCloudProject();
       return {
         status: 'approved' as const,
         auth: {
           connected: true,
           serverUrl: repos.getAppSettings().serverUrl,
-          account: res.account,
+          account: res.organization ?? res.account,
           email: res.email,
           role: res.role,
         },
@@ -159,19 +159,19 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     cloudProjectsChanged();
   });
 
-  ipcMain.handle(IPC_CHANNELS.CLOUD_LIST_WORKSPACES, async () => {
-    return listCloudWorkspacesWithCoder();
+  ipcMain.handle(IPC_CHANNELS.CLOUD_LIST_PROJECTS, async () => {
+    return listCloudProjectsWithCoder();
   });
 
   ipcMain.handle(
-    IPC_CHANNELS.CLOUD_CREATE_WORKSPACE,
-    async (_ev, raw: unknown): Promise<CloudWorkspaceOption> => {
+    IPC_CHANNELS.CLOUD_CREATE_PROJECT,
+    async (_ev, raw: unknown): Promise<CloudProjectOption> => {
       const parsed = z
         .object({ name: z.string().min(1).max(80), withCoder: z.boolean().optional() })
         .parse(raw);
       const withCoder = parsed.withCoder !== false;
-      const created = await apiClient.createWorkspace(parsed.name, { template: true, withCoder });
-      repos.saveAppSettings({ defaultCloudWorkspace: created.name });
+      const created = await apiClient.createProject(parsed.name, { template: true, withCoder });
+      repos.saveAppSettings({ defaultCloudProject: created.name });
       cloudProjectsChanged();
       return {
         name: created.name,
@@ -184,7 +184,7 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.CLOUD_ADD_CODER_AGENT, async (_ev, rawWs: unknown) => {
     const wsName = z.string().min(1).parse(rawWs);
     const res = await apiClient.addDefaultCoderAgent(wsName);
-    repos.saveAppSettings({ defaultCloudWorkspace: wsName });
+    repos.saveAppSettings({ defaultCloudProject: wsName });
     cloudProjectsChanged();
     return res;
   });
@@ -199,8 +199,8 @@ export function registerCloudIpcHandlers(ctx: CloudIpcContext): void {
     repos.deleteConnector(z.string().min(1).parse(rawId));
   });
   ipcMain.handle(IPC_CHANNELS.CONNECTOR_OAUTH_MCP, (_ev, raw: unknown) => {
-    const parsed = z.object({ workspaceName: z.string().min(1), serverName: z.string().optional() }).parse(raw);
-    return cliOps.connectMcp(parsed.workspaceName, parsed.serverName);
+    const parsed = z.object({ projectName: z.string().min(1), serverName: z.string().optional() }).parse(raw);
+    return cliOps.connectMcp(parsed.projectName, parsed.serverName);
   });
   ipcMain.handle(IPC_CHANNELS.CONNECTOR_LIST_CLOUD, (_ev, rawWs: unknown) => {
     return apiClient.getConnections(z.string().min(1).parse(rawWs));

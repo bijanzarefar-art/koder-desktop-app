@@ -48,10 +48,10 @@ function setup(opts: { locale?: 'en' | 'fa'; liveTools?: ToolEventRecord[]; stre
       <ChatView
         mode="code" activeSession={session} messages={messages}
         liveState={{ streaming: opts.streaming ?? false, liveText: '', liveTools: opts.liveTools ?? [] }}
-        skills={[]} workspaces={[ws]} activeWorkspace={ws}
-        assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+        skills={[]} projects={[ws]} activeProject={ws}
+        assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
         onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-        onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+        onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
         onAppCommand={() => undefined} onSendMessage={() => undefined} onCancelTurn={() => undefined}
         onResumeSession={() => undefined}
       />

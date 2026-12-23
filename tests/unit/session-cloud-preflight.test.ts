@@ -5,20 +5,20 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CloudProjects } from '../../src/main/koder/cloud-target';
 import { SessionManager } from '../../src/main/koder/session-manager';
-import { missingCloudProject, missingCoderWorkspace } from '../../src/renderer/src/lib/error-actions';
+import { missingCloudProject, missingCoderProject } from '../../src/renderer/src/lib/error-actions';
 import type {
   AppSettings,
   MessageRecord,
   RendererStreamPacket,
   SessionRecord,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '../../src/shared/types';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 
 function setup(opts: {
-  workspace?: Partial<WorkspaceRecord>;
+  project?: Partial<ProjectRecord>;
   settings?: Partial<AppSettings>;
   projects?: CloudProjects;
   secrets?: string[];
@@ -26,20 +26,20 @@ function setup(opts: {
 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-preflight-'));
   dirs.push(dir);
-  const workspace = {
+  const project = {
     id: 'w1',
     name: 'node_modules',
     localPath: dir,
-    cloudWorkspace: null,
+    cloudProject: null,
     defaultMode: 'local',
     permissionPolicy: 'ask',
     resourcePreset: 'balanced',
     localOnly: false,
-    ...opts.workspace,
-  } as WorkspaceRecord;
+    ...opts.project,
+  } as ProjectRecord;
   const session = {
     id: 's1',
-    workspaceId: 'w1',
+    projectId: 'w1',
     mode: opts.mode ?? 'code',
     title: 'code one',
     koderContextId: null,
@@ -48,9 +48,9 @@ function setup(opts: {
   const messages: Array<{ sessionId: string; role: string; content: MessageRecord['content'] }> = [];
   const repos = {
     getSession: (id: string) => (id === session.id ? session : null),
-    getWorkspace: (id: string) => (id === workspace.id ? workspace : null),
+    getProject: (id: string) => (id === project.id ? project : null),
     getAppSettings: () =>
-      ({ serverUrl: 'https://api.foldrun.io', defaultCloudWorkspace: null, ...opts.settings }) as AppSettings,
+      ({ serverUrl: 'https://api.foldrun.io', defaultCloudProject: null, ...opts.settings }) as AppSettings,
     addMessage: (input: { sessionId: string; role: string; content: MessageRecord['content'] }) => {
       messages.push(input);
       return { id: `m${messages.length}`, createdAt: 1, toolEvents: [], ...input } as unknown as MessageRecord;
@@ -91,7 +91,7 @@ function setup(opts: {
     dir,
     opts.projects,
   );
-  return { manager, workspace, messages, spawned, children, packets, dir };
+  return { manager, project, messages, spawned, children, packets, dir };
 }
 
 const flags = (args: string[]) => args.slice(1).join(' ');
@@ -99,7 +99,7 @@ const flags = (args: string[]) => args.slice(1).join(' ');
 describe('SessionManager cloud project preflight', () => {
   it('stops before koder when the bound Foldrun project does not exist, with a create offer', async () => {
     const { manager, messages, spawned, packets } = setup({
-      workspace: { cloudWorkspace: 'koder' },
+      project: { cloudProject: 'koder' },
       projects: { listNames: async () => ['other'], hasCoderAgent: async () => true },
     });
 
@@ -117,7 +117,7 @@ describe('SessionManager cloud project preflight', () => {
 
   it('stops with the account default when it is gone from the account', async () => {
     const { manager, messages, spawned } = setup({
-      settings: { defaultCloudWorkspace: 'koder' },
+      settings: { defaultCloudProject: 'koder' },
       projects: { listNames: async () => ['other'], hasCoderAgent: async () => true },
     });
 
@@ -131,16 +131,16 @@ describe('SessionManager cloud project preflight', () => {
 
   it('asks before a coder agent is added under Ask, and sends --yes once the project is ready', async () => {
     const missing = setup({
-      workspace: { cloudWorkspace: 'proj' },
+      project: { cloudProject: 'proj' },
       projects: { listNames: async () => ['proj'], hasCoderAgent: async () => false },
     });
     await missing.manager.sendMessage({ sessionId: 's1', text: 'change a file' });
     expect(missing.spawned).toHaveLength(0);
     const error = missing.messages[missing.messages.length - 1]!.content.error!;
-    expect(missingCoderWorkspace(error)).toBe('proj');
+    expect(missingCoderProject(error)).toBe('proj');
 
     const ready = setup({
-      workspace: { cloudWorkspace: 'proj' },
+      project: { cloudProject: 'proj' },
       projects: { listNames: async () => ['proj'], hasCoderAgent: async () => true },
     });
     await ready.manager.sendMessage({ sessionId: 's1', text: 'change a file' });
@@ -154,7 +154,7 @@ describe('SessionManager cloud project preflight', () => {
 
   it('lets an auto-approve project add its coder agent itself, still with --yes', async () => {
     const { manager, spawned, messages } = setup({
-      workspace: { cloudWorkspace: 'proj', permissionPolicy: 'auto_approve' },
+      project: { cloudProject: 'proj', permissionPolicy: 'auto_approve' },
       projects: { listNames: async () => ['proj'], hasCoderAgent: async () => false },
     });
 
@@ -167,7 +167,7 @@ describe('SessionManager cloud project preflight', () => {
 
   it('passes the bound project through when the account cannot be asked (offline)', async () => {
     const { manager, spawned } = setup({
-      workspace: { cloudWorkspace: 'koder' },
+      project: { cloudProject: 'koder' },
       projects: { listNames: async () => null, hasCoderAgent: async () => null },
     });
 
@@ -178,11 +178,11 @@ describe('SessionManager cloud project preflight', () => {
   });
 });
 
-describe('SessionManager home-folder workspaces', () => {
+describe('SessionManager home-folder projects', () => {
   it('runs a chat turn in the app chat folder instead of the home folder koder refuses', async () => {
     const { manager, spawned, dir } = setup({
       mode: 'chat',
-      workspace: { localPath: os.homedir() },
+      project: { localPath: os.homedir() },
     });
 
     const res = await manager.sendMessage({ sessionId: 's1', text: 'hi' });
@@ -196,7 +196,7 @@ describe('SessionManager home-folder workspaces', () => {
   it('refuses a code turn in the home folder up front with a helpful message', async () => {
     const { manager, spawned, messages, packets } = setup({
       mode: 'code',
-      workspace: { localPath: os.homedir() },
+      project: { localPath: os.homedir() },
     });
 
     const res = await manager.sendMessage({ sessionId: 's1', text: 'hi' });
@@ -220,7 +220,7 @@ describe('SessionManager outside-sandbox commands in chat', () => {
   });
 
   it('leaves it out when the project turned the setting off', async () => {
-    const { manager, spawned } = setup({ workspace: { allowOutsideSandbox: false } });
+    const { manager, spawned } = setup({ project: { allowOutsideSandbox: false } });
 
     await manager.sendMessage({ sessionId: 's1', text: 'hi' });
 
@@ -247,11 +247,9 @@ describe('SessionManager tool input/output previews for the chat drill-down', ()
     const child = children[0]!;
     child.stdout.emit(
       'data',
-      Buffer.from(
-        line({ type: 'tool_call', agent: 'coder', tool: 'Bash', call: 'c1', input: { command: 'curl -H "x: super-secret-token" host' } }) +
-          line({ type: 'tool_result', agent: 'coder', tool: 'Bash', call: 'c1', ms: 12, output: [{ type: 'text', text: 'Milan-HP2 super-secret-token' }] }) +
-          line({ type: 'result', status: 'completed', is_error: false, result: 'done' }),
-      ),
+      line({ type: 'tool_call', agent: 'coder', tool: 'Bash', call: 'c1', input: { command: 'curl -H "x: super-secret-token" host' } }) +
+        line({ type: 'tool_result', agent: 'coder', tool: 'Bash', call: 'c1', ms: 12, output: [{ type: 'text', text: 'Milan-HP2 super-secret-token' }] }) +
+        line({ type: 'result', status: 'completed', is_error: false, result: 'done' }),
     );
     child.emit('close', 0);
     await new Promise((r) => setTimeout(r, 10));

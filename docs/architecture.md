@@ -6,7 +6,7 @@ Koder Desktop implements decisions **D1–D7** from `koder-desktop-design.md`.
 
 - **Renderer Process (Sandboxed):** React 19 + Tailwind CSS v4 + Radix/shadcn primitives running with `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, strict CSP (`Content-Security-Policy`), and `setWindowOpenHandler` denial. Communicates only through `window.koderApi` exposed in `src/preload/index.ts` (compiled to CJS `out/preload/index.cjs`).
 - **Main Process:**
-  - `src/main/db/`: SQLite (`better-sqlite3` with `WAL` and `foreign_keys = ON`) storing `workspaces`, `sessions`, `messages`, `local_schedules`, `schedule_runs`, `local_connectors`, and `app_settings`.
+  - `src/main/db/`: SQLite (`better-sqlite3` with `WAL` and `foreign_keys = ON`) storing `projects`, `sessions`, `messages`, `local_schedules`, `schedule_runs`, `local_connectors`, and `app_settings`.
   - `src/main/security/secret-store.ts`: Encrypts API/OAuth tokens via Electron `safeStorage` (`secrets.enc.json`, mode `0600`). Secrets are never written to SQLite or logs and are redacted via `redactSecrets()`.
   - `src/main/koder/session-manager.ts`: Spawns the bundled `koder` CLI (`extraResources/koder/bin/koder.mjs`) using `ELECTRON_RUN_AS_NODE=1` and env-injected `FOLDRUN_TOKEN` / `FOLDRUN_URL`, speaking NDJSON (`--input-format stream-json`, `--output-format stream-json`).
   - `src/main/koder/process-tree.ts`: Tracks child PIDs and terminates full process trees on turn cancel, schedule timeout, or app quit (`taskkill /PID ... /T /F` on Windows; `-pid` process-group `SIGTERM`/`SIGKILL` on macOS).
@@ -27,7 +27,7 @@ Source files depend inward only. `tests/unit/architecture.test.ts` reads every i
 
 | Layer | May use | Holds |
 |---|---|---|
-| `main/ports` | nothing | Interfaces the inner code needs: `SettingsStore`, `WorkspaceLookup`, `SessionStore`, `ScheduleStore` |
+| `main/ports` | nothing | Interfaces the inner code needs: `SettingsStore`, `ProjectLookup`, `SessionStore`, `ScheduleStore` |
 | `main/db`, `main/files`, `main/security`, `main/status`, `main/updater` | `ports` | SQLite repositories (they implement the ports), file readers and writers, secret store |
 | `main/cloud` | leaf layers | Typed platform client |
 | `main/koder` | `files`, `ports`, `security` | koder CLI sessions, permission gate, diff engine |
@@ -41,7 +41,7 @@ Source files depend inward only. `tests/unit/architecture.test.ts` reads every i
 
 **Debt ratchet.** The test holds a ceiling for known violations (now `repositoryUsers: 0`, `ipcDiskUsers: 0`). A ceiling may only go down: when a refactor lowers a count, lower the number in the same change.
 
-**Where logic lives in the renderer.** `App.tsx` composes the page and navigation. State and actions live in hooks (`hooks/useWorkspaces`, `hooks/useSessions`); pure rules live in `lib/` and the feature folders.
+**Where logic lives in the renderer.** `App.tsx` composes the page and navigation. State and actions live in hooks (`hooks/useProjects`, `hooks/useSessions`); pure rules live in `lib/` and the feature folders.
 
 ## Terminal (Code mode)
 

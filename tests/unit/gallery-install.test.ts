@@ -39,4 +39,33 @@ describe('installGallerySkill', () => {
     expect(fs.existsSync(path.join(root, 'evil'))).toBe(false);
     expect(skillRelativePath('a', 'a/b//c')).toBeNull();
   });
+
+  it('refuses to write through a symbolic link that leaves the project, and writes nothing', () => {
+    // A sibling whose name starts with the project's: a plain prefix check would let it through.
+    const outside = `${root}-other`;
+    fs.mkdirSync(outside);
+    try {
+      const files = [{ file: 'README.md', content: 'r' }, { file: 'SKILL.md', content: 'new' }];
+      fs.symlinkSync(outside, path.join(root, 'skills'));
+      expect(installGallerySkill(root, 'a', files, true)).toMatchObject({ ok: false, reason: 'invalid' });
+      fs.rmSync(path.join(root, 'skills'));
+
+      fs.mkdirSync(path.join(root, 'skills'));
+      fs.symlinkSync(outside, path.join(root, 'skills', 'a'));
+      expect(installGallerySkill(root, 'a', files, true)).toMatchObject({ ok: false, reason: 'invalid' });
+
+      fs.mkdirSync(path.join(root, 'skills', 'b'));
+      fs.symlinkSync(path.join(outside, 'not-yet.md'), path.join(root, 'skills', 'b', 'SKILL.md'));
+      expect(installGallerySkill(root, 'b', files, true)).toMatchObject({ ok: false, reason: 'invalid', detail: 'SKILL.md' });
+      expect(fs.existsSync(path.join(root, 'skills', 'b', 'README.md'))).toBe(false);
+      expect(fs.readdirSync(outside)).toEqual([]);
+
+      // A link that stays inside the project is fine.
+      fs.mkdirSync(path.join(root, 'shared'));
+      fs.symlinkSync(path.join(root, 'shared'), path.join(root, 'skills', 'c'));
+      expect(installGallerySkill(root, 'c', files, true).ok).toBe(true);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });

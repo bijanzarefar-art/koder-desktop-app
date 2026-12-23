@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyStreamEvent, EMPTY_LIVE } from '../../src/renderer/src/features/chat/live-stream';
 import { readAssistantDefault, readBudget, readSidebarCollapsed, writeAssistantDefault, writeBudget, writeSidebarCollapsed, type KeyValueStorage } from '../../src/renderer/src/lib/preferences';
 import { pickActiveSession, sessionsForPage } from '../../src/renderer/src/lib/session-selection';
-import type { RendererStreamPacket, SessionRecord, WorkspaceRecord } from '../../src/shared/types';
+import type { RendererStreamPacket, SessionRecord, ProjectRecord } from '../../src/shared/types';
 
 const pkt = (event: unknown): RendererStreamPacket => ({ sessionId: 's', event }) as RendererStreamPacket;
 const memory = (): KeyValueStorage & { data: Map<string, string> } => {
@@ -76,12 +76,12 @@ describe('preferences', () => {
   });
 });
 
-const sess = (id: string, mode: 'chat' | 'code', workspaceId: string | null) => ({ id, mode, workspaceId }) as SessionRecord;
+const sess = (id: string, mode: 'chat' | 'code', projectId: string | null) => ({ id, mode, projectId }) as SessionRecord;
 describe('session selection', () => {
   const all = [sess('1', 'chat', null), sess('2', 'code', 'w'), sess('3', 'code', 'v'), sess('4', 'code', null)];
   it('lists by page and project', () => {
     expect(sessionsForPage(all, 'chat', null).map((s) => s.id)).toEqual(['1']);
-    expect(sessionsForPage(all, 'code', { id: 'w' } as WorkspaceRecord).map((s) => s.id)).toEqual(['2', '4']);
+    expect(sessionsForPage(all, 'code', { id: 'w' } as ProjectRecord).map((s) => s.id)).toEqual(['2', '4']);
     expect(sessionsForPage(all, 'code', null).map((s) => s.id)).toEqual(['2', '3', '4']);
   });
   it('picks the chosen session or falls back to the first', () => {

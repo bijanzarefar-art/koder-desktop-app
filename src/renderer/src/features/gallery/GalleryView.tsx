@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Download, Loader2, RefreshCw, Search } from 'lucide-react';
-import type { GalleryEntry, GalleryInstallResult, WorkspaceRecord } from '@shared/types';
+import type { GalleryEntry, GalleryInstallResult, ProjectRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken } from '@renderer/components/ui/bidi';
@@ -13,12 +13,12 @@ import { useApi } from '../../api/ApiContext';
 type Filter = 'all' | 'skills' | 'tools' | 'scripts';
 
 export function GalleryView({
-  workspace,
+  project,
   connected,
   onOpenAuth,
   onSkillsChanged,
 }: {
-  workspace: WorkspaceRecord | null;
+  project: ProjectRecord | null;
   connected: boolean;
   onOpenAuth: () => void;
   onSkillsChanged: () => void;
@@ -34,7 +34,7 @@ export function GalleryView({
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'reinstall' | 'upgrade'; item: GalleryEntry } | null>(null);
 
-  const wsId = workspace?.id ?? null;
+  const wsId = project?.id ?? null;
 
   const load = useCallback(async () => {
     if (!api || !connected) return;
@@ -77,7 +77,7 @@ export function GalleryView({
     setBusyName(item.name);
     setNotice(null);
     try {
-      const res = await api.gallery.install({ workspaceId: wsId, name: item.name, overwrite });
+      const res = await api.gallery.install({ projectId: wsId, name: item.name, overwrite });
       if (res.ok) {
         setNotice(t.gallery.installed.replace('{name}', item.name));
         onSkillsChanged();
@@ -151,7 +151,7 @@ export function GalleryView({
         </Button>
       </div>
 
-      {!workspace && <p className="text-xs text-muted-foreground">{t.gallery.noProjectHint}</p>}
+      {!project && <p className="text-xs text-muted-foreground">{t.gallery.noProjectHint}</p>}
       {error && (
         <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-700 dark:text-red-300">
           {error}
@@ -186,7 +186,7 @@ export function GalleryView({
                   type="button"
                   size="sm"
                   data-testid={`gallery-install-${item.name}`}
-                  disabled={!workspace || busyName === item.name}
+                  disabled={!project || busyName === item.name}
                   onClick={() => (item.installedInProject ? setConfirm({ kind: 'reinstall', item }) : void install(item, false))}
                 >
                   {busyName === item.name ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}

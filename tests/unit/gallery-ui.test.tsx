@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GalleryView } from '../../src/renderer/src/features/gallery/GalleryView';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { GalleryEntry, WorkspaceRecord } from '../../src/shared/types';
+import type { GalleryEntry, ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
@@ -18,7 +18,7 @@ function setup(items: GalleryEntry[], install = vi.fn().mockResolvedValue({ ok: 
   const onSkillsChanged = vi.fn();
   render(
     <I18nProvider initialLocale="en">
-      <GalleryView workspace={{ id: 'w1', name: 'p' } as WorkspaceRecord} connected onOpenAuth={() => undefined} onSkillsChanged={onSkillsChanged} />
+      <GalleryView project={{ id: 'w1', name: 'p' } as ProjectRecord} connected onOpenAuth={() => undefined} onSkillsChanged={onSkillsChanged} />
     </I18nProvider>,
   );
   return { gallery, onSkillsChanged };
@@ -28,7 +28,7 @@ describe('GalleryView', () => {
   it('installs a skill in one click and refreshes the slash list', async () => {
     const { gallery, onSkillsChanged } = setup([entry({}), entry({ name: 'web', kind: 'tools', title: 'Web', installable: false })]);
     fireEvent.click(await screen.findByTestId('gallery-install-pdf'));
-    await waitFor(() => expect(gallery.install).toHaveBeenCalledWith({ workspaceId: 'w1', name: 'pdf', overwrite: false }));
+    await waitFor(() => expect(gallery.install).toHaveBeenCalledWith({ projectId: 'w1', name: 'pdf', overwrite: false }));
     expect(await screen.findByTestId('gallery-notice')).toBeTruthy();
     expect(onSkillsChanged).toHaveBeenCalled();
     expect(screen.queryByTestId('gallery-install-web')).toBeNull(); // tools are not installed into a project
@@ -39,7 +39,7 @@ describe('GalleryView', () => {
     fireEvent.click(await screen.findByTestId('gallery-install-pdf'));
     expect(gallery.install).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('gallery-confirm-btn'));
-    await waitFor(() => expect(gallery.install).toHaveBeenCalledWith({ workspaceId: 'w1', name: 'pdf', overwrite: true }));
+    await waitFor(() => expect(gallery.install).toHaveBeenCalledWith({ projectId: 'w1', name: 'pdf', overwrite: true }));
     fireEvent.click(screen.getByTestId('gallery-upgrade-pdf'));
     expect(gallery.upgrade).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByTestId('gallery-confirm-btn'));

@@ -4,13 +4,13 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../../src/renderer/src/api/ApiContext';
 import { useSessions } from '../../src/renderer/src/hooks/useSessions';
-import { useWorkspaces } from '../../src/renderer/src/hooks/useWorkspaces';
+import { useProjects } from '../../src/renderer/src/hooks/useProjects';
 import type { KoderDesktopApi } from '../../src/shared/ipc';
 
 afterEach(cleanup);
 
 const ws = (id: string, extra = {}) => ({ id, name: id, localPath: `/p/${id}`, ...extra });
-const session = (id: string, workspaceId: string | null, mode = 'chat') => ({ id, workspaceId, mode, title: id });
+const session = (id: string, projectId: string | null, mode = 'chat') => ({ id, projectId, mode, title: id });
 
 function fakeApi(over: Record<string, unknown> = {}) {
   const handlers: Record<string, (x: never) => void> = {};
@@ -19,7 +19,7 @@ function fakeApi(over: Record<string, unknown> = {}) {
     return () => delete handlers[name];
   };
   const api = {
-    workspaces: {
+    projects: {
       list: vi.fn(async () => [ws('a'), ws('b')]),
       create: vi.fn(async (i: { name: string }) => ws(i.name)),
       update: vi.fn(async (p: { id: string; name?: string }) => ws(p.id, { name: p.name })),
@@ -29,7 +29,7 @@ function fakeApi(over: Record<string, unknown> = {}) {
     sessions: {
       list: vi.fn(async () => [session('s1', 'a'), session('s2', 'b')]),
       search: vi.fn(async () => [session('s2', 'b')]),
-      create: vi.fn(async (i: { workspaceId: string | null; mode: string; title: string }) => session('new', i.workspaceId, i.mode)),
+      create: vi.fn(async (i: { projectId: string | null; mode: string; title: string }) => session('new', i.projectId, i.mode)),
       getMessages: vi.fn(async () => []),
       getPendingDiff: vi.fn(async () => null),
       sendMessage: vi.fn(async () => undefined),
@@ -45,27 +45,27 @@ function fakeApi(over: Record<string, unknown> = {}) {
 }
 const wrap = (api: KoderDesktopApi) => ({ children }: { children: ReactNode }) => <ApiProvider api={api}>{children}</ApiProvider>;
 
-describe('useWorkspaces', () => {
+describe('useProjects', () => {
   it('loads the projects, picks the first, and adds, renames and removes them', async () => {
     const { api, raw } = fakeApi();
-    const { result } = renderHook(() => useWorkspaces(), { wrapper: wrap(api) });
-    await waitFor(() => expect(result.current.activeWorkspace?.id).toBe('a'));
+    const { result } = renderHook(() => useProjects(), { wrapper: wrap(api) });
+    await waitFor(() => expect(result.current.activeProject?.id).toBe('a'));
     await act(() => result.current.openFolder());
-    expect(raw.workspaces.create).toHaveBeenCalledWith({ name: 'my project', localPath: '/Users/me/my project' });
-    expect(result.current.activeWorkspace?.id).toBe('my project');
-    await act(() => result.current.updateWorkspace({ id: 'a', name: 'Alpha' }));
-    expect(result.current.workspaces.find((w) => w.id === 'a')?.name).toBe('Alpha');
-    await act(() => result.current.deleteWorkspace('my project'));
-    expect(result.current.workspaces.map((w) => w.id)).toEqual(['a', 'b']);
-    expect(result.current.activeWorkspace?.id).toBe('a'); // falls back to the first
+    expect(raw.projects.create).toHaveBeenCalledWith({ name: 'my project', localPath: '/Users/me/my project' });
+    expect(result.current.activeProject?.id).toBe('my project');
+    await act(() => result.current.updateProject({ id: 'a', name: 'Alpha' }));
+    expect(result.current.projects.find((w) => w.id === 'a')?.name).toBe('Alpha');
+    await act(() => result.current.deleteProject('my project'));
+    expect(result.current.projects.map((w) => w.id)).toEqual(['a', 'b']);
+    expect(result.current.activeProject?.id).toBe('a'); // falls back to the first
   });
 });
 
 describe('useSessions', () => {
   const opts = (over = {}) => ({
     activeModule: 'chat' as const,
-    activeWorkspace: null,
-    selectWorkspace: vi.fn(),
+    activeProject: null,
+    selectProject: vi.fn(),
     assistantDefault: false,
     onOpenSession: vi.fn(),
     ...over,
@@ -73,10 +73,10 @@ describe('useSessions', () => {
 
   it('lists the conversations, creates one in the page mode, and sends into it', async () => {
     const { api, raw } = fakeApi();
-    const { result } = renderHook(() => useSessions(opts({ activeModule: 'code', activeWorkspace: ws('a') })), { wrapper: wrap(api) });
+    const { result } = renderHook(() => useSessions(opts({ activeModule: 'code', activeProject: ws('a') })), { wrapper: wrap(api) });
     await waitFor(() => expect(result.current.sessions).toHaveLength(2));
     await act(() => result.current.sendMessage('hello there'));
-    expect(raw.sessions.create).toHaveBeenCalledWith(expect.objectContaining({ workspaceId: 'a', mode: 'code', title: 'hello there' }));
+    expect(raw.sessions.create).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'a', mode: 'code', title: 'hello there' }));
     expect(raw.sessions.sendMessage).toHaveBeenCalledWith({ sessionId: 'new', text: 'hello there', attachments: undefined });
     expect(result.current.activeSession?.id).toBe('new');
   });

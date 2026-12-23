@@ -13,6 +13,10 @@ interface DiffApprovalDrawerProps {
   onClose: () => void;
   onApprove: (sessionId: string) => void;
   onReject: (sessionId: string) => void;
+  /** Reject waits for the turn: koder is writing in the same folder. */
+  turnRunning?: boolean;
+  /** Why the last approve or reject did not go through. */
+  error?: string | null;
 }
 
 export function DiffApprovalDrawer({
@@ -21,6 +25,8 @@ export function DiffApprovalDrawer({
   onClose,
   onApprove,
   onReject,
+  turnRunning = false,
+  error = null,
 }: DiffApprovalDrawerProps) {
   const { t } = useI18n();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -105,13 +111,19 @@ export function DiffApprovalDrawer({
             )}
           </div>
 
+          {error && (
+            <p role="alert" className="border-t border-border px-4 py-2 text-xs text-red-600 text-start">
+              {error}
+            </p>
+          )}
           <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-3">
-            <BdiToken className="max-w-64 truncate text-[11px]">{diffBundle.workspacePath}</BdiToken>
+            <BdiToken className="max-w-64 truncate text-[11px]">{diffBundle.projectPath}</BdiToken>
             <div className="flex items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 data-testid="reject-diff-btn"
+                disabled={turnRunning}
                 onClick={() => onReject(diffBundle.sessionId)}
               >
                 <RotateCcw className="h-3.5 w-3.5" />

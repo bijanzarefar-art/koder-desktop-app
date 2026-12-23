@@ -6,12 +6,13 @@ import { Cron } from 'croner';
 import type {
   CreateLocalScheduleInput,
   LocalScheduleRecord,
+  ProjectRecord,
   ScheduleRunRecord,
   ScheduleRunStatus,
   UpdateLocalScheduleInput,
 } from '../../shared/types';
-import type { ScheduleStore, SettingsStore, WorkspaceLookup } from '../ports/stores';
-import { HOME_WORKSPACE_CODE_ERROR, isHomeDirectory, resolveKoderEntry } from '../koder/paths';
+import type { ScheduleStore, SettingsStore, ProjectLookup } from '../ports/stores';
+import { HOME_PROJECT_CODE_ERROR, isHomeDirectory, resolveKoderEntry } from '../koder/paths';
 import { buildKoderArgs } from '../koder/permission-gate';
 import { ProcessTreeManager } from '../koder/process-tree';
 import { StreamJsonParser } from '../koder/stream-parser';
@@ -59,13 +60,18 @@ export interface LocalSchedulerCallbacks {
   onNotify?: (title: string, body: string) => void;
 }
 
+/** A run nobody awaits (cron, startup) must not become an unhandled rejection. */
+export function logRunError(err: unknown): void {
+  console.error('Local schedule run failed:', err);
+}
+
 export class LocalScheduler {
   private readonly jobs = new Map<string, Cron>();
   private readonly runningScheduleIds = new Set<string>();
   private pausedAll = false;
 
   constructor(
-    private readonly repos: ScheduleStore & SettingsStore & WorkspaceLookup,
+    private readonly repos: ScheduleStore & SettingsStore & ProjectLookup,
     private readonly secretStore: SecretStore,
     private readonly processTree: ProcessTreeManager,
     private readonly logsDir: string,
@@ -92,7 +98,7 @@ export class LocalScheduler {
 
   start(): void {
     this.syncAllJobs();
-    void this.handleWakeOrStartup(Date.now());
+    this.handleWakeOrStartup(Date.now()).catch(logRunError);
   }
 
   stop(): void {
@@ -122,7 +128,7 @@ export class LocalScheduler {
         sched.cronExpr,
         { timezone: sched.timezone },
         () => {
-          void this.executeSchedule(sched.id, false);
+          this.executeSchedule(sched.id, false).catch(logRunError);
         },
       );
       this.jobs.set(sched.id, job);
@@ -193,7 +199,8 @@ export class LocalScheduler {
 
       if (sched.missedPolicy === 'run_once') {
         triggeredIds.push(sched.id);
-        await this.executeSchedule(sched.id, true);
+        // One schedule that cannot run must not hold back the others.
+        await this.executeSchedule(sched.id, true).catch(logRunError);
       }
     }
 
@@ -221,25 +228,40 @@ export class LocalScheduler {
       });
     }
 
-    const workspace = this.repos.getWorkspace(sched.workspaceId);
-    const workspacePath = workspace?.localPath ?? os.tmpdir();
-    if (workspace && isHomeDirectory(workspace.localPath)) {
+    const project = this.repos.getProject(sched.projectId);
+    const projectPath = project?.localPath ?? os.tmpdir();
+    if (project && isHomeDirectory(project.localPath)) {
       const failed = this.repos.createScheduleRun({ scheduleId, status: 'failed' });
       return this.repos.finishScheduleRun(failed.id, {
         status: 'failed',
-        errorText: HOME_WORKSPACE_CODE_ERROR,
+        errorText: HOME_PROJECT_CODE_ERROR,
       });
     }
-    if (!fs.existsSync(workspacePath)) {
+    if (!fs.existsSync(projectPath)) {
       const failed = this.repos.createScheduleRun({ scheduleId, status: 'failed' });
       return this.repos.finishScheduleRun(failed.id, {
         status: 'failed',
-        errorText: `Workspace path does not exist: ${workspacePath}`,
+        errorText: `Project path does not exist: ${projectPath}`,
       });
     }
 
     this.runningScheduleIds.add(scheduleId);
-    const runRecord = this.repos.createScheduleRun({ scheduleId, status: 'running' });
+    try {
+      return await this.runLocked(sched, project, projectPath, manualOrCatchup);
+    } finally {
+      this.runningScheduleIds.delete(scheduleId);
+      this.callbacks.onScheduleUpdated?.();
+    }
+  }
+
+  /** One run of a schedule whose lock the caller holds. */
+  private async runLocked(
+    sched: LocalScheduleRecord,
+    project: ProjectRecord | null,
+    projectPath: string,
+    manualOrCatchup: boolean,
+  ): Promise<ScheduleRunRecord> {
+    const runRecord = this.repos.createScheduleRun({ scheduleId: sched.id, status: 'running' });
     const logPath = path.join(this.logsDir, `${runRecord.id}.log`);
     this.callbacks.onScheduleUpdated?.();
 
@@ -247,11 +269,11 @@ export class LocalScheduler {
     const settings = this.repos.getAppSettings();
     const token = this.secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN);
     const args = buildKoderArgs({
-      workspacePath,
+      projectPath,
       mode: 'local',
       permissionPolicy: sched.permissionPolicy,
-      resourcePreset: resolveResources(workspace?.resourcePreset, settings),
-      localOnly: workspace?.localOnly ?? false,
+      resourcePreset: resolveResources(project?.resourcePreset, settings),
+      localOnly: project?.localOnly ?? false,
       headlessPrompt: sched.prompt,
     });
 
@@ -264,7 +286,7 @@ export class LocalScheduler {
 
     const cmd = koderEntry === 'koder' ? 'koder' : process.execPath;
     const fullArgs = koderEntry === 'koder' ? args : [koderEntry, ...args];
-    const child = this.processTree.spawnDetachedGroup(cmd, fullArgs, { cwd: workspacePath, env });
+    const child = this.processTree.spawnDetachedGroup(cmd, fullArgs, { cwd: projectPath, env });
 
     const parser = new StreamJsonParser();
     const logChunks: string[] = [];
@@ -277,8 +299,8 @@ export class LocalScheduler {
       void this.processTree.killProcessTree(child.pid);
     }, timeoutMs);
 
-    child.stdout?.on('data', (chunk: Buffer) => {
-      const text = redactSecrets(chunk.toString('utf8'), this.secretStore.listAllSecretValues());
+    child.stdout?.on('data', (chunk: string) => {
+      const text = redactSecrets(chunk, this.secretStore.listAllSecretValues());
       logChunks.push(text);
       for (const ev of parser.push(chunk)) {
         if (ev.type === 'message') {
@@ -289,9 +311,9 @@ export class LocalScheduler {
       }
     });
 
-    child.stderr?.on('data', (chunk: Buffer) => {
+    child.stderr?.on('data', (chunk: string) => {
       logChunks.push(
-        `[stderr] ${redactSecrets(chunk.toString('utf8'), this.secretStore.listAllSecretValues())}`,
+        `[stderr] ${redactSecrets(chunk, this.secretStore.listAllSecretValues())}`,
       );
     });
 
@@ -307,11 +329,11 @@ export class LocalScheduler {
     }
 
     const fullLog = redactSecrets(logChunks.join(''), this.secretStore.listAllSecretValues());
-    fs.writeFileSync(logPath, fullLog, 'utf8');
-
-    if (!manualOrCatchup) {
-      const nextRunAt = computeNextRunAt(sched.cronExpr, sched.timezone);
-      this.repos.updateLocalSchedule({ id: sched.id, nextRunAt });
+    let logSaved = true;
+    try {
+      fs.writeFileSync(logPath, fullLog, 'utf8');
+    } catch {
+      logSaved = false; // a full disk loses the log, not the run's result
     }
 
     const status: ScheduleRunStatus = timedOut
@@ -319,6 +341,14 @@ export class LocalScheduler {
       : exitCode === 0
         ? 'completed'
         : 'failed';
+
+    // Read again: the person may have changed or deleted the schedule while it ran.
+    const current = this.repos.getLocalSchedule(sched.id);
+    if (!current) return { ...runRecord, status };
+    if (!manualOrCatchup) {
+      const nextRunAt = computeNextRunAt(current.cronExpr, current.timezone);
+      this.repos.updateLocalSchedule({ id: sched.id, nextRunAt });
+    }
 
     const finished = this.repos.finishScheduleRun(runRecord.id, {
       status,
@@ -329,11 +359,9 @@ export class LocalScheduler {
           : status === 'failed'
             ? `Exited with code ${exitCode}`
             : null,
-      logPath,
+      logPath: logSaved ? logPath : null,
     });
 
-    this.runningScheduleIds.delete(scheduleId);
-    this.callbacks.onScheduleUpdated?.();
     this.callbacks.onNotify?.(
       `Koder Schedule: ${sched.name}`,
       status === 'completed'

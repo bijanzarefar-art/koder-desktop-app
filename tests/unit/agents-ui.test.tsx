@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentsView } from '../../src/renderer/src/features/agents/AgentsView';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import type { ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
@@ -18,10 +18,10 @@ describe('AgentsView', () => {
       create: vi.fn(),
     };
     const runCheck = vi.fn().mockResolvedValue({ ok: false, output: 'agents/a: unknown tool' });
-    (window as unknown as { koderApi: unknown }).koderApi = { agents, workspaces: { runCheck } };
+    (window as unknown as { koderApi: unknown }).koderApi = { agents, projects: { runCheck } };
     render(
       <I18nProvider initialLocale="en">
-        <AgentsView workspace={{ id: 'w1', name: 'p', localPath: '/proj' } as WorkspaceRecord} />
+        <AgentsView project={{ id: 'w1', name: 'p', localPath: '/proj' } as ProjectRecord} />
       </I18nProvider>,
     );
     fireEvent.click(await screen.findByTestId('agent-a'));
@@ -29,7 +29,7 @@ describe('AgentsView', () => {
     fireEvent.change(editor, { target: { value: '---\nname: a\n---\nnew' } });
     fireEvent.click(screen.getByTestId('agent-save-btn'));
     await waitFor(() =>
-      expect(agents.write).toHaveBeenCalledWith({ workspaceId: 'w1', path: 'agents/a/agent.md', content: '---\nname: a\n---\nnew' }),
+      expect(agents.write).toHaveBeenCalledWith({ projectId: 'w1', path: 'agents/a/agent.md', content: '---\nname: a\n---\nnew' }),
     );
     await waitFor(() => expect(runCheck).toHaveBeenCalledWith('/proj'));
     expect((await screen.findByTestId('agent-check-result')).textContent).toContain('unknown tool');
@@ -42,16 +42,16 @@ describe('AgentsView', () => {
       write: vi.fn(),
       create: vi.fn().mockResolvedValue({ path: 'agents/new-one/agent.md' }),
     };
-    (window as unknown as { koderApi: unknown }).koderApi = { agents, workspaces: { runCheck: vi.fn() } };
+    (window as unknown as { koderApi: unknown }).koderApi = { agents, projects: { runCheck: vi.fn() } };
     render(
       <I18nProvider initialLocale="en">
-        <AgentsView workspace={{ id: 'w1', name: 'p', localPath: '/proj' } as WorkspaceRecord} />
+        <AgentsView project={{ id: 'w1', name: 'p', localPath: '/proj' } as ProjectRecord} />
       </I18nProvider>,
     );
     fireEvent.click(await screen.findByTestId('new-agent-btn'));
     fireEvent.change(screen.getByTestId('new-agent-input'), { target: { value: 'New-One' } });
     fireEvent.click(screen.getByTestId('create-agent-btn'));
-    await waitFor(() => expect(agents.create).toHaveBeenCalledWith({ workspaceId: 'w1', base: '', name: 'new-one' }));
+    await waitFor(() => expect(agents.create).toHaveBeenCalledWith({ projectId: 'w1', base: '', name: 'new-one' }));
     await waitFor(() => expect(agents.read).toHaveBeenCalled());
   });
 });

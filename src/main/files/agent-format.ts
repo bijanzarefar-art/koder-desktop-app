@@ -2,7 +2,7 @@ import type { AgentFileSummary } from '../../shared/types';
 
 /** Reading an agent file's text: no disk. */
 
-export const AGENT_PATH = /^(?:workspaces\/[A-Za-z0-9._-]+\/)?agents\/([a-z0-9][a-z0-9-]{0,63})\/agent\.md$/;
+export const AGENT_PATH = /^(?:(?:projects|workspaces)\/[A-Za-z0-9._-]+\/)?agents\/([a-z0-9][a-z0-9-]{0,63})\/agent\.md$/;
 export const AGENT_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export function isAgentPath(rel: string): boolean {

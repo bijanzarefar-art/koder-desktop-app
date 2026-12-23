@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3';
 import type {
   AppSettings,
   CreateLocalScheduleInput,
-  CreateWorkspaceInput,
+  CreateProjectInput,
   LocalConnectorRecord,
   LocalScheduleRecord,
   McpTransport,
@@ -18,18 +18,18 @@ import type {
   SessionRecord,
   ToolEventRecord,
   UpdateLocalScheduleInput,
-  UpdateWorkspaceInput,
-  WorkspaceMode,
-  WorkspaceRecord,
+  UpdateProjectInput,
+  ProjectMode,
+  ProjectRecord,
 } from '../../shared/types';
-import type { ScheduleStore, SessionStore, SettingsStore, WorkspaceLookup } from '../ports/stores';
+import type { ScheduleStore, SessionStore, SettingsStore, ProjectLookup } from '../ports/stores';
 
-interface WorkspaceRow {
+interface ProjectRow {
   id: string;
   name: string;
   local_path: string;
-  cloud_workspace: string | null;
-  default_mode: WorkspaceMode;
+  cloud_project: string | null;
+  default_mode: ProjectMode;
   permission_policy: PermissionPolicy;
   resource_preset: ResourcePreset;
   local_only: number;
@@ -40,7 +40,7 @@ interface WorkspaceRow {
 
 interface SessionRow {
   id: string;
-  workspace_id: string | null;
+  project_id: string | null;
   mode: SessionMode;
   title: string;
   koder_context_id: string | null;
@@ -62,7 +62,7 @@ interface MessageRow {
 interface LocalScheduleRow {
   id: string;
   name: string;
-  workspace_id: string;
+  project_id: string;
   prompt: string;
   cron_expr: string;
   timezone: string;
@@ -95,12 +95,12 @@ interface ConnectorRow {
   created_at: number;
 }
 
-function mapWorkspace(row: WorkspaceRow): WorkspaceRecord {
+function mapProject(row: ProjectRow): ProjectRecord {
   return {
     id: row.id,
     name: row.name,
     localPath: row.local_path,
-    cloudWorkspace: row.cloud_workspace,
+    cloudProject: row.cloud_project,
     defaultMode: row.default_mode,
     permissionPolicy: row.permission_policy,
     resourcePreset: row.resource_preset,
@@ -114,7 +114,7 @@ function mapWorkspace(row: WorkspaceRow): WorkspaceRecord {
 function mapSession(row: SessionRow): SessionRecord {
   return {
     id: row.id,
-    workspaceId: row.workspace_id,
+    projectId: row.project_id,
     mode: row.mode,
     title: row.title,
     koderContextId: row.koder_context_id,
@@ -140,7 +140,7 @@ function mapSchedule(row: LocalScheduleRow): LocalScheduleRecord {
   return {
     id: row.id,
     name: row.name,
-    workspaceId: row.workspace_id,
+    projectId: row.project_id,
     prompt: row.prompt,
     cronExpr: row.cron_expr,
     timezone: row.timezone,
@@ -178,46 +178,46 @@ function mapConnector(row: ConnectorRow): LocalConnectorRecord {
   };
 }
 
-export class KoderRepositories implements SettingsStore, WorkspaceLookup, SessionStore, ScheduleStore {
+export class KoderRepositories implements SettingsStore, ProjectLookup, SessionStore, ScheduleStore {
   constructor(private readonly db: Database.Database) {}
 
-  // --- Workspaces ---
-  listWorkspaces(): WorkspaceRecord[] {
+  // --- Projects ---
+  listProjects(): ProjectRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM workspaces ORDER BY pinned DESC, last_opened_at DESC')
-      .all() as WorkspaceRow[];
-    return rows.map(mapWorkspace);
+      .prepare('SELECT * FROM projects ORDER BY pinned DESC, last_opened_at DESC')
+      .all() as ProjectRow[];
+    return rows.map(mapProject);
   }
 
-  getWorkspace(id: string): WorkspaceRecord | null {
-    const row = this.db.prepare('SELECT * FROM workspaces WHERE id = ?').get(id) as
-      | WorkspaceRow
+  getProject(id: string): ProjectRecord | null {
+    const row = this.db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as
+      | ProjectRow
       | undefined;
-    return row ? mapWorkspace(row) : null;
+    return row ? mapProject(row) : null;
   }
 
-  createWorkspace(input: CreateWorkspaceInput): WorkspaceRecord {
+  createProject(input: CreateProjectInput): ProjectRecord {
     const existing = this.db
-      .prepare('SELECT * FROM workspaces WHERE local_path = ?')
-      .get(input.localPath) as WorkspaceRow | undefined;
+      .prepare('SELECT * FROM projects WHERE local_path = ?')
+      .get(input.localPath) as ProjectRow | undefined;
     if (existing) {
       const now = Date.now();
-      this.db.prepare('UPDATE workspaces SET last_opened_at = ? WHERE id = ?').run(now, existing.id);
-      return this.getWorkspace(existing.id)!;
+      this.db.prepare('UPDATE projects SET last_opened_at = ? WHERE id = ?').run(now, existing.id);
+      return this.getProject(existing.id)!;
     }
     const id = randomUUID();
     const now = Date.now();
     this.db
       .prepare(
-        `INSERT INTO workspaces
-        (id, name, local_path, cloud_workspace, default_mode, permission_policy, resource_preset, local_only, allow_outside_sandbox, pinned, last_opened_at)
+        `INSERT INTO projects
+        (id, name, local_path, cloud_project, default_mode, permission_policy, resource_preset, local_only, allow_outside_sandbox, pinned, last_opened_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
         input.name,
         input.localPath,
-        input.cloudWorkspace ?? null,
+        input.cloudProject ?? null,
         input.defaultMode ?? 'local',
         input.permissionPolicy ?? 'ask',
         input.resourcePreset ?? 'default',
@@ -226,19 +226,19 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
         input.pinned ? 1 : 0,
         now,
       );
-    return this.getWorkspace(id)!;
+    return this.getProject(id)!;
   }
 
-  updateWorkspace(input: UpdateWorkspaceInput): WorkspaceRecord {
-    const current = this.getWorkspace(input.id);
+  updateProject(input: UpdateProjectInput): ProjectRecord {
+    const current = this.getProject(input.id);
     if (!current) {
-      throw new Error(`Workspace not found: ${input.id}`);
+      throw new Error(`Project not found: ${input.id}`);
     }
     this.db
       .prepare(
-        `UPDATE workspaces SET
+        `UPDATE projects SET
           name = ?,
-          cloud_workspace = ?,
+          cloud_project = ?,
           default_mode = ?,
           permission_policy = ?,
           resource_preset = ?,
@@ -250,7 +250,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
       )
       .run(
         input.name ?? current.name,
-        input.cloudWorkspace !== undefined ? input.cloudWorkspace : current.cloudWorkspace,
+        input.cloudProject !== undefined ? input.cloudProject : current.cloudProject,
         input.defaultMode ?? current.defaultMode,
         input.permissionPolicy ?? current.permissionPolicy,
         input.resourcePreset ?? current.resourcePreset,
@@ -266,19 +266,19 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
         Date.now(),
         input.id,
       );
-    return this.getWorkspace(input.id)!;
+    return this.getProject(input.id)!;
   }
 
-  deleteWorkspace(id: string): void {
-    this.db.prepare('DELETE FROM workspaces WHERE id = ?').run(id);
+  deleteProject(id: string): void {
+    this.db.prepare('DELETE FROM projects WHERE id = ?').run(id);
   }
 
   // --- Sessions ---
-  listSessions(workspaceId?: string | null): SessionRecord[] {
-    const rows = workspaceId
+  listSessions(projectId?: string | null): SessionRecord[] {
+    const rows = projectId
       ? (this.db
-          .prepare('SELECT * FROM sessions WHERE workspace_id = ? ORDER BY updated_at DESC')
-          .all(workspaceId) as SessionRow[])
+          .prepare('SELECT * FROM sessions WHERE project_id = ? ORDER BY updated_at DESC')
+          .all(projectId) as SessionRow[])
       : (this.db.prepare('SELECT * FROM sessions ORDER BY updated_at DESC').all() as SessionRow[]);
     return rows.map(mapSession);
   }
@@ -309,7 +309,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
   }
 
   createSession(input: {
-    workspaceId: string | null;
+    projectId: string | null;
     mode: SessionMode;
     title: string;
     assistantMode?: boolean;
@@ -318,12 +318,12 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
     const now = Date.now();
     this.db
       .prepare(
-        `INSERT INTO sessions (id, workspace_id, mode, title, koder_context_id, assistant_mode, crashed, created_at, updated_at)
+        `INSERT INTO sessions (id, project_id, mode, title, koder_context_id, assistant_mode, crashed, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       )
       .run(
         id,
-        input.workspaceId,
+        input.projectId,
         input.mode,
         input.title,
         null,
@@ -419,13 +419,13 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
     this.db
       .prepare(
         `INSERT INTO local_schedules
-        (id, name, workspace_id, prompt, cron_expr, timezone, permission_policy, missed_policy, timeout_sec, enabled, next_run_at)
+        (id, name, project_id, prompt, cron_expr, timezone, permission_policy, missed_policy, timeout_sec, enabled, next_run_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
         input.name,
-        input.workspaceId,
+        input.projectId,
         input.prompt,
         input.cronExpr,
         input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC',
@@ -449,7 +449,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
       .prepare(
         `UPDATE local_schedules SET
           name = ?,
-          workspace_id = ?,
+          project_id = ?,
           prompt = ?,
           cron_expr = ?,
           timezone = ?,
@@ -462,7 +462,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
       )
       .run(
         input.name ?? current.name,
-        input.workspaceId ?? current.workspaceId,
+        input.projectId ?? current.projectId,
         input.prompt ?? current.prompt,
         input.cronExpr ?? current.cronExpr,
         input.timezone ?? current.timezone,
@@ -595,7 +595,7 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
       locale: 'en',
       theme: 'light',
       serverUrl: 'https://api.foldrun.io',
-      defaultCloudWorkspace: null,
+      defaultCloudProject: null,
       trayPaused: false,
       defaultResources: 'balanced',
       resourceProfiles: [],
@@ -605,7 +605,12 @@ export class KoderRepositories implements SettingsStore, WorkspaceLookup, Sessio
       .get() as { value_json: string } | undefined;
     if (!row) return defaults;
     try {
-      return { ...defaults, ...(JSON.parse(row.value_json) as Partial<AppSettings>) };
+      const saved = JSON.parse(row.value_json) as Partial<AppSettings> & { defaultCloudWorkspace?: string | null };
+      // Settings saved before the rename kept the default cloud project under the old key.
+      if (saved.defaultCloudProject === undefined && typeof saved.defaultCloudWorkspace === 'string') {
+        saved.defaultCloudProject = saved.defaultCloudWorkspace;
+      }
+      return { ...defaults, ...saved };
     } catch {
       return defaults;
     }

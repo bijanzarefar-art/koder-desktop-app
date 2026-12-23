@@ -17,10 +17,10 @@ import type {
   SessionRecord,
   ToolEventRecord,
 } from '../../shared/types';
-import type { SessionStore, SettingsReader, WorkspaceLookup } from '../ports/stores';
+import type { SessionStore, SettingsReader, ProjectLookup } from '../ports/stores';
 import { redactSecrets, SECRET_KEYS, type SecretStore } from '../security/secret-store';
 import { DiffEngine } from './diff-engine';
-import { HOME_WORKSPACE_CODE_ERROR, isHomeDirectory, resolveKoderEntry } from './paths';
+import { HOME_PROJECT_CODE_ERROR, isHomeDirectory, resolveKoderEntry } from './paths';
 import { cloudTargetError, resolveCloudTarget, type CloudProjects } from './cloud-target';
 import { buildKoderArgs, chatToolIoEnv, outsideSandboxEnv, PermissionGateMachine } from './permission-gate';
 import { ProcessTreeManager } from './process-tree';
@@ -49,11 +49,13 @@ export interface SessionManagerCallbacks {
 
 export class SessionManager {
   private readonly activeTurns = new Map<string, ActiveTurnState>();
+  /** Sessions whose turn is being prepared: koder is not running yet, but a second send must already wait. */
+  private readonly starting = new Set<string>();
   private readonly gate = new PermissionGateMachine();
   private readonly diffEngine = new DiffEngine();
 
   constructor(
-    private readonly repos: SessionStore & SettingsReader & WorkspaceLookup,
+    private readonly repos: SessionStore & SettingsReader & ProjectLookup,
     private readonly secretStore: SecretStore,
     private readonly processTree: ProcessTreeManager,
     private readonly callbacks: SessionManagerCallbacks,
@@ -62,7 +64,7 @@ export class SessionManager {
   ) {}
 
   hasActiveRuns(): boolean {
-    return this.activeTurns.size > 0;
+    return this.activeTurns.size > 0 || this.starting.size > 0;
   }
 
   getPendingDiff(sessionId: string): PendingDiffBundle | null {
@@ -78,6 +80,9 @@ export class SessionManager {
   }
 
   rejectDiff(sessionId: string): void {
+    if (this.activeTurns.has(sessionId) || this.starting.has(sessionId)) {
+      throw new Error('A turn is running in this conversation: reject its changes when it ends');
+    }
     this.diffEngine.rejectAndRevert(sessionId);
     this.callbacks.onDiffResolved?.(sessionId);
     if (this.gate.getState(sessionId) === 'awaiting_approval') {
@@ -119,37 +124,48 @@ export class SessionManager {
     if (!session) {
       throw new Error(`Session not found: ${params.sessionId}`);
     }
-    if (this.activeTurns.has(session.id)) {
+    if (this.activeTurns.has(session.id) || this.starting.has(session.id)) {
       throw new Error('A turn is already running for this session');
     }
+    this.starting.add(session.id);
+    try {
+      return await this.startTurn(session, params);
+    } finally {
+      this.starting.delete(session.id);
+    }
+  }
 
-    const workspace = session.workspaceId ? this.repos.getWorkspace(session.workspaceId) : null;
+  private async startTurn(
+    session: SessionRecord,
+    params: { text: string; attachments?: string[] },
+  ): Promise<{ accepted: boolean }> {
+    const project = session.projectId ? this.repos.getProject(session.projectId) : null;
     // koder refuses to run in the home folder (it holds foldrun's sign-in). Chat turns fall back
     // to the app's own chat folder like a project-less chat; code turns are refused up front so
     // the diff view never points at a folder koder did not work in.
-    const homeWorkspace = Boolean(workspace && isHomeDirectory(workspace.localPath));
-    if (workspace && homeWorkspace && session.mode === 'code') {
+    const homeProject = Boolean(project && isHomeDirectory(project.localPath));
+    if (project && homeProject && session.mode === 'code') {
       this.repos.addMessage({
         sessionId: session.id,
         role: 'assistant',
-        content: { text: '', error: HOME_WORKSPACE_CODE_ERROR },
+        content: { text: '', error: HOME_PROJECT_CODE_ERROR },
         toolEvents: [],
       });
       this.callbacks.onStreamEvent({
         sessionId: session.id,
-        event: { type: 'result', status: 'failed', is_error: true, result: '', error: HOME_WORKSPACE_CODE_ERROR },
+        event: { type: 'result', status: 'failed', is_error: true, result: '', error: HOME_PROJECT_CODE_ERROR },
       });
       return { accepted: false };
     }
-    const workspacePath = workspace && !homeWorkspace ? workspace.localPath : this.defaultChatDir;
-    if (!workspace || homeWorkspace) {
-      fs.mkdirSync(workspacePath, { recursive: true });
-    } else if (!fs.existsSync(workspacePath)) {
-      throw new Error(`Workspace folder does not exist: ${workspacePath}`);
+    const projectPath = project && !homeProject ? project.localPath : this.defaultChatDir;
+    if (!project || homeProject) {
+      fs.mkdirSync(projectPath, { recursive: true });
+    } else if (!fs.existsSync(projectPath)) {
+      throw new Error(`Project folder does not exist: ${projectPath}`);
     }
 
-    if (session.mode === 'code' && workspace) {
-      await this.diffEngine.capturePreTurnSnapshot(session.id, workspace.localPath);
+    if (session.mode === 'code' && project) {
+      await this.diffEngine.capturePreTurnSnapshot(session.id, project.localPath);
     }
 
     // Persist user turn in SQLite first
@@ -166,10 +182,10 @@ export class SessionManager {
     const token = this.secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN);
     const koderEntry = resolveKoderEntry();
 
-    const permissionPolicy = workspace?.permissionPolicy ?? 'ask';
+    const permissionPolicy = project?.permissionPolicy ?? 'ask';
     const cloudTarget = await resolveCloudTarget({
-      boundWorkspace: workspace?.cloudWorkspace ?? null,
-      defaultWorkspace: settings.defaultCloudWorkspace,
+      boundProject: project?.cloudProject ?? null,
+      defaultProject: settings.defaultCloudProject,
       serverUrl: settings.serverUrl,
       permissionPolicy,
       projects: this.cloudProjects,
@@ -190,12 +206,12 @@ export class SessionManager {
     }
 
     const args = buildKoderArgs({
-      workspacePath,
-      mode: workspace?.defaultMode ?? 'local',
+      projectPath,
+      mode: project?.defaultMode ?? 'local',
       permissionPolicy,
-      resourcePreset: resolveResources(workspace?.resourcePreset, settings),
-      localOnly: workspace?.localOnly ?? false,
-      cloudWorkspace: cloudTarget.kind === 'ready' ? cloudTarget.workspace : null,
+      resourcePreset: resolveResources(project?.resourcePreset, settings),
+      localOnly: project?.localOnly ?? false,
+      cloudProject: cloudTarget.kind === 'ready' ? cloudTarget.project : null,
       contextId: session.koderContextId,
       continueSession: Boolean(session.crashed && !session.koderContextId),
     });
@@ -207,7 +223,7 @@ export class SessionManager {
       ...(token ? { FOLDRUN_TOKEN: token } : {}),
       // A scripted turn has nobody to approve bash_outside: the patched bundled koder reads this
       // (the project's "commands outside the sandbox in chat" setting, on unless turned off).
-      ...outsideSandboxEnv(workspace?.allowOutsideSandbox),
+      ...outsideSandboxEnv(project?.allowOutsideSandbox),
       // The patched bundled koder then sends each local tool call's input and result's output, so
       // the chat's tool rows open to show them (the app stores a redacted, clipped preview).
       ...chatToolIoEnv(),
@@ -217,7 +233,7 @@ export class SessionManager {
     const spawnArgs = koderEntry === 'koder' ? args : [koderEntry, ...args];
 
     const child = this.processTree.spawnDetachedGroup(spawnCmd, spawnArgs, {
-      cwd: workspacePath,
+      cwd: projectPath,
       env: childEnv,
     });
 
@@ -331,15 +347,15 @@ export class SessionManager {
       });
     };
 
-    child.stdout?.on('data', (chunk: Buffer) => {
-      collectReasonLines(chunk.toString('utf8'), turnState);
+    child.stdout?.on('data', (chunk: string) => {
+      collectReasonLines(chunk, turnState);
       for (const ev of parser.push(chunk)) {
         handleEvent(ev);
       }
     });
 
-    child.stderr?.on('data', (chunk: Buffer) => {
-      const text = redactSecrets(chunk.toString('utf8'), this.secretStore.listAllSecretValues());
+    child.stderr?.on('data', (chunk: string) => {
+      const text = redactSecrets(chunk, this.secretStore.listAllSecretValues());
       turnState.stderrLines.push(text);
       if (/\b401\b|authentication_error|key_revoked|key_expired/i.test(text)) {
         this.callbacks.onAuthRequired();
@@ -375,13 +391,13 @@ export class SessionManager {
         handleEvent(syntheticResult, true);
       }
 
-      if (session.mode === 'code' && workspace) {
+      if (session.mode === 'code' && project) {
         const diffBundle = await this.diffEngine.computePostTurnDiff(
           session.id,
-          workspace.id,
-          workspace.localPath,
+          project.id,
+          project.localPath,
         );
-        if (diffBundle && this.gate.requiresManualApproval(workspace.permissionPolicy, true)) {
+        if (diffBundle && this.gate.requiresManualApproval(project.permissionPolicy, true)) {
           this.gate.markPending(session.id);
           this.callbacks.onDiffReady(diffBundle);
         } else if (diffBundle) {

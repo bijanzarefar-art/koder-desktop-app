@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { buildKoderArgs } from '../koder/permission-gate';
 import { resolveKoderEntry } from '../koder/paths';
 import { resolveResources } from '../../shared/resources';
-import type { SettingsReader, WorkspaceLookup } from '../ports/stores';
+import type { SettingsReader, ProjectLookup } from '../ports/stores';
 
 /** The little of a pseudo-terminal this app needs; node-pty provides it, a test fakes it. */
 export interface PtyLike {
@@ -22,7 +22,7 @@ export type PtyFactory = (
 ) => PtyLike;
 
 export interface TerminalDeps {
-  repos: SettingsReader & WorkspaceLookup;
+  repos: SettingsReader & ProjectLookup;
   spawn: PtyFactory;
   getToken: () => string | null;
   /** Called with a process id when it starts and when it ends, so quitting the app can stop it. */
@@ -61,22 +61,22 @@ export class TerminalManager {
     return this.open.size;
   }
 
-  start(input: { workspaceId: string | null; cols: number; rows: number }): { id: string; cwd: string } {
+  start(input: { projectId: string | null; cols: number; rows: number }): { id: string; cwd: string } {
     const max = this.deps.maxOpen ?? 4;
     if (this.open.size >= max) throw new Error('Too many terminals are open');
-    const ws = input.workspaceId ? this.deps.repos.getWorkspace(input.workspaceId) : null;
-    if (input.workspaceId && (!ws || !fs.existsSync(ws.localPath))) throw new Error('Project folder not found');
+    const ws = input.projectId ? this.deps.repos.getProject(input.projectId) : null;
+    if (input.projectId && (!ws || !fs.existsSync(ws.localPath))) throw new Error('Project folder not found');
     const cwd = ws ? ws.localPath : this.deps.defaultDir;
     if (!ws) fs.mkdirSync(cwd, { recursive: true });
 
     const settings = this.deps.repos.getAppSettings();
     const args = buildKoderArgs({
-      workspacePath: cwd,
+      projectPath: cwd,
       mode: ws?.defaultMode ?? 'local',
       permissionPolicy: ws?.permissionPolicy ?? 'ask',
       resourcePreset: resolveResources(ws?.resourcePreset, settings),
       localOnly: ws?.localOnly ?? false,
-      cloudWorkspace: ws?.cloudWorkspace ?? settings.defaultCloudWorkspace ?? null,
+      cloudProject: ws?.cloudProject ?? settings.defaultCloudProject ?? null,
       interactive: true,
     });
 
@@ -103,7 +103,8 @@ export class TerminalManager {
     this.deps.track(pty.pid, true);
     pty.onData((data) => this.deps.onData(id, data));
     pty.onExit(({ exitCode }) => {
-      if (this.open.delete(id)) this.deps.track(pty.pid, false);
+      if (!this.open.delete(id)) return; // close() ended it and reports that itself
+      this.deps.track(pty.pid, false);
       this.deps.onExit(id, exitCode);
     });
     return { id, cwd };
@@ -122,8 +123,11 @@ export class TerminalManager {
     if (!pty) return;
     this.open.delete(id);
     this.deps.track(pty.pid, false);
-    await this.deps.killTree(pty.pid);
-    this.deps.onExit(id, null);
+    try {
+      await this.deps.killTree(pty.pid);
+    } finally {
+      this.deps.onExit(id, null);
+    }
   }
 
   async closeAll(): Promise<void> {

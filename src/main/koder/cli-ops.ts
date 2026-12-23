@@ -46,17 +46,16 @@ export class KoderCliOps {
       const child = this.processTree.spawnDetachedGroup(cmd, fullArgs, { cwd, env });
 
       if (stdin !== undefined) {
-        child.stdin?.on('error', () => undefined);
         child.stdin?.end(stdin);
       }
 
       let stdout = '';
       let stderr = '';
-      child.stdout?.on('data', (d: Buffer) => {
-        stdout += d.toString('utf8');
+      child.stdout?.on('data', (d: string) => {
+        stdout += d;
       });
-      child.stderr?.on('data', (d: Buffer) => {
-        stderr += d.toString('utf8');
+      child.stderr?.on('data', (d: string) => {
+        stderr += d;
       });
       child.once('close', (code) => {
         resolve({ code: code ?? 1, stdout: stdout.trim(), stderr: stderr.trim() });
@@ -108,23 +107,23 @@ export class KoderCliOps {
   }
 
   /** Run one eval on this computer (spends model credits), or read the latest results for free. */
-  async runEval(workspacePath: string, name: string, lastOnly: boolean): Promise<EvalRunResult> {
+  async runEval(projectPath: string, name: string, lastOnly: boolean): Promise<EvalRunResult> {
     if (!isEvalName(name)) return { ok: false, error: true, cases: [], output: 'Invalid eval name' };
     const args = lastOnly ? ['eval', name, '--last'] : ['eval', name];
-    const res = await this.runCli(args, workspacePath);
+    const res = await this.runCli(args, projectPath);
     const output = redactSecrets(res.stdout || res.stderr || '');
     return { ok: res.code === 0, error: res.code > 1, cases: parseEvalOutput(output), output };
   }
 
   /** Status, history, preview, deploy and restore of the project. Deploy and restore need the name typed back. */
-  async deployAction(workspacePath: string, action: DeployAction): Promise<DeployResult> {
+  async deployAction(projectPath: string, action: DeployAction): Promise<DeployResult> {
     let args: string[];
     try {
       args = buildDeployArgs(action);
     } catch (e) {
       return { ok: false, output: e instanceof Error ? e.message : 'Refused', revisions: [] };
     }
-    const res = await this.runCli(args, workspacePath);
+    const res = await this.runCli(args, projectPath);
     const output = redactSecrets([res.stdout, res.stderr].filter(Boolean).join('\n'));
     return { ok: res.code === 0, output, revisions: action.kind === 'history' ? parseRevisionIds(output) : [] };
   }
@@ -134,16 +133,16 @@ export class KoderCliOps {
     return { ok: res.code === 0, output: res.stdout || res.stderr };
   }
 
-  async checkWorkspace(workspacePath: string): Promise<{ ok: boolean; output: string }> {
-    const res = await this.runCli(['check', workspacePath, '--json'], workspacePath);
+  async checkProject(projectPath: string): Promise<{ ok: boolean; output: string }> {
+    const res = await this.runCli(['check', projectPath, '--json'], projectPath);
     return {
       ok: res.code === 0,
       output: res.stdout || res.stderr || 'Check completed',
     };
   }
 
-  async connectMcp(workspaceName: string, serverName?: string): Promise<{ ok: boolean; output: string }> {
-    const args = ['connect', '--mcp', '--to', workspaceName];
+  async connectMcp(projectName: string, serverName?: string): Promise<{ ok: boolean; output: string }> {
+    const args = ['connect', '--mcp', '--to', projectName];
     if (serverName) args.push(serverName);
     const res = await this.runCli(args, os.tmpdir());
     return {
@@ -153,10 +152,10 @@ export class KoderCliOps {
   }
 
   async importSkillDryRun(
-    workspacePath: string | null,
+    projectPath: string | null,
     source: string,
   ): Promise<SkillImportDryRunResult> {
-    const cwd = workspacePath && fs.existsSync(workspacePath) ? workspacePath : os.tmpdir();
+    const cwd = projectPath && fs.existsSync(projectPath) ? projectPath : os.tmpdir();
     const res = await this.runCli(['import', source, '--kind', 'skill', '--dry-run', '--json'], cwd);
     try {
       return JSON.parse(res.stdout) as SkillImportDryRunResult;
@@ -182,11 +181,11 @@ export class KoderCliOps {
   }
 
   async importSkillApply(
-    workspacePath: string | null,
+    projectPath: string | null,
     source: string,
     overwrite = false,
   ): Promise<{ ok: boolean; output: string }> {
-    const cwd = workspacePath && fs.existsSync(workspacePath) ? workspacePath : os.tmpdir();
+    const cwd = projectPath && fs.existsSync(projectPath) ? projectPath : os.tmpdir();
     const args = ['import', source, '--kind', 'skill'];
     if (overwrite) args.push('--overwrite');
     const res = await this.runCli(args, cwd);
@@ -199,18 +198,18 @@ export class KoderCliOps {
   /**
    * Skills and commands koder can start with `/<name>`: the folders koder reads
    * (`skills/`, `.claude/skills`, `.agents/skills`, `library/skills`,
-   * `.claude/commands`) in the workspace, plus the user-level ones in the home folder.
+   * `.claude/commands`) in the project, plus the user-level ones in the home folder.
    * A skill with `user-invocable: false` is left out, as koder leaves it out of its `/` list.
    */
-  listLocalWorkspaceSkills(workspacePath: string | null): SkillSummary[] {
+  listLocalProjectSkills(projectPath: string | null): SkillSummary[] {
     const roots: Array<{ dir: string; kind: 'skill' | 'command' }> = [];
-    if (workspacePath) {
+    if (projectPath) {
       roots.push(
-        { dir: path.join(workspacePath, 'skills'), kind: 'skill' },
-        { dir: path.join(workspacePath, '.claude', 'skills'), kind: 'skill' },
-        { dir: path.join(workspacePath, '.agents', 'skills'), kind: 'skill' },
-        { dir: path.join(workspacePath, 'library', 'skills'), kind: 'skill' },
-        { dir: path.join(workspacePath, '.claude', 'commands'), kind: 'command' },
+        { dir: path.join(projectPath, 'skills'), kind: 'skill' },
+        { dir: path.join(projectPath, '.claude', 'skills'), kind: 'skill' },
+        { dir: path.join(projectPath, '.agents', 'skills'), kind: 'skill' },
+        { dir: path.join(projectPath, 'library', 'skills'), kind: 'skill' },
+        { dir: path.join(projectPath, '.claude', 'commands'), kind: 'command' },
       );
     }
     const home = os.homedir();
@@ -264,9 +263,9 @@ export class KoderCliOps {
     return results;
   }
 
-  saveLocalWorkspaceSkill(workspacePath: string, name: string, content: string): SkillSummary {
+  saveLocalProjectSkill(projectPath: string, name: string, content: string): SkillSummary {
     const safeName = name.replace(/[^a-zA-Z0-9_-]/g, '-');
-    const skillDir = path.join(workspacePath, 'skills', safeName);
+    const skillDir = path.join(projectPath, 'skills', safeName);
     fs.mkdirSync(skillDir, { recursive: true });
     const skillFile = path.join(skillDir, 'SKILL.md');
     fs.writeFileSync(skillFile, content, 'utf8');

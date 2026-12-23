@@ -16,7 +16,7 @@ function setup(initial: { exists: boolean; model?: string; effort?: string }) {
     }),
   };
   (window as unknown as { koderApi: unknown }).koderApi = { coder };
-  render(<I18nProvider initialLocale="en"><ModelPicker workspaceId="w1" /></I18nProvider>);
+  render(<I18nProvider initialLocale="en"><ModelPicker projectId="w1" /></I18nProvider>);
   return coder;
 }
 
@@ -26,12 +26,12 @@ describe('ModelPicker', () => {
     await waitFor(() => expect(screen.getByTestId('model-picker-btn').textContent).toContain('Sonnet'));
     fireEvent.click(screen.getByTestId('model-picker-btn'));
     fireEvent.click(screen.getByTestId('model-opus'));
-    await waitFor(() => expect(coder.set).toHaveBeenCalledWith({ workspaceId: 'w1', key: 'model', value: 'opus' }));
+    await waitFor(() => expect(coder.set).toHaveBeenCalledWith({ projectId: 'w1', key: 'model', value: 'opus' }));
     await waitFor(() => expect(screen.getByTestId('model-picker-btn').textContent).toContain('Opus'));
     fireEvent.click(screen.getByTestId('effort-high'));
-    await waitFor(() => expect(coder.set).toHaveBeenCalledWith({ workspaceId: 'w1', key: 'effort', value: 'high' }));
+    await waitFor(() => expect(coder.set).toHaveBeenCalledWith({ projectId: 'w1', key: 'effort', value: 'high' }));
     fireEvent.click(screen.getByTestId('effort-default'));
-    await waitFor(() => expect(coder.set).toHaveBeenCalledWith({ workspaceId: 'w1', key: 'effort', value: null }));
+    await waitFor(() => expect(coder.set).toHaveBeenCalledWith({ projectId: 'w1', key: 'effort', value: null }));
   });
 
   it('before the coder agent exists, explains why and does not let you pick', async () => {
@@ -56,7 +56,7 @@ describe('ModelPicker', () => {
       { id: 'claude-sonnet-5-6', displayName: 'Claude Sonnet 5.6', lifecycle: 'active' as const },
     ]);
     (window as unknown as { koderApi: unknown }).koderApi = { coder, models: { list } };
-    render(<I18nProvider initialLocale="en"><ModelPicker workspaceId="w1" /></I18nProvider>);
+    render(<I18nProvider initialLocale="en"><ModelPicker projectId="w1" /></I18nProvider>);
     await waitFor(() => expect(list).toHaveBeenCalled());
     fireEvent.click(screen.getByTestId('model-picker-btn'));
     await waitFor(() => expect(screen.getByTestId('model-claude-sonnet-5-6')).toBeTruthy());
@@ -64,7 +64,7 @@ describe('ModelPicker', () => {
     fireEvent.click(screen.getByTestId('model-claude-sonnet-5-6'));
     await waitFor(() =>
       expect(coder.set).toHaveBeenCalledWith({
-        workspaceId: 'w1',
+        projectId: 'w1',
         key: 'model',
         value: 'claude-sonnet-5-6',
       }),
@@ -77,7 +77,7 @@ describe('ModelPicker', () => {
       throw new Error('offline');
     });
     (window as unknown as { koderApi: unknown }).koderApi = { coder, models: { list } };
-    render(<I18nProvider initialLocale="en"><ModelPicker workspaceId="w1" /></I18nProvider>);
+    render(<I18nProvider initialLocale="en"><ModelPicker projectId="w1" /></I18nProvider>);
     await waitFor(() => expect(list).toHaveBeenCalled());
     fireEvent.click(screen.getByTestId('model-picker-btn'));
     await waitFor(() => expect(screen.getByTestId('model-opus')).toBeTruthy());

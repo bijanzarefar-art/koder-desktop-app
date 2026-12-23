@@ -22,10 +22,10 @@ function setup(messages: MessageRecord[], locale: 'en' | 'fa' = 'en') {
     <I18nProvider initialLocale={locale}>
       <ChatView
         mode="chat" activeSession={session} messages={messages}
-        liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} workspaces={[ws]} activeWorkspace={ws}
-        assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+        liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} projects={[ws]} activeProject={ws}
+        assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
         onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-        onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+        onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
         onAppCommand={() => undefined} onSendMessage={() => undefined} onCancelTurn={() => undefined}
         onResumeSession={() => undefined}
       />

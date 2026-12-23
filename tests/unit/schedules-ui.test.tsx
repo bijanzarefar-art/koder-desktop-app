@@ -14,7 +14,7 @@ describe('SchedulesView UI (RTL + LTR Cron lock + Local/Cloud)', () => {
     const createLocal = vi.fn().mockResolvedValue({
       id: 's1',
       name: 'Nightly',
-      workspaceId: 'w1',
+      projectId: 'w1',
       prompt: 'Run tests',
       cronExpr: '0 2 * * *',
       timezone: 'UTC',
@@ -53,12 +53,12 @@ describe('SchedulesView UI (RTL + LTR Cron lock + Local/Cloud)', () => {
     render(
       <I18nProvider initialLocale="fa">
         <SchedulesView
-          workspaces={[
+          projects={[
             {
               id: 'w1',
               name: 'My Repo',
               localPath: '/tmp/repo',
-              cloudWorkspace: null,
+              cloudProject: null,
               defaultMode: 'local',
               permissionPolicy: 'ask',
               resourcePreset: 'balanced',
@@ -88,7 +88,7 @@ describe('SchedulesView UI (RTL + LTR Cron lock + Local/Cloud)', () => {
       expect(createLocal).toHaveBeenCalledWith(
         expect.objectContaining({
           name: 'Nightly',
-          workspaceId: 'w1',
+          projectId: 'w1',
           cronExpr: '0 2 * * *',
           permissionPolicy: 'ask',
           missedPolicy: 'skip',

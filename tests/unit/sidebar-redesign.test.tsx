@@ -19,17 +19,17 @@ function fakeApi(locale: 'en' | 'fa' = 'en') {
     id: 'w1',
     name: 'BareshDesign',
     localPath: '/tmp/baresh',
-    cloudWorkspace: null,
+    cloudProject: null,
     defaultMode: 'local',
     permissionPolicy: 'ask',
     resourcePreset: 'balanced',
     localOnly: false,
   };
-  const chat = { id: 'c1', workspaceId: 'w1', mode: 'chat', title: 'chat one', koderContextId: null, crashed: false };
-  const code = { id: 'k1', workspaceId: 'w1', mode: 'code', title: 'code one', koderContextId: null, crashed: false };
+  const chat = { id: 'c1', projectId: 'w1', mode: 'chat', title: 'chat one', koderContextId: null, crashed: false };
+  const code = { id: 'k1', projectId: 'w1', mode: 'code', title: 'code one', koderContextId: null, crashed: false };
   return {
     app: { getSettings: vi.fn(async () => ({ locale, theme: 'light' })) },
-    workspaces: { list: vi.fn(async () => [ws]), create: vi.fn(async () => ws), update: vi.fn(async () => ws), delete: vi.fn(ok) },
+    projects: { list: vi.fn(async () => [ws]), create: vi.fn(async () => ws), update: vi.fn(async () => ws), delete: vi.fn(ok) },
     sessions: {
       list: vi.fn(async () => [chat, code]),
       search: vi.fn(async () => [chat, code]),
@@ -54,7 +54,7 @@ async function setup(locale: 'en' | 'fa' = 'en') {
       <App initialLocale={locale} />
     </ApiProvider>,
   );
-  await waitFor(() => expect(api.workspaces.list).toHaveBeenCalled());
+  await waitFor(() => expect(api.projects.list).toHaveBeenCalled());
   return api;
 }
 
@@ -72,7 +72,7 @@ describe('Figma-style sidebar', () => {
     expect(within(bar).getByText('Main').closest('[data-testid="sidebar-section-settings"]')).toBeNull();
 
     // The conversation list sits under its own chevron; folding it hides the list.
-    const toggle = within(bar).getByTestId('sidebar-workspace-toggle');
+    const toggle = within(bar).getByTestId('sidebar-project-toggle');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(within(bar).getByTestId('session-list')).toBeInTheDocument();
     fireEvent.click(toggle);
@@ -100,17 +100,17 @@ describe('Figma-style sidebar', () => {
     expect(within(bar).queryByTestId('session-list')).toBeNull();
 
     // The conversation list floats beside the rail and closes on an outside click.
-    const workspaceBtn = within(bar).getByTestId('sidebar-workspace-btn');
-    const workspaceTip = () => workspaceBtn.closest('span')?.querySelector('[role="tooltip"]');
-    expect(workspaceTip()).not.toBeNull();
-    fireEvent.click(workspaceBtn);
-    const flyout = within(bar).getByTestId('sidebar-workspace-flyout');
+    const projectBtn = within(bar).getByTestId('sidebar-project-btn');
+    const projectTip = () => projectBtn.closest('span')?.querySelector('[role="tooltip"]');
+    expect(projectTip()).not.toBeNull();
+    fireEvent.click(projectBtn);
+    const flyout = within(bar).getByTestId('sidebar-project-flyout');
     // The hover tip steps aside so it does not cover the open panel.
-    expect(workspaceTip()).toBeNull();
+    expect(projectTip()).toBeNull();
     expect(within(flyout).getByTestId('session-list')).toBeInTheDocument();
     expect(within(flyout).getByText('chat one')).toBeInTheDocument();
     fireEvent.mouseDown(document.body);
-    expect(within(bar).queryByTestId('sidebar-workspace-flyout')).toBeNull();
+    expect(within(bar).queryByTestId('sidebar-project-flyout')).toBeNull();
 
     // Clicking a navigation item still moves the page while folded.
     fireEvent.click(within(bar).getByTestId('nav-flows'));
@@ -143,8 +143,8 @@ describe('Figma-style sidebar', () => {
     const bar = sidebar();
     expect(bar.getAttribute('data-collapsed')).toBe('true');
     expect(within(bar).queryByTestId('session-list')).toBeNull();
-    fireEvent.click(within(bar).getByTestId('sidebar-workspace-btn'));
-    expect(within(within(bar).getByTestId('sidebar-workspace-flyout')).getByText('chat one')).toBeInTheDocument();
+    fireEvent.click(within(bar).getByTestId('sidebar-project-btn'));
+    expect(within(within(bar).getByTestId('sidebar-project-flyout')).getByText('chat one')).toBeInTheDocument();
   });
 
   it('speaks Persian when the app is in Persian', async () => {

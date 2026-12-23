@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Cloud, FolderOpen, Laptop, Plus, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type {
-  CloudWorkspaceOption,
-  CreateWorkspaceInput,
+  CloudProjectOption,
+  CreateProjectInput,
   PermissionPolicy,
-  WorkspaceMode,
-  WorkspaceRecord,
+  ProjectMode,
+  ProjectRecord,
 } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Button } from '@renderer/components/ui/button';
@@ -17,13 +17,13 @@ interface ProjectSetupModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   connected: boolean;
-  editingWorkspace: WorkspaceRecord | null;
-  onCreateProject: (input: CreateWorkspaceInput) => Promise<void> | void;
+  editingProject: ProjectRecord | null;
+  onCreateProject: (input: CreateProjectInput) => Promise<void> | void;
   onUpdateProject: (patch: {
     id: string;
     name?: string;
-    cloudWorkspace?: string | null;
-    defaultMode?: WorkspaceMode;
+    cloudProject?: string | null;
+    defaultMode?: ProjectMode;
     permissionPolicy?: PermissionPolicy;
   }) => Promise<void> | void;
 }
@@ -43,42 +43,42 @@ export function ProjectSetupModal({
   open,
   onOpenChange,
   connected,
-  editingWorkspace,
+  editingProject,
   onCreateProject,
   onUpdateProject,
 }: ProjectSetupModalProps) {
   const api = useApi();
   const { t } = useI18n();
-  const isEditing = editingWorkspace !== null;
+  const isEditing = editingProject !== null;
 
   const [name, setName] = useState('');
   const [localPath, setLocalPath] = useState('');
-  const [defaultMode, setDefaultMode] = useState<WorkspaceMode>('local');
+  const [defaultMode, setDefaultMode] = useState<ProjectMode>('local');
   const [permissionPolicy, setPermissionPolicy] = useState<PermissionPolicy>('ask');
   const [cloudBindMode, setCloudBindMode] = useState<CloudBindMode>('default');
   const [existingCloudWs, setExistingCloudWs] = useState('');
   const [newCloudWsName, setNewCloudWsName] = useState('');
   const [withCoder, setWithCoder] = useState(true);
-  const [cloudOptions, setCloudOptions] = useState<CloudWorkspaceOption[]>([]);
+  const [cloudOptions, setCloudOptions] = useState<CloudProjectOption[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setErrorMsg(null);
-    if (editingWorkspace) {
-      setName(editingWorkspace.name);
-      setLocalPath(editingWorkspace.localPath);
-      setDefaultMode(editingWorkspace.defaultMode);
-      setPermissionPolicy(editingWorkspace.permissionPolicy);
-      if (editingWorkspace.cloudWorkspace) {
+    if (editingProject) {
+      setName(editingProject.name);
+      setLocalPath(editingProject.localPath);
+      setDefaultMode(editingProject.defaultMode);
+      setPermissionPolicy(editingProject.permissionPolicy);
+      if (editingProject.cloudProject) {
         setCloudBindMode('existing');
-        setExistingCloudWs(editingWorkspace.cloudWorkspace);
+        setExistingCloudWs(editingProject.cloudProject);
       } else {
         setCloudBindMode('default');
         setExistingCloudWs('');
       }
-      setNewCloudWsName(toKebabCase(editingWorkspace.name) || 'my-project');
+      setNewCloudWsName(toKebabCase(editingProject.name) || 'my-project');
     } else {
       setName('');
       setLocalPath('');
@@ -90,23 +90,23 @@ export function ProjectSetupModal({
       setWithCoder(true);
     }
 
-    if (connected && api?.auth.listCloudWorkspaces) {
+    if (connected && api?.auth.listCloudProjects) {
       void api.auth
-        .listCloudWorkspaces()
+        .listCloudProjects()
         .then((opts) => {
           setCloudOptions(opts);
-          if (!editingWorkspace?.cloudWorkspace && opts.length > 0) {
+          if (!editingProject?.cloudProject && opts.length > 0) {
             const preferred = opts.find((o) => o.hasCoder) ?? opts[0];
             setExistingCloudWs(preferred.name);
           }
         })
         .catch(() => undefined);
     }
-  }, [open, editingWorkspace, connected, api]);
+  }, [open, editingProject, connected, api]);
 
   const handleBrowseFolder = async () => {
     if (!api) return;
-    const picked = await api.workspaces.pickFolder();
+    const picked = await api.projects.pickFolder();
     if (!picked) return;
     setLocalPath(picked);
     const base = picked.split(/[/\\]/).filter(Boolean).pop() ?? '';
@@ -138,8 +138,8 @@ export function ProjectSetupModal({
         if (!targetCloudName) {
           throw new Error('Please enter a valid Foldrun project slug (letters, digits, dashes).');
         }
-        if (connected && api?.auth.createCloudWorkspace) {
-          const created = await api.auth.createCloudWorkspace({
+        if (connected && api?.auth.createCloudProject) {
+          const created = await api.auth.createCloudProject({
             name: targetCloudName,
             withCoder,
           });
@@ -149,11 +149,11 @@ export function ProjectSetupModal({
         }
       }
 
-      if (isEditing && editingWorkspace) {
+      if (isEditing && editingProject) {
         await onUpdateProject({
-          id: editingWorkspace.id,
+          id: editingProject.id,
           name: cleanName,
-          cloudWorkspace: resolvedCloudWs,
+          cloudProject: resolvedCloudWs,
           defaultMode,
           permissionPolicy,
         });
@@ -161,7 +161,7 @@ export function ProjectSetupModal({
         await onCreateProject({
           name: cleanName,
           localPath: cleanPath,
-          cloudWorkspace: resolvedCloudWs,
+          cloudProject: resolvedCloudWs,
           defaultMode,
           permissionPolicy,
         });
@@ -176,10 +176,10 @@ export function ProjectSetupModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={isEditing ? 'Project & Workspace Settings' : 'Define Project & Workspace'}>
+      <DialogContent title={isEditing ? 'Project Settings' : 'Define Project'}>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
           <div className="space-y-1.5">
-            <label className="block font-medium text-start">Local Folder (Workspace)</label>
+            <label className="block font-medium text-start">Local Folder</label>
             <div className="flex items-center gap-2">
               <Input
                 dir="ltr"
@@ -228,7 +228,7 @@ export function ProjectSetupModal({
                     : 'border-border bg-card text-muted-foreground'
                 }`}
               >
-                Account Default
+                Organization Default
               </button>
               <button
                 type="button"

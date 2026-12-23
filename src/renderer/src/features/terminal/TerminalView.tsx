@@ -17,7 +17,7 @@ const DARK = { background: '#09090b', foreground: '#fafafa', cursor: '#fafafa', 
  * `/theme`, `/permissions` and every other slash command work, because koder runs as it does in a terminal.
  * The chat next to it keeps its structured view; this one is the real thing.
  */
-export function TerminalView({ workspaceId, visible, inject = null }: { workspaceId: string | null; visible: boolean; inject?: { seq: number; text: string } | null }) {
+export function TerminalView({ projectId, visible, inject = null }: { projectId: string | null; visible: boolean; inject?: { seq: number; text: string } | null }) {
   const api = useApi();
   const { t } = useI18n();
   const { theme } = useTheme();
@@ -83,7 +83,7 @@ export function TerminalView({ workspaceId, visible, inject = null }: { workspac
     });
 
     void api.terminal
-      .open({ workspaceId, cols: xterm.cols, rows: xterm.rows })
+      .open({ projectId, cols: xterm.cols, rows: xterm.rows })
       .then((r) => {
         if (!alive) {
           void api.terminal.close(r.id);
@@ -113,7 +113,7 @@ export function TerminalView({ workspaceId, visible, inject = null }: { workspac
       term.current = null;
       fit.current = null;
     };
-  }, [api, workspaceId, run, refit, flush]);
+  }, [api, projectId, run, refit, flush]);
 
   const lastSeq = useRef(0);
   useEffect(() => {

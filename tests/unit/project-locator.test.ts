@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { projectFolder, readLogUnder, requireProjectFolder } from '../../src/main/files/project-locator';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import type { ProjectRecord } from '../../src/shared/types';
 
 const dirs: string[] = [];
 const tmp = () => {
@@ -14,7 +14,7 @@ const tmp = () => {
 afterEach(() => dirs.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 
 const lookup = (map: Record<string, string>) => ({
-  getWorkspace: (id: string) => (map[id] ? ({ id, localPath: map[id] } as WorkspaceRecord) : null),
+  getProject: (id: string) => (map[id] ? ({ id, localPath: map[id] } as ProjectRecord) : null),
 });
 
 describe('project folder lookup', () => {
@@ -37,5 +37,13 @@ describe('readLogUnder', () => {
     expect(() => readLogUnder(logs, path.join(logs, '..', 'secret'))).toThrow('Disallowed');
     expect(() => readLogUnder(logs, logs)).toThrow('Disallowed');
     expect(() => readLogUnder(logs, '/etc/hosts')).toThrow('Disallowed');
+  });
+
+  it('does not follow a symbolic link out of the logs folder', () => {
+    const logs = tmp();
+    const secret = path.join(tmp(), 'secret');
+    fs.writeFileSync(secret, 'key');
+    fs.symlinkSync(secret, path.join(logs, 'link.log'));
+    expect(() => readLogUnder(logs, path.join(logs, 'link.log'))).toThrow('Disallowed');
   });
 });

@@ -11,10 +11,10 @@ import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { useApi } from '../../api/ApiContext';
 
 interface SkillsViewProps {
-  workspaceId: string | null;
+  projectId: string | null;
 }
 
-export function SkillsView({ workspaceId }: SkillsViewProps) {
+export function SkillsView({ projectId }: SkillsViewProps) {
   const api = useApi();
   const { t } = useI18n();
   const [skills, setSkills] = useState<SkillSummary[]>([]);
@@ -25,9 +25,9 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
 
   const loadSkills = useCallback(async () => {
     if (!api) return;
-    const list = await api.skills.list(workspaceId);
+    const list = await api.skills.list(projectId);
     setSkills(list);
-  }, [workspaceId, api]);
+  }, [projectId, api]);
 
   useEffect(() => {
     void loadSkills();
@@ -46,7 +46,7 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
     if (!api || !importSource.trim()) return;
     setImportResult(null);
     const res = await api.skills.importDryRun({
-      workspaceId,
+      projectId,
       source: importSource.trim(),
     });
     setDryRun(res);
@@ -55,7 +55,7 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
   const handleInstall = async () => {
     if (!api || !importSource.trim()) return;
     const res = await api.skills.importApply({
-      workspaceId,
+      projectId,
       source: importSource.trim(),
       overwrite: true,
     });
@@ -65,9 +65,9 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
   };
 
   const handleSaveSkill = async () => {
-    if (!api || !workspaceId || !editingSkill) return;
+    if (!api || !projectId || !editingSkill) return;
     await api.skills.saveLocal({
-      workspaceId,
+      projectId,
       name: editingSkill.name,
       content: editingSkill.content,
     });
@@ -186,7 +186,7 @@ export function SkillsView({ workspaceId }: SkillsViewProps) {
                   <Sparkles className="h-4 w-4 text-primary" />
                   <span>{t.skills.localSkills}</span>
                 </span>
-                {workspaceId && (
+                {projectId && (
                   <Button
                     type="button"
                     size="sm"

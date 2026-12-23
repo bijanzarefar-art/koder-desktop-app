@@ -71,7 +71,7 @@ emit({
   agent: 'coder',
   folder,
   where,
-  version: '61.1.1',
+  version: 'mock',
 });
 
 async function handlePrompt(text) {

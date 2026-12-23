@@ -30,7 +30,7 @@ export function modelLabel(model: string | undefined, choices: readonly ModelCho
 }
 
 /** Model and effort of this project, shown in the composer. They live in the project's coder agent file. */
-export function ModelPicker({ workspaceId }: { workspaceId: string | null }) {
+export function ModelPicker({ projectId }: { projectId: string | null }) {
   const api = useApi();
   const { t } = useI18n();
   const [settings, setSettings] = useState<CoderSettings | null>(null);
@@ -38,16 +38,16 @@ export function ModelPicker({ workspaceId }: { workspaceId: string | null }) {
   const [choices, setChoices] = useState<readonly ModelChoice[]>(MODEL_CHOICES);
 
   const load = useCallback(async () => {
-    if (!workspaceId || !api?.coder) {
+    if (!projectId || !api?.coder) {
       setSettings(null);
       return;
     }
     try {
-      setSettings(await api.coder.get(workspaceId));
+      setSettings(await api.coder.get(projectId));
     } catch {
       setSettings(null);
     }
-  }, [workspaceId, api]);
+  }, [projectId, api]);
 
   // The platform's own list (GET /v1/models). A failure keeps the fixed choices above.
   const loadModels = useCallback(async () => {
@@ -69,13 +69,13 @@ export function ModelPicker({ workspaceId }: { workspaceId: string | null }) {
     void loadModels();
   }, [load, loadModels]);
 
-  if (!workspaceId) return null;
+  if (!projectId) return null;
 
   const change = async (key: 'model' | 'effort', value: string | null) => {
     if (!api?.coder) return;
     setError(null);
     try {
-      setSettings(await api.coder.set({ workspaceId, key, value }));
+      setSettings(await api.coder.set({ projectId, key, value }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     }

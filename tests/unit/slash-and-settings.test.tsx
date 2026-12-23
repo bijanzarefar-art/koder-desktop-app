@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
 import { ChatView } from '../../src/renderer/src/features/chat/ChatView';
 import { KoderCliOps } from '../../src/main/koder/cli-ops';
-import type { SkillSummary, WorkspaceRecord } from '../../src/shared/types';
+import type { SkillSummary, ProjectRecord } from '../../src/shared/types';
 
 // jsdom has no ResizeObserver, which Radix Switch measures with.
 class ResizeObserverStub {
@@ -44,11 +44,11 @@ const skills: SkillSummary[] = [
   },
 ];
 
-const ws: WorkspaceRecord = {
+const ws: ProjectRecord = {
   id: 'w1',
   name: 'Demo',
   localPath: '/tmp/demo',
-  cloudWorkspace: null,
+  cloudProject: null,
   defaultMode: 'local',
   permissionPolicy: 'ask',
   resourcePreset: 'balanced',
@@ -65,16 +65,16 @@ function renderChat(overrides: Partial<Parameters<typeof ChatView>[0]> = {}) {
     messages: [],
     liveState: { streaming: false, liveText: '', liveTools: [] },
     skills,
-    workspaces: [ws],
-    activeWorkspace: ws,
+    projects: [ws],
+    activeProject: ws,
     assistantMode: false,
     onAssistantModeChange: () => undefined,
-    onSelectWorkspace: () => undefined,
+    onSelectProject: () => undefined,
     onOpenFolder: () => undefined,
     onNewProject: () => undefined,
     onEditProject: () => undefined,
-    onUpdateWorkspace: () => undefined,
-    onDeleteWorkspace: () => undefined,
+    onUpdateProject: () => undefined,
+    onDeleteProject: () => undefined,
     onRunCheck: () => undefined,
     onAppCommand: () => undefined,
     onSendMessage: () => undefined,
@@ -148,7 +148,7 @@ describe('Slash commands in the composer', () => {
     fireEvent.click(assist);
     expect(onAssistantModeChange).toHaveBeenCalledWith(true);
 
-    fireEvent.click(screen.getByTestId('workspace-selector'));
+    fireEvent.click(screen.getByTestId('project-selector'));
     expect(screen.getByTestId('project-settings-panel')).toBeInTheDocument();
     expect(screen.getByTestId('permission-ask-btn')).toBeInTheDocument();
   });
@@ -170,7 +170,7 @@ describe('Skill discovery for slash commands', () => {
 
       const ops = new KoderCliOps(null as never, null as never, null as never);
       const found = ops
-        .listLocalWorkspaceSkills(root)
+        .listLocalProjectSkills(root)
         .filter((s) => s.path.startsWith(root));
       const byName = Object.fromEntries(found.map((s) => [s.name, s]));
 

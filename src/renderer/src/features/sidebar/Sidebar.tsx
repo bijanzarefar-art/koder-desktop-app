@@ -23,8 +23,9 @@ import type {
   AuthStatus,
   FolderTarget,
   SessionRecord,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '@shared/types';
+import { useKoderVersion } from '@renderer/hooks/useKoderVersion';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Input } from '@renderer/components/ui/input';
 import { BdiToken } from '@renderer/components/ui/bidi';
@@ -47,8 +48,8 @@ export interface SidebarProps {
   sessionMode: 'chat' | 'code';
   settingsOpen: boolean;
   activeModule: AppModule;
-  activeWorkspace: WorkspaceRecord | null;
-  workspaces: WorkspaceRecord[];
+  activeProject: ProjectRecord | null;
+  projects: ProjectRecord[];
   authStatus: AuthStatus;
   folderError: string | null;
   sessions: SessionRecord[];
@@ -59,11 +60,11 @@ export interface SidebarProps {
   onSearchChange: (query: string) => void;
   onOpenSession: (session: SessionRecord) => void;
   onSelectProjectSession: (session: SessionRecord) => void;
-  onNewSession: (workspaceId?: string) => void;
+  onNewSession: (projectId?: string) => void;
   onDeleteSession: (id: string) => void;
   onRenameSession: (id: string, title: string) => void | Promise<void>;
-  onEditProject: (workspace: WorkspaceRecord) => void;
-  onRemoveProject: (workspace: WorkspaceRecord) => void;
+  onEditProject: (project: ProjectRecord) => void;
+  onRemoveProject: (project: ProjectRecord) => void;
   onOpenFolder: (target: FolderTarget) => void;
   onAddProject: () => void;
   onNewProject: () => void;
@@ -155,8 +156,8 @@ export function Sidebar({
   sessionMode,
   settingsOpen,
   activeModule,
-  activeWorkspace,
-  workspaces,
+  activeProject,
+  projects,
   authStatus,
   folderError,
   sessions,
@@ -180,19 +181,20 @@ export function Sidebar({
   onOpenAuth,
 }: SidebarProps) {
   const { t } = useI18n();
-  const [workspaceOpen, setWorkspaceOpen] = useState(true);
+  const koderLabel = useKoderVersion();
+  const [projectOpen, setProjectOpen] = useState(true);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const workspaceRef = useRef<HTMLDivElement>(null);
+  const projectRef = useRef<HTMLDivElement>(null);
 
   // Code keeps its projects (and New project); Chat and Settings list conversations.
   const showProjects = sessionMode === 'code' && !settingsOpen;
-  const workspaceLabel = showProjects ? t.sidebar.projects : t.sidebar.recents;
+  const projectLabel = showProjects ? t.sidebar.projects : t.sidebar.recents;
   const newLabel = showProjects ? t.sidebar.newProject : t.sidebar.newChat;
   const permissionLabel =
-    activeWorkspace?.permissionPolicy === 'auto_approve' ? t.common.autoApprove : t.common.ask;
-  const accountName = authStatus.connected ? (authStatus.account ?? 'Foldrun Cloud') : 'Foldrun Account';
+    activeProject?.permissionPolicy === 'auto_approve' ? t.common.autoApprove : t.common.ask;
+  const accountName = authStatus.connected ? (authStatus.account ?? 'Foldrun Cloud') : 'Foldrun Organization';
 
   const closePopovers = () => {
     setMenuOpen(false);
@@ -224,7 +226,7 @@ export function Sidebar({
   useEffect(() => {
     if (!flyoutOpen) return;
     const onDown = (e: Event) => {
-      if (workspaceRef.current && !workspaceRef.current.contains(e.target as Node)) setFlyoutOpen(false);
+      if (projectRef.current && !projectRef.current.contains(e.target as Node)) setFlyoutOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setFlyoutOpen(false);
@@ -254,9 +256,9 @@ export function Sidebar({
 
   const projectTree = (
     <ProjectSessionTree
-      workspaces={workspaces}
+      projects={projects}
       sessions={sessions}
-      activeWorkspaceId={activeWorkspace?.id ?? null}
+      activeProjectId={activeProject?.id ?? null}
       activeSessionId={sessionPageActive ? (activeSession?.id ?? null) : null}
       searching={searchQuery.trim().length > 0}
       onSelectSession={onSelectProjectSession}
@@ -353,13 +355,13 @@ export function Sidebar({
   );
 
   // The conversation list: a sub-list under the section chevron when open, a floating panel beside the rail when folded.
-  const workspaceArea = collapsed ? (
-    <div ref={workspaceRef} className="relative flex justify-center">
-      <RailTip label={workspaceLabel} show={!flyoutOpen}>
+  const projectArea = collapsed ? (
+    <div ref={projectRef} className="relative flex justify-center">
+      <RailTip label={projectLabel} show={!flyoutOpen}>
         <button
           type="button"
-          data-testid="sidebar-workspace-btn"
-          aria-label={workspaceLabel}
+          data-testid="sidebar-project-btn"
+          aria-label={projectLabel}
           aria-haspopup="dialog"
           aria-expanded={flyoutOpen}
           onClick={() => setFlyoutOpen((v) => !v)}
@@ -374,15 +376,15 @@ export function Sidebar({
       </RailTip>
       {flyoutOpen && (
         <div
-          data-testid="sidebar-workspace-flyout"
+          data-testid="sidebar-project-flyout"
           role="dialog"
-          aria-label={workspaceLabel}
+          aria-label={projectLabel}
           className="absolute start-full top-0 z-40 ms-2 flex w-72 flex-col rounded-xl border border-border bg-card p-2 text-foreground shadow-xl"
         >
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
             <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               {showProjects ? <FolderTree className="h-3.5 w-3.5" /> : <History className="h-3.5 w-3.5" />}
-              <span>{workspaceLabel}</span>
+              <span>{projectLabel}</span>
             </span>
             <button
               type="button"
@@ -404,26 +406,26 @@ export function Sidebar({
     </div>
   ) : (
     <section
-      aria-label={workspaceLabel}
-      data-testid="sidebar-section-workspace"
+      aria-label={projectLabel}
+      data-testid="sidebar-section-project"
       className="flex min-h-0 flex-1 flex-col"
     >
       <button
         type="button"
-        data-testid="sidebar-workspace-toggle"
-        aria-expanded={workspaceOpen}
-        onClick={() => setWorkspaceOpen((v) => !v)}
+        data-testid="sidebar-project-toggle"
+        aria-expanded={projectOpen}
+        onClick={() => setProjectOpen((v) => !v)}
         className="mb-1 flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-start text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
       >
         <span className="flex items-center gap-2">
           {showProjects ? <FolderTree className="h-3.5 w-3.5" /> : <History className="h-3.5 w-3.5" />}
-          <span>{workspaceLabel}</span>
+          <span>{projectLabel}</span>
         </span>
         <ChevronRight
-          className={cn('h-3.5 w-3.5 shrink-0 transition-transform', workspaceOpen ? 'rotate-90' : 'rtl:rotate-180')}
+          className={cn('h-3.5 w-3.5 shrink-0 transition-transform', projectOpen ? 'rotate-90' : 'rtl:rotate-180')}
         />
       </button>
-      {workspaceOpen && (
+      {projectOpen && (
         <div className="flex min-h-0 flex-1 flex-col gap-2 border-s border-border/70 ps-1.5">
           {searchInput}
           {showProjects ? projectTree : sessionList}
@@ -453,7 +455,7 @@ export function Sidebar({
                 {t.appName}
               </div>
               <div className="truncate text-[11px] text-muted-foreground text-start">
-                <BdiToken>koder 61.1.1</BdiToken>
+                <BdiToken>{koderLabel}</BdiToken>
               </div>
             </div>
           )}
@@ -542,7 +544,7 @@ export function Sidebar({
             ))}
           </section>
 
-          {workspaceArea}
+          {projectArea}
 
           {folderError && (
             <div
