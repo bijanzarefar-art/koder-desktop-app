@@ -54,6 +54,7 @@ export function FlowsInboxView({ cloudProjectName, connected }: FlowsInboxViewPr
   }, [connected, cloudProjectName, selectedFlowName, api]);
 
   useEffect(() => {
+    setInboxError(null);
     void loadAll();
   }, [loadAll]);
 
@@ -110,7 +111,15 @@ export function FlowsInboxView({ cloudProjectName, connected }: FlowsInboxViewPr
             <h2 className="text-lg font-semibold text-start">{t.flows.title}</h2>
             <p className="text-xs text-muted-foreground text-start">{t.moduleDescriptions.flows}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" onClick={() => void loadAll()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setInboxError(null);
+              void loadAll();
+            }}
+          >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{t.common.refresh}</span>
           </Button>

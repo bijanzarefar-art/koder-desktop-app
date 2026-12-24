@@ -72,6 +72,9 @@ export class SessionManager {
   }
 
   approveDiff(sessionId: string): void {
+    if (this.activeTurns.has(sessionId) || this.starting.has(sessionId)) {
+      throw new Error('A turn is running in this conversation: approve its changes when it ends');
+    }
     this.diffEngine.approvePending(sessionId);
     this.callbacks.onDiffResolved?.(sessionId);
     if (this.gate.getState(sessionId) === 'awaiting_approval') {

@@ -132,6 +132,7 @@ export function DiffApprovalDrawer({
               <Button
                 type="button"
                 data-testid="approve-diff-btn"
+                disabled={turnRunning}
                 onClick={() => onApprove(diffBundle.sessionId)}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />

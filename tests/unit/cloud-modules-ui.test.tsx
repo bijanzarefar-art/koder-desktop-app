@@ -160,4 +160,22 @@ describe('Cloud & Extension Modules UI (Connectors, Skills, Flows Stepper, Inbox
       );
     });
   });
+
+  it('clears the inbox error on refresh', async () => {
+    const api = installMockApi();
+    (api.flows.decideInbox as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('denied'));
+    render(
+      <I18nProvider initialLocale="en">
+        <FlowsInboxView cloudProjectName="demo" connected />
+      </I18nProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('flow-step-0')).toBeInTheDocument());
+    const inboxTab = screen.getByRole('tab', { name: /Inbox/i });
+    fireEvent.mouseDown(inboxTab);
+    fireEvent.click(inboxTab);
+    fireEvent.click(await screen.findByTestId('inbox-approve-inb_1'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('denied'));
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
 });

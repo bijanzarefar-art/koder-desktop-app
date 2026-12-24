@@ -23,7 +23,7 @@ describe('VaultView', () => {
 
   function setup() {
     const vault = {
-      list: vi.fn().mockResolvedValue([{ name: 'STRIPE_KEY', scope: 'project', sites: ['api.stripe.com'] }]),
+      list: vi.fn().mockResolvedValue([{ name: 'STRIPE_KEY', scope: 'workspace', sites: ['api.stripe.com'] }]),
       set: vi.fn().mockResolvedValue({ ok: true }),
       delete: vi.fn().mockResolvedValue({ ok: true }),
     };

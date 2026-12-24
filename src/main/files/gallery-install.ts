@@ -19,12 +19,13 @@ export type InstallResult =
 
 /** Whether writing `abs` stays in `rootReal` once symbolic links are followed. A dangling link counts as outside. */
 function landsInside(rootReal: string, abs: string): boolean {
-  let probe = abs;
-  while (!fs.lstatSync(probe, { throwIfNoEntry: false })) probe = path.dirname(probe);
   try {
+    let probe = abs;
+    while (!fs.lstatSync(probe, { throwIfNoEntry: false })) probe = path.dirname(probe);
     const real = fs.realpathSync(probe);
     return real === rootReal || real.startsWith(rootReal + path.sep);
   } catch {
+    // A path whose parent is a regular file raises ENOTDIR here; it cannot be written inside.
     return false;
   }
 }

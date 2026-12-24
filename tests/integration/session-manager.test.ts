@@ -162,7 +162,7 @@ describe('SessionManager integration with mock koder stream-json CLI', () => {
     h.db.close();
   });
 
-  it('starts one koder for two quick sends, and refuses Reject while a turn runs', async () => {
+  it('starts one koder for two quick sends, and refuses Approve and Reject while a turn runs', async () => {
     const h = createHarness();
     const session = h.repos.createSession({ projectId: h.ws.id, mode: 'code', title: 'Twice' });
     const sends = await Promise.allSettled([
@@ -171,6 +171,7 @@ describe('SessionManager integration with mock koder stream-json CLI', () => {
     ]);
     expect(sends.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
     expect(h.processTree.listActivePids()).toHaveLength(1);
+    expect(() => h.manager.approveDiff(session.id)).toThrow(/turn is running/);
     expect(() => h.manager.rejectDiff(session.id)).toThrow(/turn is running/);
     await h.manager.cancelTurn(session.id);
     h.db.close();

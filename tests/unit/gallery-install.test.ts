@@ -68,4 +68,11 @@ describe('installGallerySkill', () => {
       fs.rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  it('refuses a path whose parent is a regular file instead of throwing', () => {
+    fs.mkdirSync(path.join(root, 'skills', 'a'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'skills', 'a', 'blocker'), 'x');
+    const res = installGallerySkill(root, 'a', [{ file: 'blocker/SKILL.md', content: 'x' }], true);
+    expect(res).toMatchObject({ ok: false, reason: 'invalid', detail: 'blocker/SKILL.md' });
+  });
 });

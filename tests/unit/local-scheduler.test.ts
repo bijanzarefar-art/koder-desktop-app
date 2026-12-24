@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/main/db/database';
 import { KoderRepositories } from '../../src/main/db/repositories';
 import { ProcessTreeManager } from '../../src/main/koder/process-tree';
@@ -145,6 +145,28 @@ describe('LocalScheduler (croner + Sleep/Wake + Single-Flight + Timeout)', () =>
     fs.rmSync(path.join(h.dir, 'logs'), { recursive: true });
     const finished = await h.scheduler.executeSchedule(noLog.id);
     expect([finished.status, finished.logPath]).toEqual(['completed', null]);
+    expect(h.scheduler.hasActiveRuns()).toBe(false);
+    h.scheduler.stop();
+    h.db.close();
+  });
+
+  it('marks the run failed when a run throws before the process starts', async () => {
+    const h = createSchedulerHarness();
+    const sched = h.scheduler.createSchedule({
+      name: 'Broken',
+      projectId: h.ws.id,
+      prompt: 'hi',
+      cronExpr: '0 * * * *',
+    });
+    const spy = vi.spyOn(h.repos, 'getAppSettings').mockImplementation(() => {
+      throw new Error('settings unavailable');
+    });
+    await expect(h.scheduler.executeSchedule(sched.id, true)).rejects.toThrow('settings unavailable');
+    spy.mockRestore();
+    const runs = h.repos.listScheduleRuns(sched.id);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].status).toBe('failed');
+    expect(runs[0].errorText).toContain('settings unavailable');
     expect(h.scheduler.hasActiveRuns()).toBe(false);
     h.scheduler.stop();
     h.db.close();

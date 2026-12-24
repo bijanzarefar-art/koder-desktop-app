@@ -1,7 +1,7 @@
 # سند طراحی معماری: Koder Desktop (macOS & Windows)
 
 > [!NOTE]
-> این سند خروجی تاییدشده‌ی جلسه‌ی طراحی (Brainstorming) برای ساخت اپلیکیشن دسکتاپ **Koder Desktop** روی موتور موجود `koder` (`foldrun / CloudAgent` نسخه `61.1.1`) است.
+> این سند خروجی تاییدشده‌ی جلسه‌ی طراحی (Brainstorming) برای ساخت اپلیکیشن دسکتاپ **Koder Desktop** روی موتور موجود `koder` (`foldrun / CloudAgent`، نسخهٔ قفل‌شده در `vendor/koder/package-lock.json`) است.
 
 ---
 

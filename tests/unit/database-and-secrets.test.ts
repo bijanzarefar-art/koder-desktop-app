@@ -194,4 +194,34 @@ describe('SQLite persistence & SecretStore', () => {
     expect(fs.readFileSync(`${file}.corrupt`, 'utf8')).toBe('{"foldrun_token": "abc');
     expect(fs.readdirSync(dir).sort()).toEqual(['secrets.enc.json', 'secrets.enc.json.corrupt']);
   });
+
+  it('sets a secrets file holding a JSON array aside and still saves new secrets', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-sec-arr-'));
+    tempDirs.push(dir);
+    const file = path.join(dir, 'secrets.enc.json');
+    fs.writeFileSync(file, '[]');
+    const store = new SecretStore(file, {
+      isEncryptionAvailable: () => true,
+      encryptString: (s) => Buffer.from(s, 'utf8'),
+      decryptString: (b) => b.toString('utf8'),
+    });
+    store.setSecret(SECRET_KEYS.FOLDRUN_TOKEN, 'new-token-456');
+    expect(store.getSecret(SECRET_KEYS.FOLDRUN_TOKEN)).toBe('new-token-456');
+    expect(fs.readFileSync(`${file}.corrupt`, 'utf8')).toBe('[]');
+  });
+
+  it('leaves a secrets path that cannot be read where it is', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-sec-read-'));
+    tempDirs.push(dir);
+    const file = path.join(dir, 'secrets.enc.json');
+    fs.mkdirSync(file);
+    const store = new SecretStore(file, {
+      isEncryptionAvailable: () => true,
+      encryptString: (s) => Buffer.from(s, 'utf8'),
+      decryptString: (b) => b.toString('utf8'),
+    });
+    expect(store.getSecret(SECRET_KEYS.FOLDRUN_TOKEN)).toBeNull();
+    expect(fs.statSync(file).isDirectory()).toBe(true);
+    expect(fs.existsSync(`${file}.corrupt`)).toBe(false);
+  });
 });

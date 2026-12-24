@@ -6,9 +6,8 @@ version: 1
 min_version: 0.24.0
 review:
   reviewers:
-    - tool: claude
-      model: opus
-      effort: medium
+    - provider: aban
+      model: gpt-6.2-astra
     - tool: codex
       effort: medium
 

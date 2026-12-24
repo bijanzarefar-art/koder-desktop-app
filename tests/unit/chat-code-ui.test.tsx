@@ -105,6 +105,39 @@ describe('Chat, Code, Project & Diff Approval Drawer UI', () => {
     expect(onReject).toHaveBeenCalledWith('s1');
   });
 
+  it('keeps Approve and Reject disabled while a turn runs', () => {
+    const diff: PendingDiffBundle = {
+      sessionId: 's1',
+      projectId: 'w1',
+      projectPath: '/tmp/demo',
+      createdAt: Date.now(),
+      isGitRepo: true,
+      files: [
+        {
+          path: 'src/app.ts',
+          status: 'modified',
+          additions: 1,
+          deletions: 1,
+          patch: '@@ -1 +1 @@\n-const a = 1;\n+const a = 2;',
+        },
+      ],
+    };
+    render(
+      <I18nProvider initialLocale="en">
+        <DiffApprovalDrawer
+          open
+          diffBundle={diff}
+          onClose={() => undefined}
+          onApprove={() => undefined}
+          onReject={() => undefined}
+          turnRunning
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('approve-diff-btn')).toBeDisabled();
+    expect(screen.getByTestId('reject-diff-btn')).toBeDisabled();
+  });
+
   it('defines a new project in Code, binds a local folder, and creates a Foldrun cloud project', async () => {
     const onCreateProject = vi.fn();
     const createCloudProject = vi.fn().mockResolvedValue({
