@@ -21,6 +21,7 @@ Koder Desktop App: an Electron + React 19 + TypeScript + Tailwind CSS v4 desktop
 - The FSL-1.1-ALv2 license of the bundled foldrun package in `vendor/koder`: bundling the upstream engine is a deliberate product decision, not a new dependency.
 - Style, naming, formatting, test coverage or "consider" suggestions, and an extra React render from an effect when the result is correct.
 - A `shortcut:` comment whose stated limit the current load does not reach.
+- A claim that the `foldrun-server-tools` response header adds server tools to the model request. In the bundled engine that header only feeds the `server_tools` system event (`updateGatewayTools` refreshes `s.gatewayRuns` for the next turn), and each turn's `serverTools` come from `serverToolsFor` in `src/commands.mjs`, where the patched `toolSearchToolsFor` already returns at most one tool_search. Read `engine-loop.js` (`modelTurn`, the `run` loop) before claiming a later request renames the tools.
 
 ## Always check
 
