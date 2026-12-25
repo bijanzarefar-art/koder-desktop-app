@@ -28,22 +28,44 @@ export class SecretStore {
       this.cache = {};
       return;
     }
+    let text: string;
     try {
-      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as Record<string, string>;
-      this.cache = typeof raw === 'object' && raw !== null ? raw : {};
+      text = fs.readFileSync(this.filePath, 'utf8');
     } catch {
+      // A failed read says nothing about the file: keep it where it is.
       this.cache = {};
+      return;
+    }
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      raw = null;
+    }
+    if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+      this.cache = raw as Record<string, string>;
+      return;
+    }
+    this.cache = {};
+    try {
+      // Set the unreadable file aside: the next setSecret would overwrite it.
+      fs.renameSync(this.filePath, `${this.filePath}.corrupt`);
+    } catch {
+      // it stays where it is
     }
   }
 
   private persist(): void {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.cache, null, 2), { mode: 0o600 });
+    // Written beside and renamed over, so a crash midway leaves the old file whole.
+    const tmp = `${this.filePath}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.cache, null, 2), { mode: 0o600 });
     try {
-      fs.chmodSync(this.filePath, 0o600);
+      fs.chmodSync(tmp, 0o600);
     } catch {
       // chmod best-effort on Windows
     }
+    fs.renameSync(tmp, this.filePath);
   }
 
   setSecret(key: SecretKeyName, value: string): void {

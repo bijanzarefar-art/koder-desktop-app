@@ -4,10 +4,10 @@ import path from 'node:path';
 
 export { normalizeLineEndings } from './diff-compute';
 
-export function normalizeWorkspacePath(rawPath: string): string {
+export function normalizeProjectPath(rawPath: string): string {
   const trimmed = rawPath.trim();
   if (!trimmed) {
-    throw new Error('Workspace path cannot be empty');
+    throw new Error('Project path cannot be empty');
   }
   return path.resolve(trimmed);
 }
@@ -26,11 +26,11 @@ export function isHomeDirectory(dir: string, homeDir: string = os.homedir()): bo
   return realPath(dir) === realPath(homeDir);
 }
 
-export const HOME_WORKSPACE_CODE_ERROR =
+export const HOME_PROJECT_CODE_ERROR =
   "koder can't run in your home folder: it holds foldrun's sign-in (~/.foldrun). " +
   'Pick or create a project folder instead — for example ~/koder — and select it as the project.';
 
-export const HOME_WORKSPACE_ERROR =
+export const HOME_PROJECT_ERROR =
   "Your home folder can't be used as a project: it holds foldrun's sign-in (~/.foldrun). " +
   'Choose or create a project folder instead, for example ~/koder.';
 
@@ -76,4 +76,15 @@ export function resolveKoderEntry(options?: {
   }
 
   return 'koder';
+}
+
+/** The version of the koder at `entry` (its package.json), or null when it cannot be read. */
+export function koderVersion(entry: string = resolveKoderEntry()): string | null {
+  if (!path.isAbsolute(entry)) return null; // a plain `koder` from PATH: no folder to read
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(path.dirname(entry), '..', 'package.json'), 'utf8')) as { version?: unknown };
+    return typeof pkg.version === 'string' ? pkg.version : null;
+  } catch {
+    return null;
+  }
 }

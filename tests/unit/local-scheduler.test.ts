@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/main/db/database';
 import { KoderRepositories } from '../../src/main/db/repositories';
 import { ProcessTreeManager } from '../../src/main/koder/process-tree';
@@ -36,7 +36,7 @@ function createSchedulerHarness() {
   const processTree = new ProcessTreeManager();
   const logsDir = path.join(dir, 'logs');
   const scheduler = new LocalScheduler(repos, secretStore, processTree, logsDir);
-  const ws = repos.createWorkspace({ name: 'Sched WS', localPath: wsDir });
+  const ws = repos.createProject({ name: 'Sched WS', localPath: wsDir });
   return { dir, wsDir, db, repos, processTree, scheduler, ws };
 }
 
@@ -56,7 +56,7 @@ describe('LocalScheduler (croner + Sleep/Wake + Single-Flight + Timeout)', () =>
 
     const skipSched = h.scheduler.createSchedule({
       name: 'Skip Job',
-      workspaceId: h.ws.id,
+      projectId: h.ws.id,
       prompt: 'Check status',
       cronExpr: '*/5 * * * *',
       missedPolicy: 'skip',
@@ -64,7 +64,7 @@ describe('LocalScheduler (croner + Sleep/Wake + Single-Flight + Timeout)', () =>
 
     const onceSched = h.scheduler.createSchedule({
       name: 'RunOnce Job',
-      workspaceId: h.ws.id,
+      projectId: h.ws.id,
       prompt: 'Daily summary',
       cronExpr: '*/5 * * * *',
       missedPolicy: 'run_once',
@@ -98,7 +98,7 @@ describe('LocalScheduler (croner + Sleep/Wake + Single-Flight + Timeout)', () =>
 
     const slowSched = h.scheduler.createSchedule({
       name: 'Slow Timeout Job',
-      workspaceId: h.ws.id,
+      projectId: h.ws.id,
       prompt: 'TRIGGER_SLOW',
       cronExpr: '0 * * * *',
       timeoutSec: 1,
@@ -117,7 +117,7 @@ describe('LocalScheduler (croner + Sleep/Wake + Single-Flight + Timeout)', () =>
     // Verify secret redaction in headless schedule logs
     const leakSched = h.scheduler.createSchedule({
       name: 'Secret Log Check',
-      workspaceId: h.ws.id,
+      projectId: h.ws.id,
       prompt: 'TRIGGER_SECRET_LEAK',
       cronExpr: '0 * * * *',
       timeoutSec: 10,
@@ -128,6 +128,46 @@ describe('LocalScheduler (croner + Sleep/Wake + Single-Flight + Timeout)', () =>
     expect(logContent).not.toContain('sched_secret_token_99999');
     expect(logContent).toContain('[REDACTED]');
 
+    h.scheduler.stop();
+    h.db.close();
+  });
+
+  it('releases the lock when the schedule is deleted while it runs, and when its log cannot be written', async () => {
+    const h = createSchedulerHarness();
+    const input = { projectId: h.ws.id, prompt: 'TRIGGER_SLOW', cronExpr: '0 * * * *', timeoutSec: 1 };
+    const deleted = h.scheduler.createSchedule({ name: 'Deleted', ...input });
+    const run = h.scheduler.executeSchedule(deleted.id);
+    h.scheduler.deleteSchedule(deleted.id);
+    expect((await run).status).toBe('timed_out');
+    expect(h.scheduler.hasActiveRuns()).toBe(false);
+
+    const noLog = h.scheduler.createSchedule({ name: 'No log', ...input, prompt: 'hi', timeoutSec: 10 });
+    fs.rmSync(path.join(h.dir, 'logs'), { recursive: true });
+    const finished = await h.scheduler.executeSchedule(noLog.id);
+    expect([finished.status, finished.logPath]).toEqual(['completed', null]);
+    expect(h.scheduler.hasActiveRuns()).toBe(false);
+    h.scheduler.stop();
+    h.db.close();
+  });
+
+  it('marks the run failed when a run throws before the process starts', async () => {
+    const h = createSchedulerHarness();
+    const sched = h.scheduler.createSchedule({
+      name: 'Broken',
+      projectId: h.ws.id,
+      prompt: 'hi',
+      cronExpr: '0 * * * *',
+    });
+    const spy = vi.spyOn(h.repos, 'getAppSettings').mockImplementation(() => {
+      throw new Error('settings unavailable');
+    });
+    await expect(h.scheduler.executeSchedule(sched.id, true)).rejects.toThrow('settings unavailable');
+    spy.mockRestore();
+    const runs = h.repos.listScheduleRuns(sched.id);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].status).toBe('failed');
+    expect(runs[0].errorText).toContain('settings unavailable');
+    expect(h.scheduler.hasActiveRuns()).toBe(false);
     h.scheduler.stop();
     h.db.close();
   });

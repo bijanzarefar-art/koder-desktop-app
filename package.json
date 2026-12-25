@@ -1,6 +1,6 @@
 {
   "name": "koder-desktop",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "private": true,
   "type": "module",
   "description": "Koder Desktop App (macOS & Windows) on Electron + React 19 + TypeScript + Tailwind CSS v4",
@@ -16,7 +16,7 @@
     "test": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron ./node_modules/vitest/vitest.mjs run",
     "test:e2e": "playwright test",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
-    "bundle:koder": "node scripts/bundle-koder.mjs",
+    "bundle:koder": "npm ci --prefix vendor/koder --ignore-scripts --no-audit --no-fund && node scripts/bundle-koder.mjs",
     "generate:tray": "node scripts/generate-tray-icon.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
     "dist:mac": "pnpm build && pnpm bundle:koder && pnpm generate:tray && electron-builder --mac",

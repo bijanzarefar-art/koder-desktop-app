@@ -1,9 +1,9 @@
 export const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS workspaces (
+CREATE TABLE IF NOT EXISTS projects (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   local_path TEXT NOT NULL UNIQUE,
-  cloud_workspace TEXT,
+  cloud_project TEXT,
   default_mode TEXT NOT NULL DEFAULT 'local' CHECK (default_mode IN ('local', 'cloud')),
   permission_policy TEXT NOT NULL DEFAULT 'ask' CHECK (permission_policy IN ('ask', 'auto_approve')),
   resource_preset TEXT NOT NULL DEFAULT 'default',
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
 
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
-  workspace_id TEXT REFERENCES workspaces(id) ON DELETE SET NULL,
+  project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
   mode TEXT NOT NULL CHECK (mode IN ('chat', 'code')),
   title TEXT NOT NULL,
   koder_context_id TEXT,
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE TABLE IF NOT EXISTS local_schedules (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   prompt TEXT NOT NULL,
   cron_expr TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'UTC',

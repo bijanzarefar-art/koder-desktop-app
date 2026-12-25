@@ -4,22 +4,22 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildKoderArgs } from '../../src/main/koder/permission-gate';
 import { TerminalManager, type PtyLike } from '../../src/main/terminal/terminal-manager';
-import type { AppSettings, WorkspaceRecord } from '../../src/shared/types';
+import type { AppSettings, ProjectRecord } from '../../src/shared/types';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 
-function setup(over: Partial<WorkspaceRecord> = {}, token: string | null = 'tok-123') {
+function setup(over: Partial<ProjectRecord> = {}, token: string | null = 'tok-123') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'term-'));
   dirs.push(dir);
-  const ws = { id: 'w', localPath: dir, defaultMode: 'local', permissionPolicy: 'ask', resourcePreset: 'default', localOnly: false, cloudWorkspace: 'test', ...over } as WorkspaceRecord;
+  const ws = { id: 'w', localPath: dir, defaultMode: 'local', permissionPolicy: 'ask', resourcePreset: 'default', localOnly: false, cloudProject: 'test', ...over } as ProjectRecord;
   const settings = { serverUrl: 'https://api.example.test', defaultResources: 'balanced', resourceProfiles: [] } as unknown as AppSettings;
   const ptys: Array<PtyLike & { emit: (d: string) => void; exit: (c: number) => void; calls: { file: string; args: string[]; env: NodeJS.ProcessEnv; cwd: string; cols: number; rows: number }; written: string[] }> = [];
   let nextPid = 100;
   const events: string[] = [];
   const tracked: Array<[number, boolean]> = [];
   const mgr = new TerminalManager({
-    repos: { getWorkspace: (id) => (id === 'w' ? ws : null), getAppSettings: () => settings },
+    repos: { getProject: (id) => (id === 'w' ? ws : null), getAppSettings: () => settings },
     spawn: (file, args, o) => {
       let data: (d: string) => void = () => {};
       let exit: (e: { exitCode: number }) => void = () => {};
@@ -32,7 +32,7 @@ function setup(over: Partial<WorkspaceRecord> = {}, token: string | null = 'tok-
     killTree: vi.fn(async () => undefined),
     onData: (_id, d) => events.push(`data:${d}`),
     onExit: (_id, c) => events.push(`exit:${c}`),
-    defaultDir: path.join(dir, 'chat-workspace'),
+    defaultDir: path.join(dir, 'chat-project'),
     entry: () => 'koder',
     maxOpen: 2,
   });
@@ -42,7 +42,7 @@ function setup(over: Partial<WorkspaceRecord> = {}, token: string | null = 'tok-
 describe('TerminalManager', () => {
   it('starts koder interactively in the project folder, with the token only in the environment', () => {
     const { mgr, ptys, dir } = setup();
-    mgr.start({ workspaceId: 'w', cols: 100, rows: 30 });
+    mgr.start({ projectId: 'w', cols: 100, rows: 30 });
     const c = ptys[0].calls;
     expect(c.file).toBe('koder');
     expect(c.cwd).toBe(dir);
@@ -57,9 +57,9 @@ describe('TerminalManager', () => {
 
   it('opens in the project folder and says so; with no project it uses the chat folder the app works in', () => {
     const { mgr, ptys, dir } = setup();
-    expect(mgr.start({ workspaceId: 'w', cols: 80, rows: 24 }).cwd).toBe(dir);
-    const none = mgr.start({ workspaceId: null, cols: 80, rows: 24 });
-    expect(none.cwd).toBe(path.join(dir, 'chat-workspace'));
+    expect(mgr.start({ projectId: 'w', cols: 80, rows: 24 }).cwd).toBe(dir);
+    const none = mgr.start({ projectId: null, cols: 80, rows: 24 });
+    expect(none.cwd).toBe(path.join(dir, 'chat-project'));
     expect(fs.existsSync(none.cwd)).toBe(true);
     expect(ptys[1].calls.cwd).toBe(none.cwd);
     expect(ptys[1].calls.args[0]).toBe(none.cwd);
@@ -68,13 +68,13 @@ describe('TerminalManager', () => {
 
   it('passes --yes only for an explicit auto-approve project', () => {
     const { mgr, ptys } = setup({ permissionPolicy: 'auto_approve' });
-    mgr.start({ workspaceId: 'w', cols: 80, rows: 24 });
+    mgr.start({ projectId: 'w', cols: 80, rows: 24 });
     expect(ptys[0].calls.args).toContain('--yes');
   });
 
   it('relays typing and output, resizes within limits, and tracks the process', async () => {
     const { mgr, ptys, events, tracked } = setup();
-    const { id } = mgr.start({ workspaceId: 'w', cols: 80, rows: 24 });
+    const { id } = mgr.start({ projectId: 'w', cols: 80, rows: 24 });
     mgr.write(id, '/model\r');
     expect(ptys[0].written).toEqual(['/model\r']);
     ptys[0].emit('hello');
@@ -92,19 +92,21 @@ describe('TerminalManager', () => {
 
   it('refuses unknown projects, missing folders and too many terminals', () => {
     const { mgr } = setup();
-    expect(() => mgr.start({ workspaceId: 'nope', cols: 80, rows: 24 })).toThrow('Project folder not found');
+    expect(() => mgr.start({ projectId: 'nope', cols: 80, rows: 24 })).toThrow('Project folder not found');
     const gone = setup({ localPath: '/definitely/not/here' });
-    expect(() => gone.mgr.start({ workspaceId: 'w', cols: 80, rows: 24 })).toThrow('Project folder not found');
-    mgr.start({ workspaceId: 'w', cols: 80, rows: 24 });
-    mgr.start({ workspaceId: 'w', cols: 80, rows: 24 });
-    expect(() => mgr.start({ workspaceId: 'w', cols: 80, rows: 24 })).toThrow('Too many');
+    expect(() => gone.mgr.start({ projectId: 'w', cols: 80, rows: 24 })).toThrow('Project folder not found');
+    mgr.start({ projectId: 'w', cols: 80, rows: 24 });
+    mgr.start({ projectId: 'w', cols: 80, rows: 24 });
+    expect(() => mgr.start({ projectId: 'w', cols: 80, rows: 24 })).toThrow('Too many');
   });
 
   it('closing kills the whole process tree once and reports the end', async () => {
-    const { mgr, events, tracked } = setup();
-    const { id } = mgr.start({ workspaceId: 'w', cols: 80, rows: 24 });
-    await mgr.close(id);
-    expect(events).toContain('exit:null');
+    const { mgr, ptys, events, tracked } = setup();
+    const { id } = mgr.start({ projectId: 'w', cols: 80, rows: 24 });
+    const closing = mgr.close(id);
+    ptys[0].exit(143); // the killed process ends too
+    await closing;
+    expect(events).toEqual(['exit:null']);
     expect(tracked).toContainEqual([100, false]);
     await mgr.close(id); // already closed: nothing happens
     expect(mgr.count()).toBe(0);
@@ -113,7 +115,7 @@ describe('TerminalManager', () => {
 
 describe('buildKoderArgs interactive', () => {
   it('leaves out the stream flags for the terminal and keeps them for chat', () => {
-    const base = { workspacePath: '/p', mode: 'local' as const, permissionPolicy: 'ask' as const, resourcePreset: 'balanced', localOnly: false };
+    const base = { projectPath: '/p', mode: 'local' as const, permissionPolicy: 'ask' as const, resourcePreset: 'balanced', localOnly: false };
     expect(buildKoderArgs({ ...base, interactive: true })).toEqual(['/p', '--local']);
     expect(buildKoderArgs(base)).toContain('stream-json');
   });

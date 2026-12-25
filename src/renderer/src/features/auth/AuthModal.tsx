@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, KeyRound, LogOut, Sparkles } from 'lucide-react';
-import type { AuthStatus, CliLoginInit, CloudWorkspaceOption } from '@shared/types';
+import type { AuthStatus, CliLoginInit, CloudProjectOption } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { BdiToken } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
@@ -23,7 +23,7 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
   const [deviceInit, setDeviceInit] = useState<CliLoginInit | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [cloudProjects, setCloudProjects] = useState<CloudWorkspaceOption[]>([]);
+  const [cloudProjects, setCloudProjects] = useState<CloudProjectOption[]>([]);
   const [selectedProject, setSelectedProject] = useState<string>('');
   const [projectStatus, setProjectStatus] = useState<string | null>(null);
 
@@ -32,10 +32,10 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
     try {
       const [settings, list] = await Promise.all([
         api.app.getSettings(),
-        api.auth.listCloudWorkspaces(),
+        api.auth.listCloudProjects(),
       ]);
       setCloudProjects(list);
-      setSelectedProject(settings.defaultCloudWorkspace ?? list[0]?.name ?? '');
+      setSelectedProject(settings.defaultCloudProject ?? list[0]?.name ?? '');
     } catch {
       // ignore if offline
     }
@@ -112,7 +112,7 @@ export function AuthModal({ open, onOpenChange, authStatus, onAuthChanged }: Aut
     if (!api) return;
     setSelectedProject(wsName);
     setProjectStatus(null);
-    await api.app.setDefaultCloudWorkspace(wsName || null);
+    await api.app.setDefaultCloudProject(wsName || null);
   };
 
   const handleAddCoderToSelected = async () => {

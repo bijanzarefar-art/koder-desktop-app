@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EvalsView } from '../../src/renderer/src/features/evals/EvalsView';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import type { ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
@@ -17,7 +17,7 @@ function setup(run: ReturnType<typeof vi.fn>) {
   (window as unknown as { koderApi: unknown }).koderApi = { evals, agents: { list: vi.fn().mockResolvedValue([]) } };
   render(
     <I18nProvider initialLocale="en">
-      <EvalsView workspace={{ id: 'w1', name: 'p', localPath: '/proj' } as WorkspaceRecord} />
+      <EvalsView project={{ id: 'w1', name: 'p', localPath: '/proj' } as ProjectRecord} />
     </I18nProvider>,
   );
   return evals;
@@ -31,7 +31,7 @@ describe('EvalsView', () => {
     fireEvent.click(await screen.findByTestId('eval-run-btn'));
     expect(run).not.toHaveBeenCalled(); // the confirmation comes first: a run spends credits
     fireEvent.click(await screen.findByTestId('eval-confirm-run-btn'));
-    await waitFor(() => expect(run).toHaveBeenCalledWith({ workspaceId: 'w1', name: 'q', lastOnly: false }));
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ projectId: 'w1', name: 'q', lastOnly: false }));
     expect((await screen.findByTestId('eval-verdict')).textContent).toContain('1/2');
     expect(screen.getByTestId('eval-verdict').textContent).toContain('Some cases failed');
   });
@@ -41,6 +41,6 @@ describe('EvalsView', () => {
     setup(run);
     fireEvent.click(await screen.findByTestId('eval-q'));
     fireEvent.click(await screen.findByTestId('eval-last-btn'));
-    await waitFor(() => expect(run).toHaveBeenCalledWith({ workspaceId: 'w1', name: 'q', lastOnly: true }));
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ projectId: 'w1', name: 'q', lastOnly: true }));
   });
 });

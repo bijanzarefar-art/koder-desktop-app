@@ -5,7 +5,7 @@ import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { Button } from '@renderer/components/ui/button';
 import { ChatView } from '../chat/ChatView';
-import { explorerTarget, terminalWorkspaceId } from '../../lib/session-selection';
+import { explorerTarget, terminalProjectId } from '../../lib/session-selection';
 import { clampPanel, PANEL_DEFAULT, widthAfterDrag } from '../../lib/panel-size';
 import { readTerminalWidth, writeTerminalWidth } from '../../lib/preferences';
 import { FileExplorer } from '../files/FileExplorer';
@@ -17,6 +17,7 @@ type ChatViewProps = Parameters<typeof ChatView>[0];
 interface CodeViewProps extends Omit<ChatViewProps, 'mode'> {
   pendingDiff: PendingDiffBundle | null;
   diffDrawerOpen: boolean;
+  diffError?: string | null;
   onOpenDiffDrawer: () => void;
   onCloseDiffDrawer: () => void;
   onApproveDiff: (sessionId: string) => void;
@@ -26,6 +27,7 @@ interface CodeViewProps extends Omit<ChatViewProps, 'mode'> {
 export function CodeView({
   pendingDiff,
   diffDrawerOpen,
+  diffError,
   onOpenDiffDrawer,
   onCloseDiffDrawer,
   onApproveDiff,
@@ -35,17 +37,17 @@ export function CodeView({
   const { t, dir } = useI18n();
   const changedCount = pendingDiff?.files.length ?? 0;
   // The terminal opens in the folder the open conversation works in.
-  const workspaceId = terminalWorkspaceId(chatProps.activeSession, chatProps.activeWorkspace);
+  const projectId = terminalProjectId(chatProps.activeSession, chatProps.activeProject);
   // The terminal lives in a panel at the end side. Once opened it keeps running while the panel is closed,
   // until the project changes.
   const [panelOpen, setPanelOpen] = useState(false);
   // The file explorer: a read-only look at the same folder, in a panel beside the terminal.
   const [explorerOpen, setExplorerOpen] = useState(false);
-  const fileTarget = explorerTarget(chatProps.activeSession, chatProps.activeWorkspace);
-  const [opened, setOpened] = useState<{ workspaceId: string | null } | null>(null);
+  const fileTarget = explorerTarget(chatProps.activeSession, chatProps.activeProject);
+  const [opened, setOpened] = useState<{ projectId: string | null } | null>(null);
   useEffect(() => {
-    if (opened && opened.workspaceId !== workspaceId) setOpened(panelOpen ? { workspaceId } : null);
-  }, [workspaceId, opened, panelOpen]);
+    if (opened && opened.projectId !== projectId) setOpened(panelOpen ? { projectId } : null);
+  }, [projectId, opened, panelOpen]);
   const [panelWidth, setPanelWidth] = useState(() => clampPanel(readTerminalWidth() ?? PANEL_DEFAULT, window.innerWidth));
   const drag = useRef<{ startWidth: number; startX: number } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -68,13 +70,13 @@ export function CodeView({
   const [outgoing, setOutgoing] = useState<{ seq: number; text: string } | null>(null);
   const sendToTerminal = (text: string) => {
     setPanelOpen(true);
-    setOpened((cur) => cur ?? { workspaceId });
+    setOpened((cur) => cur ?? { projectId });
     setOutgoing((cur) => ({ seq: (cur?.seq ?? 0) + 1, text }));
   };
   const toggleTerminal = () => {
     const next = !panelOpen;
     setPanelOpen(next);
-    if (next && !opened) setOpened({ workspaceId });
+    if (next && !opened) setOpened({ projectId });
   };
 
   return (
@@ -167,7 +169,7 @@ export function CodeView({
               className={`absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 focus-visible:bg-primary/50 ${dragging ? 'bg-primary/50' : ''}`}
             />
             {dragging && <div className="fixed inset-0 z-20 cursor-col-resize" aria-hidden />}
-            {opened && <TerminalView key={opened.workspaceId ?? 'chat-folder'} workspaceId={opened.workspaceId} visible={panelOpen} inject={outgoing} />}
+            {opened && <TerminalView key={opened.projectId ?? 'chat-folder'} projectId={opened.projectId} visible={panelOpen} inject={outgoing} />}
           </aside>
         )}
       </div>
@@ -177,6 +179,8 @@ export function CodeView({
         onClose={onCloseDiffDrawer}
         onApprove={onApproveDiff}
         onReject={onRejectDiff}
+        error={diffError}
+        turnRunning={chatProps.liveState.streaming}
       />
     </div>
   );

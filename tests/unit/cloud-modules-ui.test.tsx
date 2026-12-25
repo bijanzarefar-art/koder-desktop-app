@@ -73,13 +73,13 @@ function installMockApi(overrides?: Partial<KoderDesktopApi>) {
           id: 'inb_1',
           kind: 'approval',
           bucket: 'mine',
-          workspace: 'demo',
+          project: 'demo',
           title: 'Approve deploy',
           detail: 'Waiting on your review',
           at: '2026-12-18T01:00:00Z',
           read: false,
           dismissed: false,
-          runId: 'r1',
+          href: '/dashboard/projects/demo/runs/r1',
         },
       ]),
       decideInbox: vi.fn().mockResolvedValue({ ok: true }),
@@ -95,7 +95,7 @@ describe('Cloud & Extension Modules UI (Connectors, Skills, Flows Stepper, Inbox
     installMockApi();
     render(
       <I18nProvider initialLocale="en">
-        <ConnectorsView cloudWorkspaceName="demo" connected />
+        <ConnectorsView cloudProjectName="demo" connected />
       </I18nProvider>,
     );
 
@@ -108,7 +108,7 @@ describe('Cloud & Extension Modules UI (Connectors, Skills, Flows Stepper, Inbox
     const api = installMockApi();
     render(
       <I18nProvider initialLocale="en">
-        <SkillsView workspaceId="ws1" />
+        <SkillsView projectId="ws1" />
       </I18nProvider>,
     );
 
@@ -121,7 +121,7 @@ describe('Cloud & Extension Modules UI (Connectors, Skills, Flows Stepper, Inbox
       expect(screen.getByTestId('skill-dry-run-results')).toBeInTheDocument();
     });
     expect(api.skills.importDryRun).toHaveBeenCalledWith({
-      workspaceId: 'ws1',
+      projectId: 'ws1',
       source: '/tmp/malicious.skill',
     });
     expect(screen.getByText('Blocked hidden instruction')).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('Cloud & Extension Modules UI (Connectors, Skills, Flows Stepper, Inbox
     const api = installMockApi();
     render(
       <I18nProvider initialLocale="en">
-        <FlowsInboxView cloudWorkspaceName="demo" connected />
+        <FlowsInboxView cloudProjectName="demo" connected />
       </I18nProvider>,
     );
 
@@ -152,12 +152,30 @@ describe('Cloud & Extension Modules UI (Connectors, Skills, Flows Stepper, Inbox
     await waitFor(() => {
       expect(api.flows.decideInbox).toHaveBeenCalledWith(
         expect.objectContaining({
-          workspaceName: 'demo',
-          runId: 'r1',
+          projectName: 'demo',
+          href: '/dashboard/projects/demo/runs/r1',
           inboxId: 'inb_1',
           action: 'approve',
         }),
       );
     });
+  });
+
+  it('clears the inbox error on refresh', async () => {
+    const api = installMockApi();
+    (api.flows.decideInbox as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('denied'));
+    render(
+      <I18nProvider initialLocale="en">
+        <FlowsInboxView cloudProjectName="demo" connected />
+      </I18nProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('flow-step-0')).toBeInTheDocument());
+    const inboxTab = screen.getByRole('tab', { name: /Inbox/i });
+    fireEvent.mouseDown(inboxTab);
+    fireEvent.click(inboxTab);
+    fireEvent.click(await screen.findByTestId('inbox-approve-inb_1'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('denied'));
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

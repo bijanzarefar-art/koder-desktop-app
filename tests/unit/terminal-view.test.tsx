@@ -82,7 +82,7 @@ const view = (api: KoderDesktopApi, visible = true, inject: { seq: number; text:
   <ApiProvider api={api}>
     <ThemeProvider>
       <I18nProvider initialLocale="en">
-        <TerminalView workspaceId="w1" visible={visible} inject={inject} />
+        <TerminalView projectId="w1" visible={visible} inject={inject} />
       </I18nProvider>
     </ThemeProvider>
   </ApiProvider>
@@ -93,7 +93,7 @@ describe('TerminalView', () => {
   it("opens koder for the project, shows its output, and sends what is typed (a slash command) to it", async () => {
     const f = fakeApi();
     mount(f.api);
-    await waitFor(() => expect(f.terminal.open).toHaveBeenCalledWith({ workspaceId: 'w1', cols: 90, rows: 28 }));
+    await waitFor(() => expect(f.terminal.open).toHaveBeenCalledWith({ projectId: 'w1', cols: 90, rows: 28 }));
     expect(screen.getByTestId('terminal-host').getAttribute('dir')).toBe('ltr');
     await act(async () => {});
     expect(screen.getByTestId('terminal-cwd').textContent).toBe('/work/my project'); // the folder koder works in

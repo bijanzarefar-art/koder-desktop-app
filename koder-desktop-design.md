@@ -1,7 +1,7 @@
 # سند طراحی معماری: Koder Desktop (macOS & Windows)
 
 > [!NOTE]
-> این سند خروجی تاییدشده‌ی جلسه‌ی طراحی (Brainstorming) برای ساخت اپلیکیشن دسکتاپ **Koder Desktop** روی موتور موجود `koder` (`foldrun / CloudAgent` نسخه `61.1.1`) است.
+> این سند خروجی تاییدشده‌ی جلسه‌ی طراحی (Brainstorming) برای ساخت اپلیکیشن دسکتاپ **Koder Desktop** روی موتور موجود `koder` (`foldrun / CloudAgent`، نسخهٔ قفل‌شده در `vendor/koder/package-lock.json`) است.
 
 ---
 
@@ -134,10 +134,10 @@ sequenceDiagram
 ```
 
 **جداول کلیدی SQLite محلی (`better-sqlite3`):**
-- `workspaces` (`id`, `name`, `local_path`, `cloud_workspace`, `default_mode`, `permission_policy`, `last_opened_at`)
-- `sessions` (`id`, `workspace_id`, `mode` [`chat`|`code`], `title`, `koder_context_id`, `created_at`, `updated_at`)
+- `projects` (`id`, `name`, `local_path`, `cloud_project`, `default_mode`, `permission_policy`, `last_opened_at`)
+- `sessions` (`id`, `project_id`, `mode` [`chat`|`code`], `title`, `koder_context_id`, `created_at`, `updated_at`)
 - `messages` (`id`, `session_id`, `role`, `content_json`, `tool_events_json`, `created_at`)
-- `local_schedules` (`id`, `name`, `workspace_id`, `prompt`, `cron_expr`, `timezone`, `permission_policy`, `missed_policy` [`skip`|`run_once`], `timeout_sec`, `enabled`, `next_run_at`)
+- `local_schedules` (`id`, `name`, `project_id`, `prompt`, `cron_expr`, `timezone`, `permission_policy`, `missed_policy` [`skip`|`run_once`], `timeout_sec`, `enabled`, `next_run_at`)
 - `schedule_runs` (`id`, `schedule_id`, `status`, `started_at`, `finished_at`, `summary`, `log_path`, `error_text`)
 
 ---

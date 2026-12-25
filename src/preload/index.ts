@@ -27,19 +27,20 @@ const koderApi: KoderDesktopApi = {
     setLocale: (locale) => ipcRenderer.invoke(IPC_CHANNELS.APP_SET_LOCALE, locale),
     setTheme: (theme) => ipcRenderer.invoke(IPC_CHANNELS.APP_SET_THEME, theme),
     setResources: (input) => ipcRenderer.invoke(IPC_CHANNELS.APP_SET_RESOURCES, input),
-    setDefaultCloudWorkspace: (workspaceName) =>
-      ipcRenderer.invoke(IPC_CHANNELS.APP_SET_DEFAULT_CLOUD_WORKSPACE, workspaceName),
+    setDefaultCloudProject: (projectName) =>
+      ipcRenderer.invoke(IPC_CHANNELS.APP_SET_DEFAULT_CLOUD_PROJECT, projectName),
     openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.APP_OPEN_EXTERNAL, url),
+    getKoderVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_KODER_VERSION),
     getUpdaterStatus: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_UPDATER_STATUS),
     installUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.APP_INSTALL_UPDATE),
   },
-  workspaces: {
-    list: () => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_LIST),
-    pickFolder: () => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_PICK_FOLDER),
-    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_CREATE, input),
-    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_UPDATE, input),
-    delete: (id) => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_DELETE, id),
-    runCheck: (workspacePath) => ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_RUN_CHECK, workspacePath),
+  projects: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_LIST),
+    pickFolder: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_PICK_FOLDER),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_CREATE, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_UPDATE, input),
+    delete: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_DELETE, id),
+    runCheck: (projectPath) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_RUN_CHECK, projectPath),
   },
   folders: {
     open: (target, path) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_OPEN, target, path),
@@ -49,7 +50,7 @@ const koderApi: KoderDesktopApi = {
     preview: (target, path) => ipcRenderer.invoke(IPC_CHANNELS.FOLDER_PREVIEW, target, path),
   },
   sessions: {
-    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_LIST, workspaceId ?? null),
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_LIST, projectId ?? null),
     search: (query) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_SEARCH, query),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_CREATE, input),
     delete: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.SESSION_DELETE, sessionId),
@@ -69,18 +70,18 @@ const koderApi: KoderDesktopApi = {
     startDeviceLogin: (serverUrl) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_START_DEVICE_LOGIN, serverUrl),
     pollDeviceLogin: (input) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_POLL_DEVICE_LOGIN, input),
     signOut: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_SIGN_OUT),
-    listCloudWorkspaces: () => ipcRenderer.invoke(IPC_CHANNELS.CLOUD_LIST_WORKSPACES),
-    createCloudWorkspace: (input) =>
-      ipcRenderer.invoke(IPC_CHANNELS.CLOUD_CREATE_WORKSPACE, input),
-    addCoderAgent: (workspaceName) =>
-      ipcRenderer.invoke(IPC_CHANNELS.CLOUD_ADD_CODER_AGENT, workspaceName),
+    listCloudProjects: () => ipcRenderer.invoke(IPC_CHANNELS.CLOUD_LIST_PROJECTS),
+    createCloudProject: (input) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CLOUD_CREATE_PROJECT, input),
+    addCoderAgent: (projectName) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CLOUD_ADD_CODER_AGENT, projectName),
   },
   connectors: {
     listLocal: () => ipcRenderer.invoke(IPC_CHANNELS.CONNECTOR_LIST_LOCAL),
     saveLocal: (input) => ipcRenderer.invoke(IPC_CHANNELS.CONNECTOR_SAVE_LOCAL, input),
     deleteLocal: (id) => ipcRenderer.invoke(IPC_CHANNELS.CONNECTOR_DELETE_LOCAL, id),
     connectOauthMcp: (input) => ipcRenderer.invoke(IPC_CHANNELS.CONNECTOR_OAUTH_MCP, input),
-    listCloud: (workspaceName) => ipcRenderer.invoke(IPC_CHANNELS.CONNECTOR_LIST_CLOUD, workspaceName),
+    listCloud: (projectName) => ipcRenderer.invoke(IPC_CHANNELS.CONNECTOR_LIST_CLOUD, projectName),
   },
   status: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.STATUS_GET),
@@ -101,7 +102,7 @@ const koderApi: KoderDesktopApi = {
     remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.TEAM_REMOVE, id),
   },
   vault: {
-    list: (workspaceName) => ipcRenderer.invoke(IPC_CHANNELS.VAULT_LIST, workspaceName),
+    list: (projectName) => ipcRenderer.invoke(IPC_CHANNELS.VAULT_LIST, projectName),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.VAULT_SET, input),
     delete: (input) => ipcRenderer.invoke(IPC_CHANNELS.VAULT_DELETE, input),
   },
@@ -109,20 +110,20 @@ const koderApi: KoderDesktopApi = {
     run: (input) => ipcRenderer.invoke(IPC_CHANNELS.DEPLOY_RUN, input),
   },
   evals: {
-    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.EVALS_LIST, workspaceId),
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.EVALS_LIST, projectId),
     read: (input) => ipcRenderer.invoke(IPC_CHANNELS.EVALS_READ, input),
     write: (input) => ipcRenderer.invoke(IPC_CHANNELS.EVALS_WRITE, input),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.EVALS_CREATE, input),
     run: (input) => ipcRenderer.invoke(IPC_CHANNELS.EVALS_RUN, input),
   },
   agents: {
-    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_LIST, workspaceId),
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_LIST, projectId),
     read: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_READ, input),
     write: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_WRITE, input),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.AGENTS_CREATE, input),
   },
   coder: {
-    get: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.CODER_GET, workspaceId),
+    get: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.CODER_GET, projectId),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.CODER_SET, input),
   },
   terminal: {
@@ -132,12 +133,12 @@ const koderApi: KoderDesktopApi = {
     close: (id) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_CLOSE, id),
   },
   gallery: {
-    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_LIST, workspaceId),
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_LIST, projectId),
     install: (input) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_INSTALL, input),
     upgrade: (name) => ipcRenderer.invoke(IPC_CHANNELS.GALLERY_UPGRADE, name),
   },
   files: {
-    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.FILES_LIST, workspaceId),
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.FILES_LIST, projectId),
     read: (input) => ipcRenderer.invoke(IPC_CHANNELS.FILES_READ, input),
     write: (input) => ipcRenderer.invoke(IPC_CHANNELS.FILES_WRITE, input),
     remove: (input) => ipcRenderer.invoke(IPC_CHANNELS.FILES_DELETE, input),
@@ -146,23 +147,24 @@ const koderApi: KoderDesktopApi = {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.MODEL_GET),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.MODEL_SET, input),
     prices: () => ipcRenderer.invoke(IPC_CHANNELS.MODEL_PRICES),
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.MODEL_LIST),
   },
   skills: {
-    list: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.SKILL_LIST, workspaceId),
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.SKILL_LIST, projectId),
     saveLocal: (input) => ipcRenderer.invoke(IPC_CHANNELS.SKILL_SAVE_LOCAL, input),
     pickArchive: () => ipcRenderer.invoke(IPC_CHANNELS.SKILL_PICK_ARCHIVE),
     importDryRun: (input) => ipcRenderer.invoke(IPC_CHANNELS.SKILL_IMPORT_DRY_RUN, input),
     importApply: (input) => ipcRenderer.invoke(IPC_CHANNELS.SKILL_IMPORT_APPLY, input),
   },
   flows: {
-    list: (workspaceName) => ipcRenderer.invoke(IPC_CHANNELS.FLOW_LIST, workspaceName),
+    list: (projectName) => ipcRenderer.invoke(IPC_CHANNELS.FLOW_LIST, projectName),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.FLOW_CREATE, input),
     update: (input) => ipcRenderer.invoke(IPC_CHANNELS.FLOW_UPDATE, input),
     run: (input) => ipcRenderer.invoke(IPC_CHANNELS.FLOW_RUN, input),
-    listRuns: (workspaceName) => ipcRenderer.invoke(IPC_CHANNELS.RUN_LIST, workspaceName),
+    listRuns: (projectName) => ipcRenderer.invoke(IPC_CHANNELS.RUN_LIST, projectName),
     getRun: (input) => ipcRenderer.invoke(IPC_CHANNELS.RUN_GET, input),
     stopRun: (input) => ipcRenderer.invoke(IPC_CHANNELS.RUN_STOP, input),
-    listInbox: (workspaceName) => ipcRenderer.invoke(IPC_CHANNELS.INBOX_LIST, workspaceName),
+    listInbox: (projectName) => ipcRenderer.invoke(IPC_CHANNELS.INBOX_LIST, projectName),
     decideInbox: (input) => ipcRenderer.invoke(IPC_CHANNELS.INBOX_DECIDE, input),
   },
   schedules: {

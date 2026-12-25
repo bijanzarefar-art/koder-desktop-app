@@ -4,7 +4,7 @@ import { IPC_CHANNELS } from '../../shared/ipc';
 import type { TerminalManager } from '../terminal/terminal-manager';
 
 const Size = { cols: z.number().int().min(1).max(1000), rows: z.number().int().min(1).max(1000) };
-const OpenSchema = z.object({ workspaceId: z.string().min(1).nullable(), ...Size });
+const OpenSchema = z.object({ projectId: z.string().min(1).nullable(), ...Size });
 const WriteSchema = z.object({ id: z.string().min(1), data: z.string().max(100_000) });
 const ResizeSchema = z.object({ id: z.string().min(1), ...Size });
 

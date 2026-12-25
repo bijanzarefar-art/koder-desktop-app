@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye, History, ListChecks, Loader2, Rocket, Undo2 } from 'lucide-react';
-import type { DeployAction, DeployResult, WorkspaceRecord } from '@shared/types';
+import type { DeployAction, DeployResult, ProjectRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { LtrBlock } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
@@ -11,10 +11,10 @@ import { useApi } from '../../api/ApiContext';
 
 type Busy = 'status' | 'history' | 'preview' | 'deploy' | 'restore-preview' | 'restore' | null;
 
-export function DeployView({ workspace }: { workspace: WorkspaceRecord | null }) {
+export function DeployView({ project }: { project: ProjectRecord | null }) {
   const api = useApi();
   const { t } = useI18n();
-  const [target, setTarget] = useState(() => (workspace?.name ?? '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, ''));
+  const [target, setTarget] = useState(() => (project?.name ?? '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, ''));
   const [busy, setBusy] = useState<Busy>(null);
   const [result, setResult] = useState<(DeployResult & { title: string }) | null>(null);
   const [previewed, setPreviewed] = useState(false);
@@ -27,13 +27,13 @@ export function DeployView({ workspace }: { workspace: WorkspaceRecord | null })
   const [restorePreviewed, setRestorePreviewed] = useState(false);
   const [revisions, setRevisions] = useState<string[]>([]);
 
-  if (!workspace) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
+  if (!project) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
 
   const act = async (action: DeployAction, title: string): Promise<DeployResult | null> => {
     if (!api) return null;
     setBusy(action.kind);
     try {
-      const res = await api.deploy.run({ workspaceId: workspace.id, action });
+      const res = await api.deploy.run({ projectId: project.id, action });
       setResult({ ...res, title });
       return res;
     } catch (e) {

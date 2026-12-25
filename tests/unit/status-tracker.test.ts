@@ -24,7 +24,7 @@ describe('StatusTracker', () => {
 
   it('marks a chat waiting on a diff and clears it when resolved', () => {
     const { t, notices } = setup();
-    t.onDiffReady({ sessionId: 'a', workspaceId: 'w', workspacePath: '/x', createdAt: 1, files: [], isGitRepo: true });
+    t.onDiffReady({ sessionId: 'a', projectId: 'w', projectPath: '/x', createdAt: 1, files: [], isGitRepo: true });
     expect(t.snapshot().waiting).toBe(1);
     expect(notices[0]?.kind).toBe('approval');
     t.onStream({ sessionId: 'a', event: result(0) });

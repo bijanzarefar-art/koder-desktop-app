@@ -67,7 +67,7 @@ export function TeamView() {
     setBusy(true);
     try {
       const list = projects.split(',').map((p) => p.trim()).filter(Boolean);
-      const res = await api.team.invite({ email, role, ...(list.length ? { workspaces: list } : {}), send });
+      const res = await api.team.invite({ email, role, ...(list.length ? { projects: list } : {}), send });
       setIssued(res);
       setError(null);
       await refresh();
@@ -106,7 +106,7 @@ export function TeamView() {
           <li key={m.id} className="flex flex-wrap items-center gap-2 px-3 py-2" data-testid={`member-${m.email}`}>
             <bdi dir="ltr" className="text-xs font-medium">{m.email}</bdi>
             <span className="text-[11px] text-muted-foreground">
-              {m.workspaces === null ? t.team.allProjects : m.workspaces.join(', ')}
+              {m.projects === null ? t.team.allProjects : m.projects.join(', ')}
             </span>
             <div className="ms-auto flex items-center gap-1.5">
               {m.role === 'owner' ? (

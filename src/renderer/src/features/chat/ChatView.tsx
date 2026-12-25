@@ -23,7 +23,7 @@ import type {
   MessageRecord,
   SessionRecord,
   SkillSummary,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { MarkdownMessage } from '@renderer/components/MarkdownMessage';
@@ -38,11 +38,11 @@ import { applySlash, buildSlashItems, slashQueryOf, type AppSlashCommand, type S
 import { ModelPicker } from './ModelPicker';
 import { Popover } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
-import { missingCloudProject, missingCoderWorkspace } from '@renderer/lib/error-actions';
+import { missingCloudProject, missingCoderProject } from '@renderer/lib/error-actions';
 import {
   ProjectSettingsPanel,
-  type WorkspacePatch,
-} from '../workspaces/ProjectSettingsPanel';
+  type ProjectPatch,
+} from '../projects/ProjectSettingsPanel';
 import { useApi } from '../../api/ApiContext';
 
 export type { AppSlashCommand } from './slash-commands';
@@ -55,17 +55,17 @@ interface ChatViewProps {
   messages: MessageRecord[];
   liveState: LiveStreamState;
   skills: SkillSummary[];
-  workspaces: WorkspaceRecord[];
-  activeWorkspace: WorkspaceRecord | null;
+  projects: ProjectRecord[];
+  activeProject: ProjectRecord | null;
   assistantMode: boolean;
   onAssistantModeChange: (value: boolean) => void;
-  onSelectWorkspace: (id: string) => void;
+  onSelectProject: (id: string) => void;
   onOpenFolder: () => void;
   onNewProject: () => void;
-  onEditProject: (workspace: WorkspaceRecord) => void;
-  onUpdateWorkspace: (patch: WorkspacePatch) => Promise<void> | void;
-  onDeleteWorkspace: (id: string) => void;
-  onRunCheck: (workspacePath: string) => void;
+  onEditProject: (project: ProjectRecord) => void;
+  onUpdateProject: (patch: ProjectPatch) => Promise<void> | void;
+  onDeleteProject: (id: string) => void;
+  onRunCheck: (projectPath: string) => void;
   onAppCommand: (command: AppSlashCommand) => void;
   onSendMessage: (text: string, attachments?: string[]) => void;
   onCancelTurn: () => void;
@@ -80,16 +80,16 @@ export function ChatView({
   messages,
   liveState,
   skills,
-  workspaces,
-  activeWorkspace,
+  projects,
+  activeProject,
   assistantMode,
   onAssistantModeChange,
-  onSelectWorkspace,
+  onSelectProject,
   onOpenFolder,
   onNewProject,
   onEditProject,
-  onUpdateWorkspace,
-  onDeleteWorkspace,
+  onUpdateProject,
+  onDeleteProject,
   onRunCheck,
   onAppCommand,
   onSendMessage,
@@ -145,7 +145,7 @@ export function ChatView({
     setCreatingCloudWs(wsName);
     setCreatedCloudMsg(null);
     try {
-      await api.auth.createCloudWorkspace({ name: wsName, withCoder: true });
+      await api.auth.createCloudProject({ name: wsName, withCoder: true });
       setCreatedCloudMsg(`Created Foldrun project "${wsName}" with a coder agent. Send your message again.`);
     } catch {
       setCreatedCloudMsg(`Failed to create Foldrun project "${wsName}".`);
@@ -192,7 +192,7 @@ export function ChatView({
     setShowAttachInput(false);
   };
 
-  const needsProject = mode === 'code' && !activeWorkspace;
+  const needsProject = mode === 'code' && !activeProject;
 
   return (
     <div
@@ -238,7 +238,7 @@ export function ChatView({
             </div>
             <div className="space-y-2">
               <h2 className="font-serif-display text-3xl font-medium tracking-tight">
-                {mode === 'code' ? 'Code in Your Workspace' : t.chat.emptyTitle}
+                {mode === 'code' ? 'Code in Your Project' : t.chat.emptyTitle}
               </h2>
             </div>
             {needsProject && (
@@ -300,7 +300,7 @@ export function ChatView({
                       {msg.content.error}
                     </LtrBlock>
                     {(() => {
-                      const missingWs = missingCoderWorkspace(msg.content.error);
+                      const missingWs = missingCoderProject(msg.content.error);
                       if (!missingWs) return null;
                       return (
                         <div className="flex flex-wrap items-center gap-2">
@@ -648,18 +648,18 @@ export function ChatView({
                       type="button"
                       size="sm"
                       variant={open ? 'secondary' : 'ghost'}
-                      data-testid="workspace-selector"
+                      data-testid="project-selector"
                       onClick={toggle}
                       className="max-w-56 text-muted-foreground hover:text-foreground"
                     >
-                      {activeWorkspace?.defaultMode === 'cloud' ? (
+                      {activeProject?.defaultMode === 'cloud' ? (
                         <Cloud className="h-3.5 w-3.5 text-primary" />
-                      ) : activeWorkspace ? (
+                      ) : activeProject ? (
                         <Laptop className="h-3.5 w-3.5 text-primary" />
                       ) : (
                         <FolderOpen className="h-3.5 w-3.5" />
                       )}
-                      <span className="truncate">{activeWorkspace?.name ?? t.composer.noProject}</span>
+                      <span className="truncate">{activeProject?.name ?? t.composer.noProject}</span>
                       <ChevronDown className="h-3 w-3 shrink-0" />
                     </Button>
                   )}
@@ -670,20 +670,20 @@ export function ChatView({
                         {t.composer.project}
                       </div>
                       <div className="max-h-40 space-y-0.5 overflow-y-auto">
-                        {workspaces.length === 0 && (
+                        {projects.length === 0 && (
                           <div className="px-2 py-1.5 text-xs text-muted-foreground text-start">
-                            {t.common.noWorkspace}
+                            {t.common.noProject}
                           </div>
                         )}
-                        {workspaces.map((ws) => (
+                        {projects.map((ws) => (
                           <button
                             key={ws.id}
                             type="button"
-                            onClick={() => onSelectWorkspace(ws.id)}
+                            onClick={() => onSelectProject(ws.id)}
                             className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-start hover:bg-accent cursor-pointer"
                           >
                             <span className="truncate">{ws.name}</span>
-                            {ws.id === activeWorkspace?.id && (
+                            {ws.id === activeProject?.id && (
                               <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
                             )}
                           </button>
@@ -719,19 +719,19 @@ export function ChatView({
                           <span>{t.common.openFolder}</span>
                         </Button>
                       </div>
-                      {activeWorkspace && (
+                      {activeProject && (
                         <div className="border-t border-border pt-1">
                           <div className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-start">
                             {t.composer.projectSettings}
                           </div>
                           <ProjectSettingsPanel
-                            workspace={activeWorkspace}
-                            onUpdate={onUpdateWorkspace}
+                            project={activeProject}
+                            onUpdate={onUpdateProject}
                             onEdit={(ws) => {
                               close();
                               onEditProject(ws);
                             }}
-                            onDelete={onDeleteWorkspace}
+                            onDelete={onDeleteProject}
                             onRunCheck={onRunCheck}
                           />
                         </div>
@@ -764,7 +764,7 @@ export function ChatView({
               </div>
 
               <div className="flex items-center gap-1">
-              <ModelPicker workspaceId={activeWorkspace?.id ?? null} />
+              <ModelPicker projectId={activeProject?.id ?? null} />
               {liveState.streaming ? (
                 <Button
                   type="button"

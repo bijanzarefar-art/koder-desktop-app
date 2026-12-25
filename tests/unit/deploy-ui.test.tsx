@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DeployView } from '../../src/renderer/src/features/deploy/DeployView';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import type { ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
@@ -11,7 +11,7 @@ function setup(run: ReturnType<typeof vi.fn>) {
   (window as unknown as { koderApi: unknown }).koderApi = { deploy: { run } };
   render(
     <I18nProvider initialLocale="en">
-      <DeployView workspace={{ id: 'w1', name: 'Shop', localPath: '/proj' } as WorkspaceRecord} />
+      <DeployView project={{ id: 'w1', name: 'Shop', localPath: '/proj' } as ProjectRecord} />
     </I18nProvider>,
   );
 }
@@ -22,7 +22,7 @@ describe('DeployView', () => {
     setup(run);
     expect((screen.getByTestId('deploy-open-btn') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId('deploy-preview-btn'));
-    await waitFor(() => expect(run).toHaveBeenCalledWith({ workspaceId: 'w1', action: { kind: 'preview', target: 'shop' } }));
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ projectId: 'w1', action: { kind: 'preview', target: 'shop' } }));
     await waitFor(() => expect((screen.getByTestId('deploy-open-btn') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByTestId('deploy-open-btn'));
     const confirm = await screen.findByTestId('deploy-confirm-btn');
@@ -30,7 +30,7 @@ describe('DeployView', () => {
     fireEvent.change(screen.getByTestId('deploy-confirm-input'), { target: { value: 'shop' } });
     fireEvent.click(confirm);
     await waitFor(() =>
-      expect(run).toHaveBeenCalledWith({ workspaceId: 'w1', action: { kind: 'deploy', target: 'shop', confirmName: 'shop', allowDelete: false } }),
+      expect(run).toHaveBeenCalledWith({ projectId: 'w1', action: { kind: 'deploy', target: 'shop', confirmName: 'shop', allowDelete: false } }),
     );
   });
 
@@ -49,7 +49,7 @@ describe('DeployView', () => {
     fireEvent.change(await screen.findByTestId('restore-path'), { target: { value: 'agents/a/agent.md' } });
     fireEvent.click(screen.getByTestId('restore-preview-btn'));
     await waitFor(() =>
-      expect(run).toHaveBeenCalledWith({ workspaceId: 'w1', action: { kind: 'restore-preview', target: 'shop', path: 'agents/a/agent.md', revision: 'r-ab12' } }),
+      expect(run).toHaveBeenCalledWith({ projectId: 'w1', action: { kind: 'restore-preview', target: 'shop', path: 'agents/a/agent.md', revision: 'r-ab12' } }),
     );
     expect(await screen.findByTestId('restore-confirm-input')).toBeTruthy();
   });

@@ -19,7 +19,7 @@ describe('Permission gate & koder CLI args', () => {
     expect(shouldPassYesFlag('auto_approve', { interactive: true })).toBe(true);
 
     const askArgs = buildKoderArgs({
-      workspacePath: '/tmp/my repo',
+      projectPath: '/tmp/my repo',
       mode: 'local',
       permissionPolicy: 'ask',
       resourcePreset: 'balanced',
@@ -31,7 +31,7 @@ describe('Permission gate & koder CLI args', () => {
     expect(askArgs).toContain('--local');
 
     const askTerminal = buildKoderArgs({
-      workspacePath: '/tmp/my repo',
+      projectPath: '/tmp/my repo',
       mode: 'local',
       permissionPolicy: 'ask',
       resourcePreset: 'balanced',
@@ -42,7 +42,7 @@ describe('Permission gate & koder CLI args', () => {
     expect(askTerminal).not.toContain('--input-format');
 
     const autoArgs = buildKoderArgs({
-      workspacePath: '/tmp/my repo',
+      projectPath: '/tmp/my repo',
       mode: 'local',
       permissionPolicy: 'auto_approve',
       resourcePreset: 'cpu=2,memory=4Gi',

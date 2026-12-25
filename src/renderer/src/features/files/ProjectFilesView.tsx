@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FilePlus2, FileText, Loader2, RefreshCw, Save, Trash2 } from 'lucide-react';
-import type { ProjectFileEntry, WorkspaceRecord } from '@shared/types';
+import type { ProjectFileEntry, ProjectRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { BdiToken } from '@renderer/components/ui/bidi';
 import { Button } from '@renderer/components/ui/button';
@@ -15,7 +15,7 @@ function formatSize(n: number): string {
   return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
 }
 
-export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | null }) {
+export function ProjectFilesView({ project }: { project: ProjectRecord | null }) {
   const api = useApi();
   const { t } = useI18n();
   const [files, setFiles] = useState<ProjectFileEntry[]>([]);
@@ -28,7 +28,7 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
   const [newPath, setNewPath] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const wsId = workspace?.id ?? null;
+  const wsId = project?.id ?? null;
   const dirty = selected !== null && editable && content !== original;
 
   const refresh = useCallback(async () => {
@@ -53,7 +53,7 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
     if (dirty && !window.confirm(t.files.discard)) return;
     setBusy(true);
     try {
-      const res = await api.files.read({ workspaceId: wsId, path });
+      const res = await api.files.read({ projectId: wsId, path });
       setSelected(path);
       setContent(res.content);
       setOriginal(res.content);
@@ -70,7 +70,7 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
     if (!wsId || !api) return false;
     setBusy(true);
     try {
-      await api.files.write({ workspaceId: wsId, path, content: text });
+      await api.files.write({ projectId: wsId, path, content: text });
       setOriginal(text);
       setError(null);
       await refresh();
@@ -90,7 +90,7 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
     return map;
   }, [files]);
 
-  if (!workspace) {
+  if (!project) {
     return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
   }
 
@@ -104,7 +104,7 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
       <div className="flex min-h-[26rem] gap-3">
         <div className="flex w-64 shrink-0 flex-col rounded-xl border border-border bg-card">
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="truncate text-xs font-semibold">{workspace.name}</span>
+            <span className="truncate text-xs font-semibold">{project.name}</span>
             <div className="flex gap-0.5">
               <Button type="button" size="icon" variant="ghost" aria-label={t.files.newFile} data-testid="new-file-btn" onClick={() => setNewPath('knowledge/')}>
                 <FilePlus2 className="h-4 w-4" />
@@ -232,7 +232,7 @@ export function ProjectFilesView({ workspace }: { workspace: WorkspaceRecord | n
               onClick={async () => {
                 if (!wsId || !selected || !api) return;
                 try {
-                  await api.files.remove({ workspaceId: wsId, path: selected });
+                  await api.files.remove({ projectId: wsId, path: selected });
                   setSelected(null);
                   setContent('');
                   setOriginal('');

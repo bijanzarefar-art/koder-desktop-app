@@ -6,10 +6,10 @@ import { expect, test, _electron as electron } from '@playwright/test';
 test('Koder Desktop Electron E2E: Sandbox, Light/Night Mode, Chat/Code Switcher, RTL/LTR & Schedules', async () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-e2e-'));
   const userDataDir = path.join(tempRoot, 'userData');
-  const workspaceDir = path.join(tempRoot, 'پروژه تست با فاصله');
+  const projectDir = path.join(tempRoot, 'پروژه تست با فاصله');
   fs.mkdirSync(userDataDir, { recursive: true });
-  fs.mkdirSync(workspaceDir, { recursive: true });
-  fs.writeFileSync(path.join(workspaceDir, 'hello.ts'), 'export const ok = false;\n', 'utf8');
+  fs.mkdirSync(projectDir, { recursive: true });
+  fs.writeFileSync(path.join(projectDir, 'hello.ts'), 'export const ok = false;\n', 'utf8');
 
   const artifactsDir = path.resolve(process.cwd(), 'tests/e2e/artifacts');
   fs.mkdirSync(artifactsDir, { recursive: true });
@@ -82,11 +82,11 @@ test('Koder Desktop Electron E2E: Sandbox, Light/Night Mode, Chat/Code Switcher,
     // 3. Verify top Chat | Code switcher opens Code space & Diff Approval Drawer
     await electronApp.evaluate(async ({ dialog }, targetDir) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [targetDir] });
-    }, workspaceDir);
+    }, projectDir);
 
     await page.getByTestId('mode-switch-code').click();
     await page.getByTestId('open-folder-btn').click();
-    await expect(page.getByTestId('workspace-selector')).toBeVisible();
+    await expect(page.getByTestId('project-selector')).toBeVisible();
 
     await page.getByTestId('chat-composer').fill('TRIGGER_EDIT:hello.ts:export const ok = true;\\n');
     await page.getByTestId('send-message-btn').click();
@@ -100,7 +100,7 @@ test('Koder Desktop Electron E2E: Sandbox, Light/Night Mode, Chat/Code Switcher,
 
     await page.getByTestId('approve-diff-btn').click();
     await expect(page.getByTestId('diff-approval-drawer')).toBeHidden();
-    expect(fs.readFileSync(path.join(workspaceDir, 'hello.ts'), 'utf8')).toBe(
+    expect(fs.readFileSync(path.join(projectDir, 'hello.ts'), 'utf8')).toBe(
       'export const ok = true;\n',
     );
 

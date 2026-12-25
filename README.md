@@ -1,6 +1,6 @@
 # Koder Desktop
 
-Native desktop application for **macOS** (`.dmg` / `.zip`, `arm64` & `x64`) and **Windows** (NSIS `.exe` & `.msi`) built on **Electron + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui** over the bundled `koder` (`foldrun 61.1.1`) engine.
+Native desktop application for **macOS** (`.dmg` / `.zip`, `arm64` & `x64`) and **Windows** (NSIS `.exe` & `.msi`) built on **Electron + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui** over the bundled `koder` (`foldrun`) engine.
 
 ## Features
 

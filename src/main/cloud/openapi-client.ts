@@ -3,6 +3,7 @@ import type {
   RunDetail,
   CliLoginInit,
   CloudConnectionSummary,
+  CloudModelInfo,
   CloudScheduleItem,
   FlowSummary,
   InboxItem,
@@ -40,7 +41,9 @@ export class FoldrunApiError extends Error {
 }
 
 export interface MeResponse {
-  account: string;
+  /** The organization (account level). Sent since API version 2026-12-27; earlier pins answer `account`. */
+  organization?: string;
+  account?: string;
   brand?: string;
   role?: string;
   actor?: {
@@ -55,7 +58,7 @@ export interface MeResponse {
   } | null;
 }
 
-export interface CloudWorkspaceSummary {
+export interface CloudProjectSummary {
   name: string;
   description?: string;
 }
@@ -64,6 +67,21 @@ export interface CloudAgentSummary {
   name: string;
   description?: string;
   model?: string;
+}
+
+/** One row of GET /v1/models as the platform sends it (Anthropic's ModelInfo). */
+interface RawModelInfo {
+  id?: string;
+  display_name?: string;
+  created_at?: string;
+  lifecycle?: string;
+}
+
+/** A page of GET /v1/models. */
+interface ModelListPage {
+  data?: RawModelInfo[];
+  has_more?: boolean;
+  last_id?: string | null;
 }
 
 const DEFAULT_CODER_AGENT_MD = `---
@@ -112,12 +130,25 @@ export interface GalleryItem {
   files?: Array<{ kind: string; file: string; content: string }>;
 }
 
+/** One row of GET /v1/approvals: a gate, or a question an agent is asking. */
+interface WaitingRow {
+  runId: string;
+  project?: string;
+  workspace?: string;
+  id?: string;
+  gate?: string;
+  at?: number;
+  budget?: { gate?: string };
+  approval?: unknown;
+}
+
 export class FoldrunOpenApiClient {
   constructor(
     private readonly getServerUrl: () => string,
     private readonly secretStore: SecretStore,
     private readonly onUnauthorized?: () => void,
     private readonly fetchImpl: typeof fetch = fetch,
+    private readonly appVersion?: string,
   ) {}
 
   private buildUrl(routePath: string): string {
@@ -144,7 +175,7 @@ export class FoldrunOpenApiClient {
     }
 
     const headers: Record<string, string> = {
-      'User-Agent': 'koder-desktop/0.1.0 (Electron; +https://foldrun.io)',
+      'User-Agent': `koder-desktop${this.appVersion ? `/${this.appVersion}` : ''} (Electron; +https://foldrun.io)`,
       Accept: 'application/json',
     };
     if (token && requiresAuth) {
@@ -236,6 +267,8 @@ export class FoldrunOpenApiClient {
   pollCliLogin(id: string): Promise<{
     status: 'pending' | 'denied' | 'expired' | 'approved';
     token?: string;
+    /** Sent since API version 2026-12-27; earlier pins answer `account`. */
+    organization?: string;
     account?: string;
     email?: string;
     role?: string;
@@ -249,20 +282,63 @@ export class FoldrunOpenApiClient {
     return this.request<MeResponse>('GET', '/v1/me');
   }
 
-  // --- Workspaces & Connections ---
-  async listWorkspaces(): Promise<CloudWorkspaceSummary[]> {
-    const res = await this.request<{ workspaces?: CloudWorkspaceSummary[] }>('GET', '/v1/workspaces');
-    return res.workspaces ?? [];
+  // --- Models ---
+  /**
+   * The models the platform offers: GET /v1/models in Anthropic's shape — a page of
+   * `{ data: [{ type: "model", id, display_name, created_at, lifecycle }], has_more, first_id, last_id }`.
+   * Pages are followed with `after_id` up to `last_id`; retired models are left out.
+   */
+  async listModels(): Promise<CloudModelInfo[]> {
+    const out: CloudModelInfo[] = [];
+    const seen = new Set<string>();
+    let afterId: string | undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const query = new URLSearchParams({ limit: '100' });
+      if (afterId) query.set('after_id', afterId);
+      const res = await this.request<ModelListPage>('GET', `/v1/models?${query.toString()}`);
+      const rows = Array.isArray(res.data) ? res.data : [];
+      let lastRowId = '';
+      for (const row of rows) {
+        if (typeof row?.id !== 'string' || !row.id) continue;
+        lastRowId = row.id;
+        if (seen.has(row.id)) continue;
+        seen.add(row.id);
+        const lifecycle =
+          row.lifecycle === 'active' || row.lifecycle === 'deprecated' || row.lifecycle === 'retired'
+            ? row.lifecycle
+            : undefined;
+        if (lifecycle === 'retired') continue;
+        out.push({
+          id: row.id,
+          displayName: typeof row.display_name === 'string' && row.display_name.trim() ? row.display_name.trim() : row.id,
+          ...(typeof row.created_at === 'string' ? { createdAt: row.created_at } : {}),
+          ...(lifecycle ? { lifecycle } : {}),
+        });
+      }
+      const next = typeof res.last_id === 'string' && res.last_id ? res.last_id : lastRowId;
+      if (res.has_more !== true || !next || next === afterId) break;
+      afterId = next;
+    }
+    return out;
   }
 
-  async createWorkspace(
+  // --- Projects & Connections ---
+  async listProjects(): Promise<CloudProjectSummary[]> {
+    const res = await this.request<{ projects?: CloudProjectSummary[]; workspaces?: CloudProjectSummary[] }>(
+      'GET',
+      '/v1/projects',
+    );
+    return res.projects ?? res.workspaces ?? [];
+  }
+
+  async createProject(
     name: string,
     options?: { template?: boolean; withCoder?: boolean },
-  ): Promise<CloudWorkspaceSummary> {
+  ): Promise<CloudProjectSummary> {
     const trimmed = name.trim();
-    const res = await this.request<{ workspace?: CloudWorkspaceSummary; name?: string }>(
+    const res = await this.request<{ workspace?: CloudProjectSummary; name?: string }>(
       'POST',
-      '/v1/workspaces',
+      '/v1/projects',
       {
         body: {
           name: trimmed,
@@ -277,19 +353,19 @@ export class FoldrunOpenApiClient {
     return res.workspace ?? { name: res.name ?? trimmed };
   }
 
-  async listAgents(workspaceName: string): Promise<CloudAgentSummary[]> {
+  async listAgents(projectName: string): Promise<CloudAgentSummary[]> {
     const res = await this.request<{ agents?: CloudAgentSummary[] }>(
       'GET',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/agents?activity=0`,
+      `/v1/projects/${encodeURIComponent(projectName)}/agents?activity=0`,
     );
     return res.agents ?? [];
   }
 
-  async addDefaultCoderAgent(workspaceName: string): Promise<{ ok: boolean }> {
+  async addDefaultCoderAgent(projectName: string): Promise<{ ok: boolean }> {
     try {
       await this.request<{ ok: boolean }>(
         'PUT',
-        `/v1/workspaces/${encodeURIComponent(workspaceName)}/source`,
+        `/v1/projects/${encodeURIComponent(projectName)}/source`,
         {
           body: {
             path: 'agents/coder/agent.md',
@@ -309,38 +385,39 @@ export class FoldrunOpenApiClient {
   }
 
   // --- Secrets vault: names only come back, never a value ---
-  async listSecrets(workspaceName: string | null): Promise<SecretEntry[]> {
-    const q = workspaceName ? `?workspace=${encodeURIComponent(workspaceName)}` : '';
+  async listSecrets(projectName: string | null): Promise<SecretEntry[]> {
+    const q = projectName ? `?workspace=${encodeURIComponent(projectName)}` : '';
     const res = await this.request<unknown>('GET', `/v1/secrets${q}`);
     return parseSecretList(res);
   }
 
-  async setSecret(workspaceName: string | null, name: string, value: string): Promise<void> {
-    const q = workspaceName ? `?workspace=${encodeURIComponent(workspaceName)}` : '';
+  async setSecret(projectName: string | null, name: string, value: string): Promise<void> {
+    const q = projectName ? `?workspace=${encodeURIComponent(projectName)}` : '';
     await this.request('PUT', `/v1/secrets${q}`, { body: { name, value } });
   }
 
-  async deleteSecret(workspaceName: string | null, name: string): Promise<void> {
+  async deleteSecret(projectName: string | null, name: string): Promise<void> {
     const q = new URLSearchParams({ name });
-    if (workspaceName) q.set('workspace', workspaceName);
+    if (projectName) q.set('workspace', projectName);
     await this.request('DELETE', `/v1/secrets?${q.toString()}`, { body: { name } });
   }
 
-  // --- Team: members and invites ---
+  // --- Organization: members and invites ---
   async getTeam(): Promise<TeamSnapshot> {
     const [team, inv] = await Promise.all([
-      this.request<unknown>('GET', '/v1/team'),
-      this.request<unknown>('GET', '/v1/team/invites').catch(() => ({})),
+      this.request<unknown>('GET', '/v1/organization'),
+      this.request<unknown>('GET', '/v1/organization/invites').catch(() => ({})),
     ]);
     return { members: parseTeamMembers(team), invites: parseTeamInvites(inv) };
   }
 
   async inviteMember(input: TeamInviteInput): Promise<TeamInviteResult> {
-    const res = await this.request<Record<string, unknown>>('POST', '/v1/team', {
+    const res = await this.request<Record<string, unknown>>('POST', '/v1/organization', {
       body: {
         email: input.email,
         role: input.role,
-        ...(input.workspaces?.length ? { workspaces: input.workspaces } : {}),
+        // The request field keeps its old name until API version 2026-12-29; the server answers `projects`.
+        ...(input.projects?.length ? { workspaces: input.projects } : {}),
         send: input.send,
       },
     });
@@ -354,64 +431,64 @@ export class FoldrunOpenApiClient {
   }
 
   async revokeInvite(id: string): Promise<void> {
-    await this.request('DELETE', `/v1/team/invites/${encodeURIComponent(id)}`);
+    await this.request('DELETE', `/v1/organization/invites/${encodeURIComponent(id)}`);
   }
 
   async setMemberRole(id: string, role: TeamRole): Promise<void> {
-    await this.request('PATCH', `/v1/team/members/${encodeURIComponent(id)}`, { body: { role } });
+    await this.request('PATCH', `/v1/organization/members/${encodeURIComponent(id)}`, { body: { role } });
   }
 
   async removeMember(id: string): Promise<void> {
-    await this.request('DELETE', `/v1/team/members/${encodeURIComponent(id)}`);
+    await this.request('DELETE', `/v1/organization/members/${encodeURIComponent(id)}`);
   }
 
-  getConnections(workspaceName: string): Promise<CloudConnectionSummary> {
+  getConnections(projectName: string): Promise<CloudConnectionSummary> {
     return this.request<CloudConnectionSummary>(
       'GET',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/connections`,
+      `/v1/projects/${encodeURIComponent(projectName)}/connections`,
     );
   }
 
   // --- Flows & Runs ---
-  async listFlows(workspaceName: string): Promise<FlowSummary[]> {
+  async listFlows(projectName: string): Promise<FlowSummary[]> {
     const res = await this.request<{ flows?: FlowSummary[] }>(
       'GET',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows`,
+      `/v1/projects/${encodeURIComponent(projectName)}/flows`,
     );
     return res.flows ?? [];
   }
 
   createFlow(
-    workspaceName: string,
+    projectName: string,
     input: { name: string; pattern: string },
   ): Promise<FlowSummary> {
     return this.request<FlowSummary>(
       'POST',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows`,
+      `/v1/projects/${encodeURIComponent(projectName)}/flows`,
       { body: input },
     );
   }
 
   patchFlow(
-    workspaceName: string,
+    projectName: string,
     flowName: string,
     editPayload: Record<string, unknown>,
   ): Promise<{ ok: boolean }> {
     return this.request<{ ok: boolean }>(
       'PATCH',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows/${encodeURIComponent(flowName)}`,
+      `/v1/projects/${encodeURIComponent(projectName)}/flows/${encodeURIComponent(flowName)}`,
       { body: editPayload },
     );
   }
 
   runFlow(
-    workspaceName: string,
+    projectName: string,
     flowName: string,
     input?: { task?: string; test?: boolean; idempotencyKey?: string },
   ): Promise<{ ok: boolean; runId: string; agents?: number; test?: boolean }> {
     return this.request(
       'POST',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/flows/${encodeURIComponent(flowName)}/run`,
+      `/v1/projects/${encodeURIComponent(projectName)}/flows/${encodeURIComponent(flowName)}/run`,
       {
         body: { task: input?.task ?? '', test: input?.test ?? false },
         idempotencyKey: input?.idempotencyKey,
@@ -419,59 +496,70 @@ export class FoldrunOpenApiClient {
     );
   }
 
-  async listRuns(workspaceName: string, limit = 30): Promise<RunSummary[]> {
+  async listRuns(projectName: string, limit = 30): Promise<RunSummary[]> {
     const res = await this.request<{ runs?: RunSummary[] }>(
       'GET',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs?limit=${limit}`,
+      `/v1/projects/${encodeURIComponent(projectName)}/runs?limit=${limit}`,
     );
     return res.runs ?? [];
   }
 
-  async getRun(workspaceName: string, runId: string): Promise<RunDetail> {
+  async getRun(projectName: string, runId: string): Promise<RunDetail> {
     const raw = await this.request<unknown>(
       'GET',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}`,
+      `/v1/projects/${encodeURIComponent(projectName)}/runs/${encodeURIComponent(runId)}`,
     );
     return parseRunDetail(raw);
   }
 
-  stopRun(workspaceName: string, runId: string): Promise<{ ok: boolean }> {
+  stopRun(projectName: string, runId: string): Promise<{ ok: boolean }> {
     return this.request(
       'POST',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}/stop`,
+      `/v1/projects/${encodeURIComponent(projectName)}/runs/${encodeURIComponent(runId)}/stop`,
       { body: {} },
     );
   }
 
   approveRun(
-    workspaceName: string,
+    projectName: string,
     runId: string,
-    decision: 'approve' | 'deny',
+    decision: 'approve' | 'reject',
+    target: { gate?: string; at?: number } = {},
   ): Promise<{ ok: boolean }> {
     return this.request(
       'POST',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}/approve`,
-      { body: { decision } },
+      `/v1/projects/${encodeURIComponent(projectName)}/runs/${encodeURIComponent(runId)}/approve`,
+      { body: { decision, ...target } },
     );
   }
 
   answerRun(
-    workspaceName: string,
+    projectName: string,
     runId: string,
+    question: string,
     answer: string,
   ): Promise<{ ok: boolean }> {
     return this.request(
       'POST',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/runs/${encodeURIComponent(runId)}/answer`,
-      { body: { answer } },
+      `/v1/projects/${encodeURIComponent(projectName)}/runs/${encodeURIComponent(runId)}/answer`,
+      { body: { question, answer } },
     );
   }
 
   // --- Inbox ---
-  async listInbox(workspaceName?: string): Promise<InboxItem[]> {
-    const qs = workspaceName ? `?workspace=${encodeURIComponent(workspaceName)}&bucket=all` : '?bucket=all';
-    const res = await this.request<{ items?: InboxItem[] }>('GET', `/v1/me/inbox${qs}`);
-    return res.items ?? [];
+  async listInbox(projectName?: string): Promise<InboxItem[]> {
+    const qs = projectName ? `?workspace=${encodeURIComponent(projectName)}&bucket=all` : '?bucket=all';
+    type RawInboxItem = Omit<InboxItem, 'project' | 'bucket'> & {
+      workspace?: string;
+      project?: string;
+      bucket: InboxItem['bucket'] | 'team';
+    };
+    const res = await this.request<{ items?: RawInboxItem[] }>('GET', `/v1/me/inbox${qs}`);
+    return (res.items ?? []).map((item) => ({
+      ...item,
+      project: item.project ?? item.workspace ?? '',
+      bucket: item.bucket === 'team' ? 'organization' : item.bucket,
+    }));
   }
 
   decideInbox(
@@ -481,37 +569,79 @@ export class FoldrunOpenApiClient {
     return this.request('POST', '/v1/me/inbox', { body: { id, action } });
   }
 
+  /**
+   * Decide the gate, or answer the question, an inbox item stands for. The item itself carries no run id: the run,
+   * gate and question ids are in GET /v1/approvals. Anything but one match is refused, never guessed.
+   */
+  async decideWaiting(
+    item: { id: string; project: string; href?: string },
+    decision: { action: 'approve' | 'reject' } | { action: 'answer'; text: string },
+  ): Promise<{ ok: boolean }> {
+    const res = await this.request<{ approvals?: WaitingRow[]; questions?: WaitingRow[] }>('GET', '/v1/approvals');
+    const questions = res.questions ?? [];
+    // A question with `approval` is a tool call a hook holds: it is decided by its id as a gate, never answered.
+    const rows =
+      decision.action === 'answer'
+        ? questions.filter((q) => !q.approval)
+        : [
+            ...(res.approvals ?? []).map((a) => ({ ...a, gate: a.gate ?? a.budget?.gate })),
+            ...questions.filter((q) => q.approval).map((q) => ({ ...q, gate: q.id })),
+          ];
+    const named = (id: string | undefined) =>
+      Boolean(id) && `${item.id} ${item.href ?? ''}`.split(/[^\w-]+/).includes(id!);
+    const ofRun = rows.filter((r) => (r.project ?? r.workspace) === item.project && named(r.runId));
+    const exact = ofRun.filter((r) => named(r.gate ?? r.id));
+    const [row, ...others] = exact.length ? exact : ofRun;
+    if (!row || others.length) {
+      throw new Error(
+        row
+          ? 'Several agents of this run are waiting: decide this one in the dashboard.'
+          : 'This item is no longer waiting, or can only be decided in the dashboard.',
+      );
+    }
+    if (decision.action === 'answer') return this.answerRun(item.project, row.runId, row.id ?? '', decision.text);
+    return this.approveRun(item.project, row.runId, decision.action, row.gate ? { gate: row.gate } : { at: row.at });
+  }
+
   // --- Cloud Schedules ---
   async listSchedules(): Promise<CloudScheduleItem[]> {
-    const res = await this.request<{ schedules?: CloudScheduleItem[] }>('GET', '/v1/schedule');
-    return res.schedules ?? [];
+    // API version 2026-12-27: `{ scheduled: [{ project, flow, schedule, ... }] }`; earlier pins say
+    // `{ schedules: [{ workspace, flow, cron, ... }] }`.
+    const res = await this.request<{
+      scheduled?: Array<Partial<CloudScheduleItem> & { cron?: string; workspace?: string }>;
+      schedules?: Array<Partial<CloudScheduleItem> & { cron?: string; workspace?: string }>;
+    }>('GET', '/v1/schedule');
+    return (res.scheduled ?? res.schedules ?? []).map((row) => ({
+      project: row.project ?? row.workspace ?? '',
+      flow: row.flow ?? '',
+      schedule: row.schedule ?? row.cron ?? '',
+      ...(row.timezone ? { timezone: row.timezone } : {}),
+      valid: row.valid === true,
+      upcoming: Array.isArray(row.upcoming) ? row.upcoming : [],
+      ...(row.enabled !== undefined ? { enabled: row.enabled } : {}),
+    }));
   }
 
-  triggerSchedules(): Promise<{ ok: boolean; fired: number }> {
-    return this.request('POST', '/v1/schedule', { body: {} });
+  async triggerSchedules(): Promise<{ ok: boolean; fired: number }> {
+    // API version 2026-12-14: `fired` lists the run ids it started; earlier pins sent a count.
+    const res = await this.request<{ ok?: boolean; fired?: number | string[] }>('POST', '/v1/schedule', { body: {} });
+    const fired = Array.isArray(res.fired) ? res.fired.length : typeof res.fired === 'number' ? res.fired : 0;
+    return { ok: res.ok === true, fired };
   }
 
-  // --- Library & Skills ---
-  async listLibrarySkills(): Promise<Array<{ path: string; name?: string; content?: string }>> {
-    const res = await this.request<{ files?: Array<{ path: string; name?: string; content?: string }> }>(
-      'GET',
-      '/v1/library/skills',
-    );
-    return res.files ?? [];
-  }
-
+  // --- Library & Gallery (organization level) ---
   async listGallery(): Promise<GalleryItem[]> {
-    const res = await this.request<{ tools?: GalleryItem[] }>('GET', '/v1/library/gallery');
+    const res = await this.request<{ tools?: GalleryItem[] }>('GET', '/v1/organization/gallery');
     return res.tools ?? [];
   }
 
   importSkillDryRun(
-    workspaceName: string,
+    projectName: string,
     archiveBytes: Uint8Array,
   ): Promise<SkillImportDryRunResult> {
     return this.request<SkillImportDryRunResult>(
       'POST',
-      `/v1/workspaces/${encodeURIComponent(workspaceName)}/import?kind=skill&dryRun=1`,
+      `/v1/projects/${encodeURIComponent(projectName)}/import?kind=skill&dryRun=1`,
       { rawBody: archiveBytes, contentType: 'application/zip' },
     );
   }
@@ -524,7 +654,8 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 export function parseRunDetail(raw: unknown): RunDetail {
   const root = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const o = (typeof root.run === 'object' && root.run !== null ? root.run : root) as Record<string, unknown>;
-  const stepsRaw = Array.isArray(o.steps) ? o.steps : [];
+  // `agents` since API version 2026-12-14; earlier pins say `steps`.
+  const stepsRaw = Array.isArray(o.agents) ? o.agents : Array.isArray(o.steps) ? o.steps : [];
   const failure = o.failure as Record<string, unknown> | string | undefined;
   return {
     id: str(o.id) ?? '',
@@ -598,7 +729,7 @@ export function parseTeamMembers(res: unknown): TeamMember[] {
       id: o['id'],
       email: o['email'],
       role: role as TeamMember['role'],
-      workspaces: wsList(o['workspaces']),
+      projects: wsList(o['projects'] ?? o['workspaces']),
       ...(typeof o['joinedAt'] === 'string' ? { joinedAt: o['joinedAt'] } : {}),
     });
   }
@@ -617,7 +748,7 @@ export function parseTeamInvites(res: unknown): TeamInvite[] {
       id: o['id'],
       email: typeof o['email'] === 'string' ? o['email'] : null,
       role: typeof o['role'] === 'string' ? o['role'] : 'editor',
-      workspaces: wsList(o['workspaces']),
+      projects: wsList(o['projects'] ?? o['workspaces']),
       status: typeof o['status'] === 'string' ? o['status'] : 'pending',
       ...(typeof o['expiresAt'] === 'string' ? { expiresAt: o['expiresAt'] } : {}),
     });

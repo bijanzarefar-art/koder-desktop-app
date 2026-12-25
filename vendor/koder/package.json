@@ -1,0 +1,8 @@
+{
+  "name": "koder-desktop-bundled-koder",
+  "private": true,
+  "description": "The foldrun release bundled as resources/koder. Its package-lock.json decides the version; see docs/packaging-and-release.md.",
+  "dependencies": {
+    "foldrun": "^86.3.0"
+  }
+}

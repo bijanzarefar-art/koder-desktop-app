@@ -1,4 +1,4 @@
-import type { SessionRecord, WorkspaceRecord } from '@shared/types';
+import type { SessionRecord, ProjectRecord } from '@shared/types';
 
 export type SessionKind = 'chat' | 'code';
 
@@ -6,11 +6,11 @@ export type SessionKind = 'chat' | 'code';
 export function sessionsForPage(
   sessions: SessionRecord[],
   kind: SessionKind,
-  workspace: WorkspaceRecord | null,
+  project: ProjectRecord | null,
 ): SessionRecord[] {
   return sessions.filter((s) => {
     if (s.mode !== kind) return false;
-    if (kind === 'code' && workspace) return s.workspaceId === workspace.id || s.workspaceId === null;
+    if (kind === 'code' && project) return s.projectId === project.id || s.projectId === null;
     return true;
   });
 }
@@ -21,15 +21,15 @@ export function pickActiveSession(listed: SessionRecord[], activeId: string | nu
 }
 
 /** The project whose folder the terminal opens in: the same one the open conversation works in. */
-export function terminalWorkspaceId(session: SessionRecord | null, activeWorkspace: WorkspaceRecord | null): string | null {
-  return session ? session.workspaceId : (activeWorkspace?.id ?? null);
+export function terminalProjectId(session: SessionRecord | null, activeProject: ProjectRecord | null): string | null {
+  return session ? session.projectId : (activeProject?.id ?? null);
 }
 
 /** What the file explorer shows: the open conversation's folder, else the open project's, else nothing. */
 export function explorerTarget(
   session: SessionRecord | null,
-  activeWorkspace: WorkspaceRecord | null,
-): { kind: 'workspace' | 'session'; id: string } | null {
+  activeProject: ProjectRecord | null,
+): { kind: 'project' | 'session'; id: string } | null {
   if (session) return { kind: 'session', id: session.id };
-  return activeWorkspace ? { kind: 'workspace', id: activeWorkspace.id } : null;
+  return activeProject ? { kind: 'project', id: activeProject.id } : null;
 }

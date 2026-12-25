@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProjectFilesView } from '../../src/renderer/src/features/files/ProjectFilesView';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { WorkspaceRecord } from '../../src/shared/types';
+import type { ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
@@ -19,10 +19,10 @@ describe('ProjectFilesView', () => {
       remove: vi.fn(),
     };
     (window as unknown as { koderApi: unknown }).koderApi = { files };
-    const ws = { id: 'w1', name: 'proj' } as WorkspaceRecord;
+    const ws = { id: 'w1', name: 'proj' } as ProjectRecord;
     render(
       <I18nProvider initialLocale="en">
-        <ProjectFilesView workspace={ws} />
+        <ProjectFilesView project={ws} />
       </I18nProvider>,
     );
     fireEvent.click(await screen.findByTestId('file-knowledge/a.md'));
@@ -32,7 +32,7 @@ describe('ProjectFilesView', () => {
     fireEvent.change(editor, { target: { value: 'new text' } });
     fireEvent.click(screen.getByTestId('save-file-btn'));
     await waitFor(() =>
-      expect(files.write).toHaveBeenCalledWith({ workspaceId: 'w1', path: 'knowledge/a.md', content: 'new text' }),
+      expect(files.write).toHaveBeenCalledWith({ projectId: 'w1', path: 'knowledge/a.md', content: 'new text' }),
     );
     expect(screen.queryByTestId('delete-file-btn')).not.toBeNull();
   });
@@ -46,7 +46,7 @@ describe('ProjectFilesView', () => {
     };
     render(
       <I18nProvider initialLocale="en">
-        <ProjectFilesView workspace={{ id: 'w', name: 'p' } as WorkspaceRecord} />
+        <ProjectFilesView project={{ id: 'w', name: 'p' } as ProjectRecord} />
       </I18nProvider>,
     );
     fireEvent.click(await screen.findByTestId('file-AGENTS.md'));

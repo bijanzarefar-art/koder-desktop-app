@@ -9,7 +9,7 @@ import type { KoderRepositories } from '../db/repositories';
 import { listDirectory, previewFile } from '../files/browse';
 import { FolderRegistry } from '../files/folder-registry';
 import { parentFolder, resolveFolderTarget, resolveFolderToOpen } from '../files/folder-target';
-import { HOME_WORKSPACE_ERROR, isHomeDirectory, normalizeWorkspacePath } from '../koder/paths';
+import { HOME_PROJECT_ERROR, isHomeDirectory, koderVersion, normalizeProjectPath } from '../koder/paths';
 import type { SessionManager } from '../koder/session-manager';
 import { validateExternalUrl } from '../security/url-policy';
 
@@ -18,10 +18,10 @@ const ThemeSchema = z.enum(['light', 'dark']);
 
 const ResourcePresetSchema = z.string().refine((v) => v === DEFAULT_RESOURCES || isResourceSpec(v), 'Not a valid resource limit');
 
-const CreateWorkspaceSchema = z.object({
+const CreateProjectSchema = z.object({
   name: z.string().min(1).max(120),
   localPath: z.string().min(1),
-  cloudWorkspace: z.string().nullable().optional(),
+  cloudProject: z.string().nullable().optional(),
   defaultMode: z.enum(['local', 'cloud']).optional(),
   permissionPolicy: z.enum(['ask', 'auto_approve']).optional(),
   resourcePreset: ResourcePresetSchema.optional(),
@@ -30,10 +30,10 @@ const CreateWorkspaceSchema = z.object({
   pinned: z.boolean().optional(),
 });
 
-const UpdateWorkspaceSchema = z.object({
+const UpdateProjectSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(120).optional(),
-  cloudWorkspace: z.string().nullable().optional(),
+  cloudProject: z.string().nullable().optional(),
   defaultMode: z.enum(['local', 'cloud']).optional(),
   permissionPolicy: z.enum(['ask', 'auto_approve']).optional(),
   resourcePreset: ResourcePresetSchema.optional(),
@@ -43,7 +43,7 @@ const UpdateWorkspaceSchema = z.object({
 });
 
 const CreateSessionSchema = z.object({
-  workspaceId: z.string().nullable(),
+  projectId: z.string().nullable(),
   mode: z.enum(['chat', 'code']),
   title: z.string().min(1).max(200),
   assistantMode: z.boolean().optional(),
@@ -59,7 +59,7 @@ export interface MainIpcContext {
   repos: KoderRepositories;
   sessionManager: SessionManager;
   getWindow: () => BrowserWindow | null;
-  runWorkspaceCheck?: (workspacePath: string) => Promise<{ ok: boolean; output: string }>;
+  runProjectCheck?: (projectPath: string) => Promise<{ ok: boolean; output: string }>;
   getUpdaterStatus?: () => UpdaterStatus;
   installUpdate?: () => Promise<{ installed: boolean; reason?: string }>;
   /** The folder chats without a project work in. */
@@ -109,15 +109,16 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
     }
     return repos.saveAppSettings({ defaultResources: p.defaultResources, resourceProfiles: p.profiles });
   });
-  ipcMain.handle(IPC_CHANNELS.APP_SET_DEFAULT_CLOUD_WORKSPACE, (_ev, rawWs: unknown) => {
-    const defaultCloudWorkspace = z.string().nullable().parse(rawWs);
-    return repos.saveAppSettings({ defaultCloudWorkspace });
+  ipcMain.handle(IPC_CHANNELS.APP_SET_DEFAULT_CLOUD_PROJECT, (_ev, rawWs: unknown) => {
+    const defaultCloudProject = z.string().nullable().parse(rawWs);
+    return repos.saveAppSettings({ defaultCloudProject });
   });
   ipcMain.handle(IPC_CHANNELS.APP_OPEN_EXTERNAL, async (_ev, rawUrl: unknown) => {
     const urlStr = z.string().min(1).parse(rawUrl);
     const validated = validateExternalUrl(urlStr);
     await shell.openExternal(validated.toString());
   });
+  ipcMain.handle(IPC_CHANNELS.APP_GET_KODER_VERSION, () => koderVersion());
   ipcMain.handle(IPC_CHANNELS.APP_GET_UPDATER_STATUS, (): UpdaterStatus => {
     return ctx.getUpdaterStatus ? ctx.getUpdaterStatus() : { state: 'idle' };
   });
@@ -128,9 +129,9 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
     return { installed: false, reason: 'Updater not configured in development' };
   });
 
-  // --- Workspaces ---
-  ipcMain.handle(IPC_CHANNELS.WORKSPACE_LIST, () => repos.listWorkspaces());
-  ipcMain.handle(IPC_CHANNELS.WORKSPACE_PICK_FOLDER, async () => {
+  // --- Projects ---
+  ipcMain.handle(IPC_CHANNELS.PROJECT_LIST, () => repos.listProjects());
+  ipcMain.handle(IPC_CHANNELS.PROJECT_PICK_FOLDER, async () => {
     const win = ctx.getWindow();
     const res = await dialog.showOpenDialog(win ?? BrowserWindow.getFocusedWindow()!, {
       properties: ['openDirectory', 'createDirectory'],
@@ -142,34 +143,34 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
     if (isHomeDirectory(res.filePaths[0])) {
       await dialog.showMessageBox(win ?? BrowserWindow.getFocusedWindow()!, {
         type: 'info',
-        message: HOME_WORKSPACE_ERROR,
+        message: HOME_PROJECT_ERROR,
       });
       return null;
     }
     return res.filePaths[0];
   });
-  ipcMain.handle(IPC_CHANNELS.WORKSPACE_CREATE, (_ev, rawInput: unknown) => {
-    const parsed = CreateWorkspaceSchema.parse(rawInput);
-    const normalizedPath = normalizeWorkspacePath(parsed.localPath);
+  ipcMain.handle(IPC_CHANNELS.PROJECT_CREATE, (_ev, rawInput: unknown) => {
+    const parsed = CreateProjectSchema.parse(rawInput);
+    const normalizedPath = normalizeProjectPath(parsed.localPath);
     if (isHomeDirectory(normalizedPath)) {
-      throw new Error(HOME_WORKSPACE_ERROR);
+      throw new Error(HOME_PROJECT_ERROR);
     }
-    return repos.createWorkspace({
+    return repos.createProject({
       ...parsed,
       localPath: normalizedPath,
       name: parsed.name || path.basename(normalizedPath),
     });
   });
-  ipcMain.handle(IPC_CHANNELS.WORKSPACE_UPDATE, (_ev, rawInput: unknown) => {
-    const parsed = UpdateWorkspaceSchema.parse(rawInput);
-    return repos.updateWorkspace(parsed);
+  ipcMain.handle(IPC_CHANNELS.PROJECT_UPDATE, (_ev, rawInput: unknown) => {
+    const parsed = UpdateProjectSchema.parse(rawInput);
+    return repos.updateProject(parsed);
   });
-  ipcMain.handle(IPC_CHANNELS.WORKSPACE_DELETE, (_ev, rawId: unknown) => {
+  ipcMain.handle(IPC_CHANNELS.PROJECT_DELETE, (_ev, rawId: unknown) => {
     const id = z.string().min(1).parse(rawId);
-    repos.deleteWorkspace(id);
+    repos.deleteProject(id);
   });
   const picked = new FolderRegistry(randomUUID);
-  const TargetSchema = z.object({ kind: z.enum(['workspace', 'session', 'folder']), id: z.string().min(1) });
+  const TargetSchema = z.object({ kind: z.enum(['project', 'session', 'folder']), id: z.string().min(1) });
   const rootOf = (raw: unknown): string => resolveFolderTarget(TargetSchema.parse(raw), repos, ctx.chatDir, picked);
   const RelPath = z.string().max(1000);
   ipcMain.handle(IPC_CHANNELS.FOLDER_LIST, (_ev, rawTarget: unknown, rawPath: unknown) => {
@@ -197,18 +198,18 @@ export function registerCoreIpcHandlers(ctx: MainIpcContext): void {
     if (failed) throw new Error(failed);
     return { ok: true, path: dir };
   });
-  ipcMain.handle(IPC_CHANNELS.WORKSPACE_RUN_CHECK, async (_ev, rawPath: unknown) => {
-    const wsPath = normalizeWorkspacePath(z.string().min(1).parse(rawPath));
-    if (ctx.runWorkspaceCheck) {
-      return ctx.runWorkspaceCheck(wsPath);
+  ipcMain.handle(IPC_CHANNELS.PROJECT_RUN_CHECK, async (_ev, rawPath: unknown) => {
+    const wsPath = normalizeProjectPath(z.string().min(1).parse(rawPath));
+    if (ctx.runProjectCheck) {
+      return ctx.runProjectCheck(wsPath);
     }
     return { ok: true, output: JSON.stringify({ ok: true, folder: wsPath, findings: [] }) };
   });
 
   // --- Sessions ---
-  ipcMain.handle(IPC_CHANNELS.SESSION_LIST, (_ev, rawWorkspaceId: unknown) => {
-    const workspaceId = z.string().nullable().optional().parse(rawWorkspaceId);
-    return repos.listSessions(workspaceId ?? null);
+  ipcMain.handle(IPC_CHANNELS.SESSION_LIST, (_ev, rawProjectId: unknown) => {
+    const projectId = z.string().nullable().optional().parse(rawProjectId);
+    return repos.listSessions(projectId ?? null);
   });
   ipcMain.handle(IPC_CHANNELS.SESSION_SEARCH, (_ev, rawQuery: unknown) => {
     const query = z.string().parse(rawQuery);

@@ -3,8 +3,8 @@ import { Cloud, Laptop, Pencil, Pin, ShieldAlert, ShieldCheck, ShieldQuestion, T
 import type {
   PermissionPolicy,
   ResourcePreset,
-  WorkspaceMode,
-  WorkspaceRecord,
+  ProjectMode,
+  ProjectRecord,
 } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { BdiToken } from '@renderer/components/ui/bidi';
@@ -14,11 +14,11 @@ import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { ResourcePicker } from './ResourcePicker';
 import { cn } from '@renderer/lib/utils';
 
-export type WorkspacePatch = {
+export type ProjectPatch = {
   id: string;
   name?: string;
-  cloudWorkspace?: string | null;
-  defaultMode?: WorkspaceMode;
+  cloudProject?: string | null;
+  defaultMode?: ProjectMode;
   permissionPolicy?: PermissionPolicy;
   resourcePreset?: ResourcePreset;
   allowOutsideSandbox?: boolean;
@@ -26,18 +26,18 @@ export type WorkspacePatch = {
 };
 
 interface ProjectSettingsPanelProps {
-  workspace: WorkspaceRecord;
-  onUpdate: (patch: WorkspacePatch) => Promise<void> | void;
-  onEdit?: (workspace: WorkspaceRecord) => void;
+  project: ProjectRecord;
+  onUpdate: (patch: ProjectPatch) => Promise<void> | void;
+  onEdit?: (project: ProjectRecord) => void;
   onDelete?: (id: string) => void;
-  onRunCheck?: (workspacePath: string) => void;
+  onRunCheck?: (projectPath: string) => void;
   /** `compact` is the popover on the first page; `full` is the Settings page. */
   variant?: 'compact' | 'full';
 }
 
 /** Per-project settings: run mode, permission policy (Ask by default), resources. */
 export function ProjectSettingsPanel({
-  workspace,
+  project,
   onUpdate,
   onEdit,
   onDelete,
@@ -47,21 +47,21 @@ export function ProjectSettingsPanel({
   const { t } = useI18n();
   const [confirmAutoOpen, setConfirmAutoOpen] = useState(false);
   const [confirmCloudOpen, setConfirmCloudOpen] = useState(false);
-  const [cloudInput, setCloudInput] = useState(workspace.cloudWorkspace ?? '');
+  const [cloudInput, setCloudInput] = useState(project.cloudProject ?? '');
 
-  const isAsk = workspace.permissionPolicy === 'ask';
-  const outsideOn = workspace.allowOutsideSandbox !== false;
+  const isAsk = project.permissionPolicy === 'ask';
+  const outsideOn = project.allowOutsideSandbox !== false;
 
-  const chooseMode = (mode: WorkspaceMode) => {
-    if (mode === workspace.defaultMode) return;
+  const chooseMode = (mode: ProjectMode) => {
+    if (mode === project.defaultMode) return;
     if (mode === 'cloud') setConfirmCloudOpen(true);
-    else void onUpdate({ id: workspace.id, defaultMode: 'local' });
+    else void onUpdate({ id: project.id, defaultMode: 'local' });
   };
 
   const choosePermission = (policy: PermissionPolicy) => {
-    if (policy === workspace.permissionPolicy) return;
+    if (policy === project.permissionPolicy) return;
     if (policy === 'auto_approve') setConfirmAutoOpen(true);
-    else void onUpdate({ id: workspace.id, permissionPolicy: 'ask' });
+    else void onUpdate({ id: project.id, permissionPolicy: 'ask' });
   };
 
   const segment = (active: boolean) =>
@@ -73,8 +73,8 @@ export function ProjectSettingsPanel({
   return (
     <div className="space-y-3 p-1 text-start">
       <div className="space-y-1">
-        <div className="truncate text-sm font-semibold">{workspace.name}</div>
-        <BdiToken className="block max-w-full truncate text-[11px]">{workspace.localPath}</BdiToken>
+        <div className="truncate text-sm font-semibold">{project.name}</div>
+        <BdiToken className="block max-w-full truncate text-[11px]">{project.localPath}</BdiToken>
       </div>
 
       <div className="space-y-1">
@@ -84,7 +84,7 @@ export function ProjectSettingsPanel({
             type="button"
             data-testid="mode-toggle-btn"
             onClick={() => chooseMode('local')}
-            className={segment(workspace.defaultMode === 'local')}
+            className={segment(project.defaultMode === 'local')}
           >
             <Laptop className="h-3.5 w-3.5" />
             <span>{t.common.local}</span>
@@ -93,15 +93,15 @@ export function ProjectSettingsPanel({
             type="button"
             data-testid="mode-cloud-btn"
             onClick={() => chooseMode('cloud')}
-            className={segment(workspace.defaultMode === 'cloud')}
+            className={segment(project.defaultMode === 'cloud')}
           >
             <Cloud className="h-3.5 w-3.5" />
             <span>{t.common.cloud}</span>
           </button>
         </div>
-        {workspace.cloudWorkspace && (
+        {project.cloudProject && (
           <div className="text-[11px] text-muted-foreground">
-            <BdiToken>{workspace.cloudWorkspace}</BdiToken>
+            <BdiToken>{project.cloudProject}</BdiToken>
           </div>
         )}
       </div>
@@ -139,7 +139,7 @@ export function ProjectSettingsPanel({
           role="switch"
           aria-checked={outsideOn}
           data-testid="outside-sandbox-toggle"
-          onClick={() => void onUpdate({ id: workspace.id, allowOutsideSandbox: !outsideOn })}
+          onClick={() => void onUpdate({ id: project.id, allowOutsideSandbox: !outsideOn })}
           className={cn(
             'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border px-2 py-1.5 text-xs font-medium transition-colors',
             outsideOn ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
@@ -168,13 +168,13 @@ export function ProjectSettingsPanel({
       </div>
 
       <div className="space-y-1">
-        <label className="text-[11px] font-medium text-muted-foreground" htmlFor={`res-${variant}-${workspace.id}`}>
+        <label className="text-[11px] font-medium text-muted-foreground" htmlFor={`res-${variant}-${project.id}`}>
           {t.composer.resources}
         </label>
         <ResourcePicker
-          id={`res-${variant}-${workspace.id}`}
-          value={workspace.resourcePreset}
-          onChange={(preset) => void onUpdate({ id: workspace.id, resourcePreset: preset })}
+          id={`res-${variant}-${project.id}`}
+          value={project.resourcePreset}
+          onChange={(preset) => void onUpdate({ id: project.id, resourcePreset: preset })}
         />
       </div>
 
@@ -185,7 +185,7 @@ export function ProjectSettingsPanel({
             size="sm"
             variant="outline"
             data-testid="edit-project-btn"
-            onClick={() => onEdit(workspace)}
+            onClick={() => onEdit(project)}
           >
             <Pencil className="h-3.5 w-3.5" />
             <span>{t.common.edit}</span>
@@ -194,14 +194,14 @@ export function ProjectSettingsPanel({
         <Button
           type="button"
           size="sm"
-          variant={workspace.pinned ? 'secondary' : 'outline'}
-          aria-label="Pin workspace"
-          onClick={() => void onUpdate({ id: workspace.id, pinned: !workspace.pinned })}
+          variant={project.pinned ? 'secondary' : 'outline'}
+          aria-label="Pin project"
+          onClick={() => void onUpdate({ id: project.id, pinned: !project.pinned })}
         >
           <Pin className="h-3.5 w-3.5" />
         </Button>
         {onRunCheck && (
-          <Button type="button" size="sm" variant="outline" onClick={() => onRunCheck(workspace.localPath)}>
+          <Button type="button" size="sm" variant="outline" onClick={() => onRunCheck(project.localPath)}>
             {t.code.runCheck}
           </Button>
         )}
@@ -212,7 +212,7 @@ export function ProjectSettingsPanel({
             variant="ghost"
             aria-label={t.common.delete}
             className="ms-auto text-muted-foreground hover:text-destructive"
-            onClick={() => onDelete(workspace.id)}
+            onClick={() => onDelete(project.id)}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
@@ -231,7 +231,7 @@ export function ProjectSettingsPanel({
               variant="destructive"
               data-testid="confirm-auto-approve-btn"
               onClick={() => {
-                void onUpdate({ id: workspace.id, permissionPolicy: 'auto_approve' });
+                void onUpdate({ id: project.id, permissionPolicy: 'auto_approve' });
                 setConfirmAutoOpen(false);
               }}
             >
@@ -247,7 +247,7 @@ export function ProjectSettingsPanel({
             <p className="text-sm text-muted-foreground text-start">{t.code.cloudSwitchBody}</p>
             <Input
               dir="ltr"
-              placeholder="foldrun-workspace-name"
+              placeholder="foldrun-project-name"
               value={cloudInput}
               onChange={(e) => setCloudInput(e.target.value)}
             />
@@ -260,9 +260,9 @@ export function ProjectSettingsPanel({
                 data-testid="confirm-cloud-switch-btn"
                 onClick={() => {
                   void onUpdate({
-                    id: workspace.id,
+                    id: project.id,
                     defaultMode: 'cloud',
-                    cloudWorkspace: cloudInput.trim() || workspace.name,
+                    cloudProject: cloudInput.trim() || project.name,
                   });
                   setConfirmCloudOpen(false);
                 }}

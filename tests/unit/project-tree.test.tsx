@@ -3,20 +3,20 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { groupCodeSessions, ProjectSessionTree } from '../../src/renderer/src/features/code/ProjectSessionTree';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
-import type { SessionRecord, WorkspaceRecord } from '../../src/shared/types';
+import type { SessionRecord, ProjectRecord } from '../../src/shared/types';
 
 afterEach(cleanup);
 
-const ws = (id: string, name: string) => ({ id, name, localPath: `/${name}` }) as WorkspaceRecord;
-const ses = (id: string, workspaceId: string | null, mode: 'chat' | 'code' = 'code') => ({ id, title: `T-${id}`, workspaceId, mode }) as SessionRecord;
+const ws = (id: string, name: string) => ({ id, name, localPath: `/${name}` }) as ProjectRecord;
+const ses = (id: string, projectId: string | null, mode: 'chat' | 'code' = 'code') => ({ id, title: `T-${id}`, projectId, mode }) as SessionRecord;
 
-const workspaces = [ws('a', 'alpha'), ws('b', 'beta')];
+const projects = [ws('a', 'alpha'), ws('b', 'beta')];
 const sessions = [ses('1', 'a'), ses('2', 'a'), ses('3', 'b'), ses('4', null), ses('5', 'gone'), ses('6', 'a', 'chat')];
 
 describe('groupCodeSessions', () => {
   it('gives each project its own code sessions and keeps orphans reachable; chats stay out', () => {
-    const g = groupCodeSessions(workspaces, sessions);
-    expect(g.byProject.map((p) => [p.workspace.id, p.sessions.map((s) => s.id)])).toEqual([['a', ['1', '2']], ['b', ['3']]]);
+    const g = groupCodeSessions(projects, sessions);
+    expect(g.byProject.map((p) => [p.project.id, p.sessions.map((s) => s.id)])).toEqual([['a', ['1', '2']], ['b', ['3']]]);
     expect(g.loose.map((s) => s.id)).toEqual(['4', '5']);
   });
 });
@@ -24,7 +24,7 @@ describe('groupCodeSessions', () => {
 describe('ProjectSessionTree', () => {
   function setup(extra: Partial<Parameters<typeof ProjectSessionTree>[0]> = {}) {
     const props = {
-      workspaces, sessions, activeWorkspaceId: 'a', activeSessionId: '1', searching: false,
+      projects, sessions, activeProjectId: 'a', activeSessionId: '1', searching: false,
       onSelectSession: vi.fn(), onNewSession: vi.fn(), onDeleteSession: vi.fn(), onRenameSession: vi.fn(), onEditProject: vi.fn(), onRemoveProject: vi.fn(), onOpenFolder: vi.fn(), onAddProject: vi.fn(), ...extra,
     };
     render(<I18nProvider initialLocale="en"><ProjectSessionTree {...props} /></I18nProvider>);
@@ -73,15 +73,15 @@ describe('ProjectSessionTree', () => {
     expect(p.onRenameSession).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByTestId('project-edit-b'));
-    expect(p.onEditProject).toHaveBeenCalledWith(workspaces[1]);
+    expect(p.onEditProject).toHaveBeenCalledWith(projects[1]);
   });
 
   it('asks to remove a project and to show the folder of a project or a conversation', () => {
     const p = setup();
     fireEvent.click(screen.getByTestId('project-remove-b'));
-    expect(p.onRemoveProject).toHaveBeenCalledWith(workspaces[1]);
+    expect(p.onRemoveProject).toHaveBeenCalledWith(projects[1]);
     fireEvent.click(screen.getByTestId('project-folder-a'));
-    expect(p.onOpenFolder).toHaveBeenCalledWith({ kind: 'workspace', id: 'a' });
+    expect(p.onOpenFolder).toHaveBeenCalledWith({ kind: 'project', id: 'a' });
     fireEvent.click(screen.getByTestId('code-session-folder-2'));
     expect(p.onOpenFolder).toHaveBeenCalledWith({ kind: 'session', id: '2' });
     fireEvent.click(screen.getByTestId('code-session-delete-3'));

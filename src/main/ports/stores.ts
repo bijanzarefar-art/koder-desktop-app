@@ -14,7 +14,7 @@ import type {
   SessionRecord,
   ToolEventRecord,
   UpdateLocalScheduleInput,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '../../shared/types';
 
 export interface SettingsReader {
@@ -25,8 +25,8 @@ export interface SettingsStore extends SettingsReader {
   saveAppSettings(patch: Partial<AppSettings>): AppSettings;
 }
 
-export interface WorkspaceLookup {
-  getWorkspace(id: string): WorkspaceRecord | null;
+export interface ProjectLookup {
+  getProject(id: string): ProjectRecord | null;
 }
 
 export interface SessionStore {

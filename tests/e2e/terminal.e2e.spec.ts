@@ -6,11 +6,11 @@ import { expect, test, _electron as electron } from '@playwright/test';
 test('Code mode terminal: opens in the project folder through a real pseudo-terminal and resizes by dragging', async () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'koder-e2e-term-'));
   const userDataDir = path.join(tempRoot, 'userData');
-  const workspaceDir = path.join(tempRoot, 'پروژه ترمینال با فاصله');
+  const projectDir = path.join(tempRoot, 'پروژه ترمینال با فاصله');
   fs.mkdirSync(userDataDir, { recursive: true });
-  fs.mkdirSync(workspaceDir, { recursive: true });
-  fs.mkdirSync(path.join(workspaceDir, 'src', 'nested dir'), { recursive: true });
-  fs.writeFileSync(path.join(workspaceDir, 'src', 'nested dir', 'note.txt'), 'hello from the explorer');
+  fs.mkdirSync(projectDir, { recursive: true });
+  fs.mkdirSync(path.join(projectDir, 'src', 'nested dir'), { recursive: true });
+  fs.writeFileSync(path.join(projectDir, 'src', 'nested dir', 'note.txt'), 'hello from the explorer');
 
   const electronApp = await electron.launch({
     args: [path.resolve(process.cwd(), 'out/main/index.js'), `--user-data-dir=${userDataDir}`],
@@ -28,10 +28,10 @@ test('Code mode terminal: opens in the project folder through a real pseudo-term
 
     await electronApp.evaluate(async ({ dialog }, targetDir) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [targetDir] });
-    }, workspaceDir);
+    }, projectDir);
     await page.getByTestId('mode-switch-code').click();
     await page.getByTestId('open-folder-btn').click();
-    await expect(page.getByTestId('workspace-selector')).toBeVisible();
+    await expect(page.getByTestId('project-selector')).toBeVisible();
 
     // closed by default; the toggle opens it beside the chat
     await expect(page.getByTestId('terminal-panel')).toHaveCount(0);
@@ -41,7 +41,7 @@ test('Code mode terminal: opens in the project folder through a real pseudo-term
 
     // it works in the project's folder (a path with spaces and Persian letters), shown left-to-right
     const cwd = page.getByTestId('terminal-cwd');
-    await expect(cwd).toHaveText(workspaceDir, { timeout: 15000 });
+    await expect(cwd).toHaveText(projectDir, { timeout: 15000 });
     await expect(cwd).toHaveAttribute('dir', 'ltr');
 
     // real pty output reaches the screen: the stand-in koder prints its start line, and no chat-stream flags were passed
@@ -90,10 +90,10 @@ test('Code mode terminal: opens in the project folder through a real pseudo-term
     await expect(page.getByTestId('terminal-panel')).toBeVisible(); // both side by side
     // it can leave the project folder: up one level shows the parent, and the way back returns
     await page.getByTestId('explorer-up-btn').click();
-    await expect(page.getByTestId('explorer-root')).toHaveText(path.dirname(workspaceDir));
-    await expect(page.getByTestId(`explorer-dir-${path.basename(workspaceDir)}`)).toBeVisible();
+    await expect(page.getByTestId('explorer-root')).toHaveText(path.dirname(projectDir));
+    await expect(page.getByTestId(`explorer-dir-${path.basename(projectDir)}`)).toBeVisible();
     await page.getByTestId('explorer-home-btn').click();
-    await expect(page.getByTestId('explorer-root')).toHaveText(workspaceDir);
+    await expect(page.getByTestId('explorer-root')).toHaveText(projectDir);
     await page.getByTestId('explorer-toggle-btn').click();
     await expect(page.getByTestId('explorer-panel')).toHaveCount(0);
 

@@ -11,7 +11,7 @@ afterEach(cleanup);
 function setup(error: string) {
   const api = {
     auth: {
-      createCloudWorkspace: vi.fn(async (input: { name: string }) => ({ name: input.name, hasCoder: true })),
+      createCloudProject: vi.fn(async (input: { name: string }) => ({ name: input.name, hasCoder: true })),
       addCoderAgent: vi.fn(async () => ({ ok: true })),
     },
   };
@@ -25,10 +25,10 @@ function setup(error: string) {
       <I18nProvider initialLocale="en">
         <ChatView
           mode="code" activeSession={session} messages={messages}
-          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} workspaces={[ws]} activeWorkspace={ws}
-          assistantMode={false} onAssistantModeChange={() => undefined} onSelectWorkspace={() => undefined}
+          liveState={{ streaming: false, liveText: '', liveTools: [] }} skills={[]} projects={[ws]} activeProject={ws}
+          assistantMode={false} onAssistantModeChange={() => undefined} onSelectProject={() => undefined}
           onOpenFolder={() => undefined} onNewProject={() => undefined} onEditProject={() => undefined}
-          onUpdateWorkspace={() => undefined} onDeleteWorkspace={() => undefined} onRunCheck={() => undefined}
+          onUpdateProject={() => undefined} onDeleteProject={() => undefined} onRunCheck={() => undefined}
           onAppCommand={() => undefined} onSendMessage={() => undefined} onCancelTurn={() => undefined}
           onResumeSession={() => undefined}
         />
@@ -46,7 +46,7 @@ describe('Chat errors that can be fixed in one click', () => {
     const btn = screen.getByTestId('create-cloud-project-koder');
     expect(screen.queryByText(/Add coder agent to/)).toBeNull();
     fireEvent.click(btn);
-    await waitFor(() => expect(api.auth.createCloudWorkspace).toHaveBeenCalledWith({ name: 'koder', withCoder: true }));
+    await waitFor(() => expect(api.auth.createCloudProject).toHaveBeenCalledWith({ name: 'koder', withCoder: true }));
     await waitFor(() => expect(screen.getByText(/Created Foldrun project "koder"/)).toBeTruthy());
   });
 

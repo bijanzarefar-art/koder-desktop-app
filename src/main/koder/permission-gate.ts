@@ -1,12 +1,12 @@
-import type { PermissionPolicy, ResourcePreset, WorkspaceMode } from '../../shared/types';
+import type { PermissionPolicy, ResourcePreset, ProjectMode } from '../../shared/types';
 
 export interface BuildKoderArgsInput {
-  workspacePath: string;
-  mode: WorkspaceMode;
+  projectPath: string;
+  mode: ProjectMode;
   permissionPolicy: PermissionPolicy;
   resourcePreset: ResourcePreset;
   localOnly: boolean;
-  cloudWorkspace?: string | null;
+  cloudProject?: string | null;
   contextId?: string | null;
   continueSession?: boolean;
   headlessPrompt?: string;
@@ -58,7 +58,7 @@ export function chatToolIoEnv(): Record<string, string> {
 }
 
 export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
-  const args: string[] = [input.workspacePath];
+  const args: string[] = [input.projectPath];
 
   if (input.interactive) {
     // nothing: koder draws its own screen for the terminal
@@ -78,8 +78,8 @@ export function buildKoderArgs(input: BuildKoderArgsInput): string[] {
     args.push('--local');
   }
 
-  if (input.cloudWorkspace) {
-    args.push('--to', input.cloudWorkspace);
+  if (input.cloudProject) {
+    args.push('--to', input.cloudProject);
   }
 
   if (input.contextId) {

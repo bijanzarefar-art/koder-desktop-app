@@ -20,6 +20,7 @@ describe('parseRunDetail', () => {
     });
     expect(d).toMatchObject({ id: 'r1', failure: 'boom', costUsd: 0.5 });
     expect(d.steps[0]?.events[0]).toMatchObject({ tool: 'Edit', ms: 5 });
+    expect(parseRunDetail({ id: 'r2', status: 'completed', agents: [{ agent: 'w', conclusion: 'done' }] }).steps[0]).toMatchObject({ agent: 'w', conclusion: 'done' });
     expect(parseRunDetail(null).steps).toEqual([]);
   });
 });
@@ -33,7 +34,7 @@ describe('RunDetailDialog', () => {
     (window as unknown as { koderApi: unknown }).koderApi = { flows: { getRun } };
     render(
       <I18nProvider initialLocale="en">
-        <RunDetailDialog workspaceName="w" runId="r1" onClose={() => undefined} />
+        <RunDetailDialog projectName="w" runId="r1" onClose={() => undefined} />
       </I18nProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('run-cost').textContent).toBe('$0.1234'));

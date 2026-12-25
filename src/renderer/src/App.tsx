@@ -8,7 +8,7 @@ import type {
   SkillSummary,
   StatusSnapshot,
   ThemeMode,
-  WorkspaceRecord,
+  ProjectRecord,
 } from '@shared/types';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
@@ -22,7 +22,7 @@ import {
   writeSidebarCollapsed,
 } from './lib/preferences';
 import { useSessions } from './hooks/useSessions';
-import { useWorkspaces } from './hooks/useWorkspaces';
+import { useProjects } from './hooks/useProjects';
 import { CodeView } from './features/code/CodeView';
 import { AuthModal } from './features/auth/AuthModal';
 import { BudgetBar, StatusChip } from './features/status/StatusChip';
@@ -30,7 +30,7 @@ import { SettingsView, type SettingsSection } from './features/settings/Settings
 import { Sidebar } from './features/sidebar/Sidebar';
 import { CommandPalette } from './features/palette/CommandPalette';
 import { exportChatMarkdown, exportFileName, type PaletteItem } from './lib/comforts';
-import { ProjectSetupModal } from './features/workspaces/ProjectSetupModal';
+import { ProjectSetupModal } from './features/projects/ProjectSetupModal';
 import { FlowsInboxView } from './features/flows/FlowsInboxView';
 import { SchedulesView } from './features/schedules/SchedulesView';
 import { LiquidToggle } from './components/LiquidToggle';
@@ -47,7 +47,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     initialInSettings ? 'chat' : initialModule,
   );
   // Which conversations the sidebar lists (Chat or Code). The top tabs set it; looking at Flows or
-  // Schedules keeps it, so those pages stay inside the workspace the person came from.
+  // Schedules keeps it, so those pages stay inside the project the person came from.
   const [sessionMode, setSessionMode] = useState<'chat' | 'code'>(
     initialModule === 'code' ? 'code' : 'chat',
   );
@@ -65,7 +65,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   };
   const [projectModal, setProjectModal] = useState<{
     open: boolean;
-    editing: WorkspaceRecord | null;
+    editing: ProjectRecord | null;
   }>({ open: false, editing: null });
   // What the person asked to remove, until they answer the question.
   const [pendingRemoval, setPendingRemoval] = useState<{ kind: 'project' | 'session'; id: string; name?: string } | null>(null);
@@ -83,7 +83,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     const p = pendingRemoval;
     setPendingRemoval(null);
     if (!p) return;
-    if (p.kind === 'project') void ws.deleteWorkspace(p.id);
+    if (p.kind === 'project') void ws.deleteProject(p.id);
     else void sess.deleteSession(p.id);
   };
   const [skills, setSkills] = useState<SkillSummary[]>([]);
@@ -97,12 +97,12 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
   const [status, setStatus] = useState<StatusSnapshot | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  const ws = useWorkspaces();
-  const { workspaces, activeWorkspace } = ws;
+  const ws = useProjects();
+  const { projects, activeProject } = ws;
   const sess = useSessions({
     activeModule: sessionMode,
-    activeWorkspace,
-    selectWorkspace: ws.selectWorkspace,
+    activeProject,
+    selectProject: ws.selectProject,
     assistantDefault,
     onOpenSession: () => setSettingsOpen(false),
   });
@@ -164,10 +164,10 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
   useEffect(() => {
     void api?.skills
-      .list(activeWorkspace?.id ?? null)
+      .list(activeProject?.id ?? null)
       .then(setSkills)
       .catch(() => undefined);
-  }, [activeWorkspace?.id, skillsTick, api]);
+  }, [activeProject?.id, skillsTick, api]);
 
   // Cmd+K (Ctrl+K on Windows) opens the command palette.
   useEffect(() => {
@@ -194,9 +194,9 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const handleRunCheck = async (workspacePath: string) => {
+  const handleRunCheck = async (projectPath: string) => {
     if (!api) return;
-    const res = await api.workspaces.runCheck(workspacePath);
+    const res = await api.projects.runCheck(projectPath);
     setStatusNotice(res.ok ? 'koder check: OK' : res.output);
     setTimeout(() => setStatusNotice(null), 4000);
   };
@@ -209,16 +209,16 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     messages: sess.activeMessages,
     liveState: sess.activeLive,
     skills,
-    workspaces,
-    activeWorkspace,
+    projects,
+    activeProject,
     assistantMode: assistantDefault,
     onAssistantModeChange: setAssistantDefault,
-    onSelectWorkspace: ws.selectWorkspace,
+    onSelectProject: ws.selectProject,
     onOpenFolder: ws.openFolder,
     onNewProject: () => setProjectModal({ open: true, editing: null }),
-    onEditProject: (ws: WorkspaceRecord) => setProjectModal({ open: true, editing: ws }),
-    onUpdateWorkspace: ws.updateWorkspace,
-    onDeleteWorkspace: ws.deleteWorkspace,
+    onEditProject: (ws: ProjectRecord) => setProjectModal({ open: true, editing: ws }),
+    onUpdateProject: ws.updateProject,
+    onDeleteProject: ws.deleteProject,
     onRunCheck: handleRunCheck,
     onAppCommand: handleAppCommand,
     onSendMessage: sess.sendMessage,
@@ -234,7 +234,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
     ...(['general', 'models', 'files', 'agents', 'evals', 'deploy', 'vault', 'team', 'gallery', 'projects', 'connectors', 'skills', 'account'] as SettingsSection[]).map(
       (id): PaletteItem => ({ id: `page-${id}`, label: t.settings[id], group: t.palette.pages, keywords: id, run: () => openSettings(id) }),
     ),
-    ...workspaces.map((w): PaletteItem => ({ id: `ws-${w.id}`, label: w.name, group: t.palette.projects, run: () => ws.selectWorkspace(w.id) })),
+    ...projects.map((w): PaletteItem => ({ id: `ws-${w.id}`, label: w.name, group: t.palette.projects, run: () => ws.selectProject(w.id) })),
     ...sessions.slice(0, 30).map((s): PaletteItem => ({
       id: `chat-${s.id}`,
       label: s.title || s.id,
@@ -255,8 +255,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         sessionMode={sessionMode}
         settingsOpen={settingsOpen}
         activeModule={activeModule}
-        activeWorkspace={activeWorkspace}
-        workspaces={workspaces}
+        activeProject={activeProject}
+        projects={projects}
         authStatus={authStatus}
         folderError={folderError}
         sessions={sessions}
@@ -274,12 +274,12 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         }}
         onSelectProjectSession={(picked) => {
           setSettingsOpen(false);
-          if (picked.workspaceId) ws.selectWorkspace(picked.workspaceId);
+          if (picked.projectId) ws.selectProject(picked.projectId);
           sess.setActiveSessionId(picked.id);
         }}
-        onNewSession={(workspaceId) => {
-          goToModule(workspaceId ? 'code' : sessionMode);
-          void sess.createSession(assistantDefault, workspaceId);
+        onNewSession={(projectId) => {
+          goToModule(projectId ? 'code' : sessionMode);
+          void sess.createSession(assistantDefault, projectId);
         }}
         onDeleteSession={(id) => setPendingRemoval({ kind: 'session', id })}
         onRenameSession={sess.renameSession}
@@ -348,8 +348,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               section={settingsSection}
               onSectionChange={setSettingsSection}
               onClose={() => setSettingsOpen(false)}
-              workspaces={workspaces}
-              activeWorkspace={activeWorkspace}
+              projects={projects}
+              activeProject={activeProject}
               authStatus={authStatus}
               assistantDefault={assistantDefault}
               onAssistantDefaultChange={setAssistantDefault}
@@ -357,8 +357,8 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               onSkillsChanged={() => setSkillsTick((n) => n + 1)}
               onNewProject={() => setProjectModal({ open: true, editing: null })}
               onEditProject={(ws) => setProjectModal({ open: true, editing: ws })}
-              onUpdateWorkspace={ws.updateWorkspace}
-              onDeleteWorkspace={ws.deleteWorkspace}
+              onUpdateProject={ws.updateProject}
+              onDeleteProject={ws.deleteProject}
               onRunCheck={handleRunCheck}
             />
           )}
@@ -370,6 +370,7 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
               {...chatProps}
               pendingDiff={sess.activePendingDiff}
               diffDrawerOpen={diffDrawerOpen}
+              diffError={sess.diffError}
               onOpenDiffDrawer={() => sess.setDiffDrawerOpen(true)}
               onCloseDiffDrawer={() => sess.setDiffDrawerOpen(false)}
               onApproveDiff={sess.approveDiff}
@@ -379,13 +380,13 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
 
           {!settingsOpen && activeModule === 'flows' && (
             <FlowsInboxView
-              cloudWorkspaceName={activeWorkspace?.cloudWorkspace ?? activeWorkspace?.name ?? null}
+              cloudProjectName={activeProject?.cloudProject ?? activeProject?.name ?? null}
               connected={authStatus.connected}
             />
           )}
 
           {!settingsOpen && activeModule === 'schedules' && (
-            <SchedulesView workspaces={workspaces} connected={authStatus.connected} />
+            <SchedulesView projects={projects} connected={authStatus.connected} />
           )}
         </main>
       </div>
@@ -411,9 +412,9 @@ export function AppShell({ initialModule = 'chat' }: { initialModule?: AppModule
         open={projectModal.open}
         onOpenChange={(open) => setProjectModal((prev) => ({ ...prev, open }))}
         connected={authStatus.connected}
-        editingWorkspace={projectModal.editing}
-        onCreateProject={ws.createWorkspace}
-        onUpdateProject={ws.updateWorkspace}
+        editingProject={projectModal.editing}
+        onCreateProject={ws.createProject}
+        onUpdateProject={ws.updateProject}
       />
     </div>
   );

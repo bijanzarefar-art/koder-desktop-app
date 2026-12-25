@@ -11,11 +11,11 @@ import { Dialog, DialogContent, Switch } from '@renderer/components/ui/primitive
 import { useApi } from '../../api/ApiContext';
 
 interface ConnectorsViewProps {
-  cloudWorkspaceName: string | null;
+  cloudProjectName: string | null;
   connected: boolean;
 }
 
-export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsViewProps) {
+export function ConnectorsView({ cloudProjectName, connected }: ConnectorsViewProps) {
   const api = useApi();
   const { t } = useI18n();
   const [localConnectors, setLocalConnectors] = useState<LocalConnectorRecord[]>([]);
@@ -32,15 +32,15 @@ export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsView
     if (!api) return;
     const local = await api.connectors.listLocal();
     setLocalConnectors(local);
-    if (connected && cloudWorkspaceName) {
+    if (connected && cloudProjectName) {
       try {
-        const cloud = await api.connectors.listCloud(cloudWorkspaceName);
+        const cloud = await api.connectors.listCloud(cloudProjectName);
         setCloudSummary(cloud);
       } catch {
         setCloudSummary(null);
       }
     }
-  }, [connected, cloudWorkspaceName, api]);
+  }, [connected, cloudProjectName, api]);
 
   useEffect(() => {
     void loadData();
@@ -81,9 +81,9 @@ export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsView
   };
 
   const handleOauthConnect = async (serverName?: string) => {
-    if (!api || !cloudWorkspaceName) return;
+    if (!api || !cloudProjectName) return;
     const res = await api.connectors.connectOauthMcp({
-      workspaceName: cloudWorkspaceName,
+      projectName: cloudProjectName,
       serverName,
     });
     setOauthMessage(res.output);
@@ -104,7 +104,7 @@ export function ConnectorsView({ cloudWorkspaceName, connected }: ConnectorsView
               <RefreshCw className="h-3.5 w-3.5" />
               <span>{t.common.refresh}</span>
             </Button>
-            {cloudWorkspaceName && (
+            {cloudProjectName && (
               <Button
                 type="button"
                 size="sm"

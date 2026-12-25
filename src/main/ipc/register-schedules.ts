@@ -8,7 +8,7 @@ import { type LocalScheduler, previewCron } from '../scheduler/local-scheduler';
 
 const CreateScheduleSchema = z.object({
   name: z.string().min(1).max(120),
-  workspaceId: z.string().min(1),
+  projectId: z.string().min(1),
   prompt: z.string().min(1).max(20000),
   cronExpr: z.string().min(1).max(120),
   timezone: z.string().optional(),

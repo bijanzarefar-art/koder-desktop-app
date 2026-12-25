@@ -1,11 +1,11 @@
 import { ipcMain } from 'electron';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../../shared/ipc';
-import { workspaceRootFor, type CloudIpcContext } from './ipc-helpers';
+import { projectRootFor, type CloudIpcContext } from './ipc-helpers';
 
 export function registerPlatformIpcHandlers(ctx: CloudIpcContext): void {
   const { repos, apiClient, cliOps } = ctx;
-  const workspaceRoot = workspaceRootFor(repos);
+  const projectRoot = projectRootFor(repos);
 
   // --- Team ---
   // The role "owner" is never accepted: it is transferred, not set. An admin is made by the owner on the platform.
@@ -17,7 +17,7 @@ export function registerPlatformIpcHandlers(ctx: CloudIpcContext): void {
       .object({
         email: z.string().email().max(200),
         role: RoleSchema,
-        workspaces: z.array(z.string().min(1).max(64)).max(100).optional(),
+        projects: z.array(z.string().min(1).max(64)).max(100).optional(),
         send: z.boolean(),
       })
       .parse(raw);
@@ -42,13 +42,13 @@ export function registerPlatformIpcHandlers(ctx: CloudIpcContext): void {
   const VaultScope = z.string().min(1).max(64).nullable();
   ipcMain.handle(IPC_CHANNELS.VAULT_LIST, (_ev, ws: unknown) => apiClient.listSecrets(VaultScope.parse(ws)));
   ipcMain.handle(IPC_CHANNELS.VAULT_SET, async (_ev, raw: unknown) => {
-    const p = z.object({ workspaceName: VaultScope, name: SecretName, value: z.string().min(1).max(64 * 1024) }).parse(raw);
-    await apiClient.setSecret(p.workspaceName, p.name, p.value);
+    const p = z.object({ projectName: VaultScope, name: SecretName, value: z.string().min(1).max(64 * 1024) }).parse(raw);
+    await apiClient.setSecret(p.projectName, p.name, p.value);
     return { ok: true };
   });
   ipcMain.handle(IPC_CHANNELS.VAULT_DELETE, async (_ev, raw: unknown) => {
-    const p = z.object({ workspaceName: VaultScope, name: SecretName }).parse(raw);
-    await apiClient.deleteSecret(p.workspaceName, p.name);
+    const p = z.object({ projectName: VaultScope, name: SecretName }).parse(raw);
+    await apiClient.deleteSecret(p.projectName, p.name);
     return { ok: true };
   });
 
@@ -60,8 +60,8 @@ export function registerPlatformIpcHandlers(ctx: CloudIpcContext): void {
     z.object({ kind: z.literal('restore'), target: z.string().max(64), path: z.string().max(300), revision: z.string().max(64), confirmName: z.string().max(64) }),
   ]);
   ipcMain.handle(IPC_CHANNELS.DEPLOY_RUN, (_ev, raw: unknown) => {
-    const p = z.object({ workspaceId: z.string().min(1), action: DeployActionSchema }).parse(raw);
-    return cliOps.deployAction(workspaceRoot(p.workspaceId), p.action);
+    const p = z.object({ projectId: z.string().min(1), action: DeployActionSchema }).parse(raw);
+    return cliOps.deployAction(projectRoot(p.projectId), p.action);
   });
 
   // --- Models (API mode: Anthropic / OpenAI) ---
@@ -85,5 +85,6 @@ export function registerPlatformIpcHandlers(ctx: CloudIpcContext): void {
     cliOps.setModelChoice(ModelChoiceSchema.parse(raw)),
   );
   ipcMain.handle(IPC_CHANNELS.MODEL_PRICES, () => cliOps.listModelPrices());
+  ipcMain.handle(IPC_CHANNELS.MODEL_LIST, () => apiClient.listModels());
 
 }

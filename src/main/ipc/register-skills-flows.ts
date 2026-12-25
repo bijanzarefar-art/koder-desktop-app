@@ -12,8 +12,8 @@ export function registerSkillsFlowsIpcHandlers(ctx: CloudIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.SKILL_LIST, async (_ev, rawWsId: unknown): Promise<SkillSummary[]> => {
     const wsId = z.string().nullable().optional().parse(rawWsId);
     const localSkills: SkillSummary[] = [];
-    const ws = wsId ? repos.getWorkspace(wsId) : null;
-    localSkills.push(...cliOps.listLocalWorkspaceSkills(ws?.localPath ?? null));
+    const ws = wsId ? repos.getProject(wsId) : null;
+    localSkills.push(...cliOps.listLocalProjectSkills(ws?.localPath ?? null));
     const cloudSkills: SkillSummary[] = [];
     if (secretStore.getSecret(SECRET_KEYS.FOLDRUN_TOKEN)) {
       try {
@@ -38,11 +38,11 @@ export function registerSkillsFlowsIpcHandlers(ctx: CloudIpcContext): void {
 
   ipcMain.handle(IPC_CHANNELS.SKILL_SAVE_LOCAL, (_ev, raw: unknown) => {
     const parsed = z
-      .object({ workspaceId: z.string().min(1), name: z.string().min(1), content: z.string() })
+      .object({ projectId: z.string().min(1), name: z.string().min(1), content: z.string() })
       .parse(raw);
-    const ws = repos.getWorkspace(parsed.workspaceId);
-    if (!ws) throw new Error('Workspace not found');
-    return cliOps.saveLocalWorkspaceSkill(ws.localPath, parsed.name, parsed.content);
+    const ws = repos.getProject(parsed.projectId);
+    if (!ws) throw new Error('Project not found');
+    return cliOps.saveLocalProjectSkill(ws.localPath, parsed.name, parsed.content);
   });
 
   ipcMain.handle(IPC_CHANNELS.SKILL_PICK_ARCHIVE, async () => {
@@ -56,16 +56,16 @@ export function registerSkillsFlowsIpcHandlers(ctx: CloudIpcContext): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.SKILL_IMPORT_DRY_RUN, (_ev, raw: unknown) => {
-    const parsed = z.object({ workspaceId: z.string().nullable(), source: z.string().min(1) }).parse(raw);
-    const ws = parsed.workspaceId ? repos.getWorkspace(parsed.workspaceId) : null;
+    const parsed = z.object({ projectId: z.string().nullable(), source: z.string().min(1) }).parse(raw);
+    const ws = parsed.projectId ? repos.getProject(parsed.projectId) : null;
     return cliOps.importSkillDryRun(ws?.localPath ?? null, parsed.source);
   });
 
   ipcMain.handle(IPC_CHANNELS.SKILL_IMPORT_APPLY, (_ev, raw: unknown) => {
     const parsed = z
-      .object({ workspaceId: z.string().nullable(), source: z.string().min(1), overwrite: z.boolean().optional() })
+      .object({ projectId: z.string().nullable(), source: z.string().min(1), overwrite: z.boolean().optional() })
       .parse(raw);
-    const ws = parsed.workspaceId ? repos.getWorkspace(parsed.workspaceId) : null;
+    const ws = parsed.projectId ? repos.getProject(parsed.projectId) : null;
     return cliOps.importSkillApply(ws?.localPath ?? null, parsed.source, parsed.overwrite ?? false);
   });
 
@@ -76,33 +76,33 @@ export function registerSkillsFlowsIpcHandlers(ctx: CloudIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.FLOW_CREATE, (_ev, raw: unknown) => {
     const parsed = z
       .object({
-        workspaceName: z.string().min(1),
+        projectName: z.string().min(1),
         name: z.string().min(1),
         pattern: z.enum(['pipeline', 'review-loop', 'fan-out', 'debate', 'router']),
       })
       .parse(raw);
-    return apiClient.createFlow(parsed.workspaceName, { name: parsed.name, pattern: parsed.pattern });
+    return apiClient.createFlow(parsed.projectName, { name: parsed.name, pattern: parsed.pattern });
   });
   ipcMain.handle(IPC_CHANNELS.FLOW_UPDATE, (_ev, raw: unknown) => {
     const parsed = z
       .object({
-        workspaceName: z.string().min(1),
+        projectName: z.string().min(1),
         flowName: z.string().min(1),
         edit: z.record(z.unknown()),
       })
       .parse(raw);
-    return apiClient.patchFlow(parsed.workspaceName, parsed.flowName, parsed.edit);
+    return apiClient.patchFlow(parsed.projectName, parsed.flowName, parsed.edit);
   });
   ipcMain.handle(IPC_CHANNELS.FLOW_RUN, (_ev, raw: unknown) => {
     const parsed = z
       .object({
-        workspaceName: z.string().min(1),
+        projectName: z.string().min(1),
         flowName: z.string().min(1),
         task: z.string().optional(),
         test: z.boolean().optional(),
       })
       .parse(raw);
-    return apiClient.runFlow(parsed.workspaceName, parsed.flowName, {
+    return apiClient.runFlow(parsed.projectName, parsed.flowName, {
       task: parsed.task,
       test: parsed.test,
     });
@@ -111,12 +111,12 @@ export function registerSkillsFlowsIpcHandlers(ctx: CloudIpcContext): void {
     return apiClient.listRuns(z.string().min(1).parse(rawWs));
   });
   ipcMain.handle(IPC_CHANNELS.RUN_GET, (_ev, raw: unknown) => {
-    const parsed = z.object({ workspaceName: z.string().min(1), runId: z.string().min(1) }).parse(raw);
-    return apiClient.getRun(parsed.workspaceName, parsed.runId);
+    const parsed = z.object({ projectName: z.string().min(1), runId: z.string().min(1) }).parse(raw);
+    return apiClient.getRun(parsed.projectName, parsed.runId);
   });
   ipcMain.handle(IPC_CHANNELS.RUN_STOP, async (_ev, raw: unknown) => {
-    const parsed = z.object({ workspaceName: z.string().min(1), runId: z.string().min(1) }).parse(raw);
-    await apiClient.stopRun(parsed.workspaceName, parsed.runId);
+    const parsed = z.object({ projectName: z.string().min(1), runId: z.string().min(1) }).parse(raw);
+    await apiClient.stopRun(parsed.projectName, parsed.runId);
   });
   ipcMain.handle(IPC_CHANNELS.INBOX_LIST, (_ev, rawWs: unknown) => {
     const ws = z.string().optional().parse(rawWs);
@@ -125,19 +125,17 @@ export function registerSkillsFlowsIpcHandlers(ctx: CloudIpcContext): void {
   ipcMain.handle(IPC_CHANNELS.INBOX_DECIDE, async (_ev, raw: unknown) => {
     const parsed = z
       .object({
-        workspaceName: z.string().min(1),
-        runId: z.string().optional(),
+        projectName: z.string().min(1),
         inboxId: z.string().min(1),
-        action: z.enum(['approve', 'deny', 'answer', 'dismiss']),
-        answerText: z.string().optional(),
+        href: z.string().optional(),
+        action: z.enum(['approve', 'reject', 'answer', 'dismiss']),
+        answerText: z.string().trim().optional(),
       })
       .parse(raw);
-    if ((parsed.action === 'approve' || parsed.action === 'deny') && parsed.runId) {
-      return apiClient.approveRun(parsed.workspaceName, parsed.runId, parsed.action);
-    }
-    if (parsed.action === 'answer' && parsed.runId && parsed.answerText) {
-      return apiClient.answerRun(parsed.workspaceName, parsed.runId, parsed.answerText);
-    }
-    return apiClient.decideInbox(parsed.inboxId, 'dismiss');
+    if (parsed.action === 'dismiss') return apiClient.decideInbox(parsed.inboxId, 'dismiss');
+    const item = { id: parsed.inboxId, project: parsed.projectName, href: parsed.href };
+    if (parsed.action !== 'answer') return apiClient.decideWaiting(item, { action: parsed.action });
+    if (!parsed.answerText) throw new Error('Write an answer first');
+    return apiClient.decideWaiting(item, { action: 'answer', text: parsed.answerText });
   });
 }

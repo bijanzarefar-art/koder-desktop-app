@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ResourcePicker } from '../../src/renderer/src/features/workspaces/ResourcePicker';
-import { ResourceProfilesPanel } from '../../src/renderer/src/features/workspaces/ResourceProfilesPanel';
+import { ResourcePicker } from '../../src/renderer/src/features/projects/ResourcePicker';
+import { ResourceProfilesPanel } from '../../src/renderer/src/features/projects/ResourceProfilesPanel';
 import { I18nProvider } from '../../src/renderer/src/i18n/I18nContext';
 
 afterEach(cleanup);

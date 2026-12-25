@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FlaskConical, History, Loader2, Play, Plus, RefreshCw, Save, XCircle } from 'lucide-react';
-import type { EvalFileSummary, EvalRunResult, WorkspaceRecord } from '@shared/types';
+import type { EvalFileSummary, EvalRunResult, ProjectRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
@@ -10,7 +10,7 @@ import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
 import { useApi } from '../../api/ApiContext';
 
-export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) {
+export function EvalsView({ project }: { project: ProjectRecord | null }) {
   const api = useApi();
   const { t } = useI18n();
   const [evals, setEvals] = useState<EvalFileSummary[]>([]);
@@ -24,7 +24,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const [confirmRun, setConfirmRun] = useState(false);
   const [draft, setDraft] = useState<{ name: string; agent: string } | null>(null);
 
-  const wsId = workspace?.id ?? null;
+  const wsId = project?.id ?? null;
   const dirty = editing && content !== original;
 
   const refresh = useCallback(async () => {
@@ -53,7 +53,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
     setEditing(false);
     if (wsId && api) {
       try {
-        const text = await api.evals.read({ workspaceId: wsId, path: ev.path });
+        const text = await api.evals.read({ projectId: wsId, path: ev.path });
         setContent(text);
         setOriginal(text);
       } catch (e) {
@@ -67,7 +67,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
     setRunning(lastOnly ? 'last' : 'run');
     setResult(null);
     try {
-      setResult(await api.evals.run({ workspaceId: wsId, name: selected.file, lastOnly }));
+      setResult(await api.evals.run({ projectId: wsId, name: selected.file, lastOnly }));
     } catch (e) {
       setResult({ ok: false, error: true, cases: [], output: e instanceof Error ? e.message : 'Failed' });
     } finally {
@@ -78,7 +78,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const save = async () => {
     if (!wsId || !selected || !api) return;
     try {
-      await api.evals.write({ workspaceId: wsId, path: selected.path, content });
+      await api.evals.write({ projectId: wsId, path: selected.path, content });
       setOriginal(content);
       setError(null);
       await refresh();
@@ -90,7 +90,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const create = async () => {
     if (!wsId || !draft || !api) return;
     try {
-      const res = await api.evals.create({ workspaceId: wsId, name: draft.name, agent: draft.agent });
+      const res = await api.evals.create({ projectId: wsId, name: draft.name, agent: draft.agent });
       setDraft(null);
       await refresh();
       const list = await api.evals.list(wsId);
@@ -117,7 +117,7 @@ export function EvalsView({ workspace }: { workspace: WorkspaceRecord | null }) 
   const statusByCase = useMemo(() => new Map(result?.cases.map((c) => [c.name.toLowerCase(), c.status]) ?? []), [result]);
   const passed = result?.cases.filter((c) => c.status === 'pass').length ?? 0;
 
-  if (!workspace) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
+  if (!project) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
 
   return (
     <div className="space-y-3 text-start" data-testid="evals-view">

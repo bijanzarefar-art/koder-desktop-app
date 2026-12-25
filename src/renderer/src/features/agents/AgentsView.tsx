@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bot, CheckCircle2, Loader2, Plus, RefreshCw, Save, ShieldCheck } from 'lucide-react';
-import type { AgentFileSummary, WorkspaceRecord } from '@shared/types';
+import type { AgentFileSummary, ProjectRecord } from '@shared/types';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { Badge } from '@renderer/components/ui/badge';
 import { BdiToken, LtrBlock } from '@renderer/components/ui/bidi';
@@ -10,7 +10,7 @@ import { Dialog, DialogContent } from '@renderer/components/ui/primitives';
 import { cn } from '@renderer/lib/utils';
 import { useApi } from '../../api/ApiContext';
 
-export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null }) {
+export function AgentsView({ project }: { project: ProjectRecord | null }) {
   const api = useApi();
   const { t } = useI18n();
   const [agents, setAgents] = useState<AgentFileSummary[]>([]);
@@ -23,7 +23,7 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   const [checking, setChecking] = useState(false);
   const [newName, setNewName] = useState<string | null>(null);
 
-  const wsId = workspace?.id ?? null;
+  const wsId = project?.id ?? null;
   const dirty = selected !== null && content !== original;
 
   const refresh = useCallback(async () => {
@@ -48,7 +48,7 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
     if (!wsId || !api) return;
     if (dirty && !window.confirm(t.agents.discard)) return;
     try {
-      const text = await api.agents.read({ workspaceId: wsId, path });
+      const text = await api.agents.read({ projectId: wsId, path });
       setSelected(path);
       setContent(text);
       setOriginal(text);
@@ -60,10 +60,10 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   };
 
   const runCheck = async () => {
-    if (!workspace || !api) return;
+    if (!project || !api) return;
     setChecking(true);
     try {
-      setCheck(await api.workspaces.runCheck(workspace.localPath));
+      setCheck(await api.projects.runCheck(project.localPath));
     } catch (e) {
       setCheck({ ok: false, output: e instanceof Error ? e.message : 'Failed' });
     } finally {
@@ -75,7 +75,7 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
     if (!wsId || !selected || !api) return;
     setBusy(true);
     try {
-      await api.agents.write({ workspaceId: wsId, path: selected, content });
+      await api.agents.write({ projectId: wsId, path: selected, content });
       setOriginal(content);
       setError(null);
       await refresh();
@@ -90,8 +90,8 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
   const create = async () => {
     if (!wsId || !newName || !api) return;
     try {
-      const base = selected?.startsWith('workspaces/') ? selected.split('/').slice(0, 2).join('/') : '';
-      const res = await api.agents.create({ workspaceId: wsId, base, name: newName });
+      const base = selected && /^(?:projects|workspaces)\//.test(selected) ? selected.split('/').slice(0, 2).join('/') : '';
+      const res = await api.agents.create({ projectId: wsId, base, name: newName });
       setNewName(null);
       await refresh();
       await open(res.path);
@@ -100,7 +100,7 @@ export function AgentsView({ workspace }: { workspace: WorkspaceRecord | null })
     }
   };
 
-  if (!workspace) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
+  if (!project) return <p className="text-sm text-muted-foreground text-start">{t.files.noProject}</p>;
 
   return (
     <div className="space-y-3 text-start" data-testid="agents-view">

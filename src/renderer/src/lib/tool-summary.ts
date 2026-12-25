@@ -52,6 +52,13 @@ export function toolSummary(tool: Pick<ToolEventRecord, 'tool' | 'inputPreview'>
       if (!pattern) return name;
       return `${name}${inParens(where ? `${pattern} in ${where}` : pattern, 80)}`;
     }
+    // Anthropic's tool search server tool: the regex or query it searched the tool catalogue with.
+    case 'tool_search_tool_regex':
+    case 'tool_search_tool_bm25':
+    case 'tool_search': {
+      const pattern = text('regex') || text('query');
+      return pattern ? `${name}${inParens(pattern, 80)}` : name;
+    }
     default: {
       const detail = ['description', 'query', 'url', 'path', 'file_path', 'name', 'prompt', 'task']
         .map(text)

@@ -12,11 +12,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/u
 import { useApi } from '../../api/ApiContext';
 
 interface FlowsInboxViewProps {
-  cloudWorkspaceName: string | null;
+  cloudProjectName: string | null;
   connected: boolean;
 }
 
-export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxViewProps) {
+export function FlowsInboxView({ cloudProjectName, connected }: FlowsInboxViewProps) {
   const api = useApi();
   const { t } = useI18n();
   const [flows, setFlows] = useState<FlowSummary[]>([]);
@@ -28,18 +28,19 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
     'pipeline' | 'review-loop' | 'fan-out' | 'debate' | 'router'
   >('pipeline');
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
+  const [inboxError, setInboxError] = useState<string | null>(null);
   const [detailRunId, setDetailRunId] = useState<string | null>(null);
   const [runTask, setRunTask] = useState('');
 
   const loadAll = useCallback(async () => {
     if (!api || !connected) return;
     try {
-      const inboxItems = await api.flows.listInbox(cloudWorkspaceName ?? undefined);
+      const inboxItems = await api.flows.listInbox(cloudProjectName ?? undefined);
       setInbox(inboxItems);
-      if (cloudWorkspaceName) {
+      if (cloudProjectName) {
         const [flowList, runList] = await Promise.all([
-          api.flows.list(cloudWorkspaceName),
-          api.flows.listRuns(cloudWorkspaceName),
+          api.flows.list(cloudProjectName),
+          api.flows.listRuns(cloudProjectName),
         ]);
         setFlows(flowList);
         setRuns(runList);
@@ -50,18 +51,19 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
     } catch {
       // ignore offline errors
     }
-  }, [connected, cloudWorkspaceName, selectedFlowName, api]);
+  }, [connected, cloudProjectName, selectedFlowName, api]);
 
   useEffect(() => {
+    setInboxError(null);
     void loadAll();
   }, [loadAll]);
 
   const activeFlow = flows.find((f) => f.name === selectedFlowName) ?? flows[0] ?? null;
 
   const handleCreateFlow = async () => {
-    if (!api || !cloudWorkspaceName || !newFlowName.trim()) return;
+    if (!api || !cloudProjectName || !newFlowName.trim()) return;
     await api.flows.create({
-      workspaceName: cloudWorkspaceName,
+      projectName: cloudProjectName,
       name: newFlowName.trim(),
       pattern: newPattern,
     });
@@ -70,9 +72,9 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
   };
 
   const handleRunFlow = async (test: boolean) => {
-    if (!api || !cloudWorkspaceName || !activeFlow) return;
+    if (!api || !cloudProjectName || !activeFlow) return;
     await api.flows.run({
-      workspaceName: cloudWorkspaceName,
+      projectName: cloudProjectName,
       flowName: activeFlow.name,
       task: runTask,
       test,
@@ -83,16 +85,21 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
 
   const handleInboxAction = async (
     item: InboxItem,
-    action: 'approve' | 'deny' | 'answer' | 'dismiss',
+    action: 'approve' | 'reject' | 'answer' | 'dismiss',
   ) => {
     if (!api) return;
-    await api.flows.decideInbox({
-      workspaceName: item.workspace,
-      runId: item.runId,
-      inboxId: item.id,
-      action,
-      answerText: answerDrafts[item.id],
-    });
+    setInboxError(null);
+    try {
+      await api.flows.decideInbox({
+        projectName: item.project,
+        inboxId: item.id,
+        href: item.href,
+        action,
+        answerText: answerDrafts[item.id],
+      });
+    } catch (e) {
+      setInboxError(e instanceof Error ? e.message : 'Failed');
+    }
     await loadAll();
   };
 
@@ -104,7 +111,15 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
             <h2 className="text-lg font-semibold text-start">{t.flows.title}</h2>
             <p className="text-xs text-muted-foreground text-start">{t.moduleDescriptions.flows}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" onClick={() => void loadAll()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setInboxError(null);
+              void loadAll();
+            }}
+          >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{t.common.refresh}</span>
           </Button>
@@ -157,7 +172,7 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
                     type="button"
                     size="sm"
                     className="w-full"
-                    disabled={!connected || !cloudWorkspaceName || !newFlowName.trim()}
+                    disabled={!connected || !cloudProjectName || !newFlowName.trim()}
                     onClick={() => void handleCreateFlow()}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -292,14 +307,14 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
                     {run.costUsd !== undefined && run.costUsd !== null && (
                       <BdiToken>${run.costUsd.toFixed(4)}</BdiToken>
                     )}
-                    {run.status === 'running' && cloudWorkspaceName && (
+                    {run.status === 'running' && cloudProjectName && (
                       <Button
                         type="button"
                         size="sm"
                         variant="destructive"
                         onClick={() =>
                           void api?.flows.stopRun({
-                            workspaceName: cloudWorkspaceName,
+                            projectName: cloudProjectName,
                             runId: run.id,
                           })
                         }
@@ -315,6 +330,11 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
           </TabsContent>
 
           <TabsContent value="inbox" className="mt-4 space-y-3">
+            {inboxError && (
+              <p role="alert" className="text-xs text-red-600 text-start">
+                {inboxError}
+              </p>
+            )}
             {inbox.length === 0 ? (
               <Card>
                 <CardContent className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
@@ -329,7 +349,7 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="warning">{item.kind}</Badge>
-                        <BdiToken>{item.workspace}</BdiToken>
+                        <BdiToken>{item.project}</BdiToken>
                         <span className="text-sm font-semibold">{item.title}</span>
                       </div>
                       <Badge variant="outline">{item.bucket}</Badge>
@@ -355,7 +375,7 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => void handleInboxAction(item, 'deny')}
+                            onClick={() => void handleInboxAction(item, 'reject')}
                           >
                             <X className="h-3.5 w-3.5" />
                             <span>{t.common.reject}</span>
@@ -375,6 +395,7 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
                         <Button
                           type="button"
                           size="sm"
+                          disabled={!answerDrafts[item.id]?.trim()}
                           onClick={() => void handleInboxAction(item, 'answer')}
                         >
                           {t.common.send}
@@ -396,9 +417,9 @@ export function FlowsInboxView({ cloudWorkspaceName, connected }: FlowsInboxView
           </TabsContent>
         </Tabs>
       </div>
-      {cloudWorkspaceName && (
+      {cloudProjectName && (
         <RunDetailDialog
-          workspaceName={cloudWorkspaceName}
+          projectName={cloudProjectName}
           runId={detailRunId}
           onClose={() => setDetailRunId(null)}
         />

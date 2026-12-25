@@ -8,66 +8,66 @@ import { readCoderSettings, setCoderSetting } from '../files/coder-model';
 import { installGallerySkill, isSkillInstalled } from '../files/gallery-install';
 import { projectFolder } from '../files/project-locator';
 import { deleteProjectFile, listProjectFiles, readProjectFile, writeProjectFile } from '../files/project-files';
-import { workspaceRootFor, type CloudIpcContext } from './ipc-helpers';
+import { projectRootFor, type CloudIpcContext } from './ipc-helpers';
 
 export function registerProjectIpcHandlers(ctx: CloudIpcContext): void {
   const { repos, apiClient, cliOps } = ctx;
-  const workspaceRoot = workspaceRootFor(repos);
+  const projectRoot = projectRootFor(repos);
 
   // --- Evals ---
-  const EvalRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(300) });
-  ipcMain.handle(IPC_CHANNELS.EVALS_LIST, (_ev, id: unknown) => listEvals(workspaceRoot(id)));
+  const EvalRef = z.object({ projectId: z.string().min(1), path: z.string().min(1).max(300) });
+  ipcMain.handle(IPC_CHANNELS.EVALS_LIST, (_ev, id: unknown) => listEvals(projectRoot(id)));
   ipcMain.handle(IPC_CHANNELS.EVALS_READ, (_ev, raw: unknown) => {
     const p = EvalRef.parse(raw);
-    return readEval(workspaceRoot(p.workspaceId), p.path);
+    return readEval(projectRoot(p.projectId), p.path);
   });
   ipcMain.handle(IPC_CHANNELS.EVALS_WRITE, (_ev, raw: unknown) => {
     const p = EvalRef.extend({ content: z.string() }).parse(raw);
-    writeEval(workspaceRoot(p.workspaceId), p.path, p.content);
+    writeEval(projectRoot(p.projectId), p.path, p.content);
     return { ok: true };
   });
   ipcMain.handle(IPC_CHANNELS.EVALS_CREATE, (_ev, raw: unknown) => {
-    const p = z.object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), agent: z.string().min(1).max(64) }).parse(raw);
-    return { path: createEval(workspaceRoot(p.workspaceId), p.name, p.agent) };
+    const p = z.object({ projectId: z.string().min(1), name: z.string().min(1).max(64), agent: z.string().min(1).max(64) }).parse(raw);
+    return { path: createEval(projectRoot(p.projectId), p.name, p.agent) };
   });
   ipcMain.handle(IPC_CHANNELS.EVALS_RUN, (_ev, raw: unknown) => {
-    const p = z.object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), lastOnly: z.boolean() }).parse(raw);
-    return cliOps.runEval(workspaceRoot(p.workspaceId), p.name, p.lastOnly);
+    const p = z.object({ projectId: z.string().min(1), name: z.string().min(1).max(64), lastOnly: z.boolean() }).parse(raw);
+    return cliOps.runEval(projectRoot(p.projectId), p.name, p.lastOnly);
   });
 
   // --- The project's model and effort (agents/coder/agent.md) ---
-  ipcMain.handle(IPC_CHANNELS.CODER_GET, (_ev, id: unknown) => readCoderSettings(workspaceRoot(id)));
+  ipcMain.handle(IPC_CHANNELS.CODER_GET, (_ev, id: unknown) => readCoderSettings(projectRoot(id)));
   ipcMain.handle(IPC_CHANNELS.CODER_SET, (_ev, raw: unknown) => {
     const p = z
-      .object({ workspaceId: z.string().min(1), key: z.enum(['model', 'effort']), value: z.string().max(80).nullable() })
+      .object({ projectId: z.string().min(1), key: z.enum(['model', 'effort']), value: z.string().max(80).nullable() })
       .parse(raw);
-    return setCoderSetting(workspaceRoot(p.workspaceId), p.key, p.value);
+    return setCoderSetting(projectRoot(p.projectId), p.key, p.value);
   });
 
   // --- Agents (agent.md) ---
-  const AgentRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(300) });
-  ipcMain.handle(IPC_CHANNELS.AGENTS_LIST, (_ev, id: unknown) => listAgents(workspaceRoot(id)));
+  const AgentRef = z.object({ projectId: z.string().min(1), path: z.string().min(1).max(300) });
+  ipcMain.handle(IPC_CHANNELS.AGENTS_LIST, (_ev, id: unknown) => listAgents(projectRoot(id)));
   ipcMain.handle(IPC_CHANNELS.AGENTS_READ, (_ev, raw: unknown) => {
     const p = AgentRef.parse(raw);
-    return readAgent(workspaceRoot(p.workspaceId), p.path);
+    return readAgent(projectRoot(p.projectId), p.path);
   });
   ipcMain.handle(IPC_CHANNELS.AGENTS_WRITE, (_ev, raw: unknown) => {
     const p = AgentRef.extend({ content: z.string() }).parse(raw);
-    writeAgent(workspaceRoot(p.workspaceId), p.path, p.content);
+    writeAgent(projectRoot(p.projectId), p.path, p.content);
     return { ok: true };
   });
   ipcMain.handle(IPC_CHANNELS.AGENTS_CREATE, (_ev, raw: unknown) => {
     const p = z
-      .object({ workspaceId: z.string().min(1), base: z.string().max(120), name: z.string().min(1).max(64) })
+      .object({ projectId: z.string().min(1), base: z.string().max(120), name: z.string().min(1).max(64) })
       .parse(raw);
-    if (p.base !== '' && !/^workspaces\/[A-Za-z0-9._-]+$/.test(p.base)) throw new Error('Invalid location');
-    return { path: createAgent(workspaceRoot(p.workspaceId), p.base, p.name) };
+    if (p.base !== '' && !/^(?:projects|workspaces)\/[A-Za-z0-9._-]+$/.test(p.base)) throw new Error('Invalid location');
+    return { path: createAgent(projectRoot(p.projectId), p.base, p.name) };
   });
 
   // --- Library gallery ---
   ipcMain.handle(IPC_CHANNELS.GALLERY_LIST, async (_ev, rawWs: unknown): Promise<GalleryEntry[]> => {
     const wsId = z.string().nullable().optional().parse(rawWs);
-    const ws = wsId ? repos.getWorkspace(wsId) : null;
+    const ws = wsId ? repos.getProject(wsId) : null;
     const items = await apiClient.listGallery();
     return items.map((item) => ({
       name: item.name,
@@ -82,9 +82,9 @@ export function registerProjectIpcHandlers(ctx: CloudIpcContext): void {
   });
   ipcMain.handle(IPC_CHANNELS.GALLERY_INSTALL, async (_ev, raw: unknown): Promise<GalleryInstallResult> => {
     const p = z
-      .object({ workspaceId: z.string().min(1), name: z.string().min(1).max(64), overwrite: z.boolean().optional() })
+      .object({ projectId: z.string().min(1), name: z.string().min(1).max(64), overwrite: z.boolean().optional() })
       .parse(raw);
-    const folder = projectFolder(repos, p.workspaceId);
+    const folder = projectFolder(repos, p.projectId);
     if (!folder) return { ok: false, reason: 'no-project' };
     const item = (await apiClient.listGallery()).find((g) => g.name === p.name && g.kind === 'skills');
     if (!item) return { ok: false, reason: 'not-found' };
@@ -96,20 +96,20 @@ export function registerProjectIpcHandlers(ctx: CloudIpcContext): void {
   );
 
   // --- Project files (knowledge, memory, state, storage, AGENTS.md) ---
-  const FileRef = z.object({ workspaceId: z.string().min(1), path: z.string().min(1).max(500) });
-  ipcMain.handle(IPC_CHANNELS.FILES_LIST, (_ev, id: unknown) => listProjectFiles(workspaceRoot(id)));
+  const FileRef = z.object({ projectId: z.string().min(1), path: z.string().min(1).max(500) });
+  ipcMain.handle(IPC_CHANNELS.FILES_LIST, (_ev, id: unknown) => listProjectFiles(projectRoot(id)));
   ipcMain.handle(IPC_CHANNELS.FILES_READ, (_ev, raw: unknown) => {
     const p = FileRef.parse(raw);
-    return readProjectFile(workspaceRoot(p.workspaceId), p.path);
+    return readProjectFile(projectRoot(p.projectId), p.path);
   });
   ipcMain.handle(IPC_CHANNELS.FILES_WRITE, (_ev, raw: unknown) => {
     const p = FileRef.extend({ content: z.string() }).parse(raw);
-    writeProjectFile(workspaceRoot(p.workspaceId), p.path, p.content);
+    writeProjectFile(projectRoot(p.projectId), p.path, p.content);
     return { ok: true };
   });
   ipcMain.handle(IPC_CHANNELS.FILES_DELETE, (_ev, raw: unknown) => {
     const p = FileRef.parse(raw);
-    deleteProjectFile(workspaceRoot(p.workspaceId), p.path);
+    deleteProjectFile(projectRoot(p.projectId), p.path);
     return { ok: true };
   });
 

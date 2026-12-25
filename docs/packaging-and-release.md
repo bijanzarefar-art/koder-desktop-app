@@ -1,8 +1,9 @@
 # Packaging, Signing & Release
 
-## Bundling `koder` (`foldrun 61.1.1`)
+## Bundling `koder` (`foldrun`)
 
-- `scripts/bundle-koder.mjs` stages the pinned `foldrun` package into `resources/koder`.
+- `pnpm bundle:koder` installs the `foldrun` release locked in `vendor/koder/package-lock.json`, stages it into `resources/koder` and patches it. Every build gets that same, checksummed release. `FOLDRUN_SOURCE_DIR=<folder> node scripts/bundle-koder.mjs` stages another one.
+- To move to a newer release: `npm install foldrun@latest --prefix vendor/koder --ignore-scripts`, then `pnpm bundle:koder && pnpm test`, and commit both files in `vendor/koder`. A release that moved the patched code fails the bundle; update `scripts/patch-koder.mjs` then.
 - `scripts/generate-tray-icon.mjs` generates the monochrome System Tray template icon `resources/tray-icon.png`.
 - `electron-builder.yml` maps `resources/koder` and `resources/tray-icon.png` into `extraResources` outside `app.asar` so the Electron main process executes `extraResources/koder/bin/koder.mjs` directly with `ELECTRON_RUN_AS_NODE=1`.
 

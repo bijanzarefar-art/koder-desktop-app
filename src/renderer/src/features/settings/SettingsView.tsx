@@ -18,8 +18,9 @@ import {
   UserCircle2,
   MessageSquare,
 } from 'lucide-react';
-import type { AuthStatus, WorkspaceRecord } from '@shared/types';
-import { ResourceProfilesPanel } from '../workspaces/ResourceProfilesPanel';
+import type { AuthStatus, ProjectRecord } from '@shared/types';
+import { ResourceProfilesPanel } from '../projects/ResourceProfilesPanel';
+import { useKoderVersion } from '@renderer/hooks/useKoderVersion';
 import { useI18n } from '@renderer/i18n/I18nContext';
 import { useTheme } from '@renderer/theme/ThemeContext';
 import { Badge } from '@renderer/components/ui/badge';
@@ -38,8 +39,8 @@ import { ConnectorsView } from '../connectors/ConnectorsView';
 import { SkillsView } from '../skills/SkillsView';
 import {
   ProjectSettingsPanel,
-  type WorkspacePatch,
-} from '../workspaces/ProjectSettingsPanel';
+  type ProjectPatch,
+} from '../projects/ProjectSettingsPanel';
 
 export type SettingsSection = 'general' | 'chat' | 'models' | 'files' | 'agents' | 'evals' | 'deploy' | 'vault' | 'team' | 'gallery' | 'projects' | 'connectors' | 'skills' | 'account';
 
@@ -67,18 +68,18 @@ interface SettingsViewProps {
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
   onClose: () => void;
-  workspaces: WorkspaceRecord[];
-  activeWorkspace: WorkspaceRecord | null;
+  projects: ProjectRecord[];
+  activeProject: ProjectRecord | null;
   authStatus: AuthStatus;
   assistantDefault: boolean;
   onAssistantDefaultChange: (value: boolean) => void;
   onOpenAuth: () => void;
   onSkillsChanged: () => void;
   onNewProject: () => void;
-  onEditProject: (workspace: WorkspaceRecord) => void;
-  onUpdateWorkspace: (patch: WorkspacePatch) => Promise<void> | void;
-  onDeleteWorkspace: (id: string) => void;
-  onRunCheck: (workspacePath: string) => void;
+  onEditProject: (project: ProjectRecord) => void;
+  onUpdateProject: (patch: ProjectPatch) => Promise<void> | void;
+  onDeleteProject: (id: string) => void;
+  onRunCheck: (projectPath: string) => void;
 }
 
 function Row({
@@ -138,6 +139,7 @@ export function SettingsView(props: SettingsViewProps) {
   const { section, onSectionChange, onClose } = props;
   const { t, locale, setLocale } = useI18n();
   const { theme, setTheme } = useTheme();
+  const koderLabel = useKoderVersion();
 
   const labels: Record<SettingsSection, string> = {
     general: t.settings.general,
@@ -157,7 +159,7 @@ export function SettingsView(props: SettingsViewProps) {
   };
 
   const connected = props.authStatus.connected;
-  const cloudName = props.activeWorkspace?.cloudWorkspace ?? props.activeWorkspace?.name ?? null;
+  const cloudName = props.activeProject?.cloudProject ?? props.activeProject?.name ?? null;
 
   return (
     <div data-testid="settings-view" className="flex min-h-0 flex-1">
@@ -238,7 +240,7 @@ export function SettingsView(props: SettingsViewProps) {
                 {t.settings.about}
               </div>
               <Row title={t.appName} hint={t.tagline}>
-                <Badge variant="secondary">koder 61.1.1</Badge>
+                <Badge variant="secondary">{koderLabel}</Badge>
               </Row>
             </div>
           </div>
@@ -282,7 +284,7 @@ export function SettingsView(props: SettingsViewProps) {
             <div className="mx-auto max-w-4xl">
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.files.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.files.hint}</p>
-              <ProjectFilesView workspace={props.activeWorkspace} />
+              <ProjectFilesView project={props.activeProject} />
             </div>
           </div>
         )}
@@ -292,7 +294,7 @@ export function SettingsView(props: SettingsViewProps) {
             <div className="mx-auto max-w-4xl">
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.agents.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.agents.hint}</p>
-              <AgentsView workspace={props.activeWorkspace} />
+              <AgentsView project={props.activeProject} />
             </div>
           </div>
         )}
@@ -302,7 +304,7 @@ export function SettingsView(props: SettingsViewProps) {
             <div className="mx-auto max-w-4xl">
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.evals.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.evals.hint}</p>
-              <EvalsView workspace={props.activeWorkspace} />
+              <EvalsView project={props.activeProject} />
             </div>
           </div>
         )}
@@ -312,7 +314,7 @@ export function SettingsView(props: SettingsViewProps) {
             <div className="mx-auto max-w-4xl">
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.deploy.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.deploy.hint}</p>
-              <DeployView key={props.activeWorkspace?.id ?? 'none'} workspace={props.activeWorkspace} />
+              <DeployView key={props.activeProject?.id ?? 'none'} project={props.activeProject} />
             </div>
           </div>
         )}
@@ -322,7 +324,7 @@ export function SettingsView(props: SettingsViewProps) {
             <div className="mx-auto max-w-4xl">
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.vault.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.vault.hint}</p>
-              <VaultView key={props.activeWorkspace?.id ?? 'none'} workspace={props.activeWorkspace} />
+              <VaultView key={props.activeProject?.id ?? 'none'} project={props.activeProject} />
             </div>
           </div>
         )}
@@ -343,7 +345,7 @@ export function SettingsView(props: SettingsViewProps) {
               <h2 className="font-serif-display mb-1 text-2xl font-medium text-start">{t.gallery.title}</h2>
               <p className="mb-5 text-xs text-muted-foreground text-start">{t.gallery.hint}</p>
               <GalleryView
-                workspace={props.activeWorkspace}
+                project={props.activeProject}
                 connected={connected}
                 onOpenAuth={props.onOpenAuth}
                 onSkillsChanged={props.onSkillsChanged}
@@ -368,18 +370,18 @@ export function SettingsView(props: SettingsViewProps) {
               <div className="mt-6">
                 <ResourceProfilesPanel />
               </div>
-              {props.workspaces.length === 0 ? (
+              {props.projects.length === 0 ? (
                 <p className="mt-8 text-sm text-muted-foreground text-start">{t.settings.noProjects}</p>
               ) : (
                 <div className="mt-6 space-y-4">
-                  {props.workspaces.map((ws) => (
+                  {props.projects.map((ws) => (
                     <div key={ws.id} className="rounded-xl border border-border bg-card p-3">
                       <ProjectSettingsPanel
                         variant="full"
-                        workspace={ws}
-                        onUpdate={props.onUpdateWorkspace}
+                        project={ws}
+                        onUpdate={props.onUpdateProject}
                         onEdit={props.onEditProject}
-                        onDelete={props.onDeleteWorkspace}
+                        onDelete={props.onDeleteProject}
                         onRunCheck={props.onRunCheck}
                       />
                     </div>
@@ -391,10 +393,10 @@ export function SettingsView(props: SettingsViewProps) {
         )}
 
         {section === 'connectors' && (
-          <ConnectorsView cloudWorkspaceName={cloudName} connected={connected} />
+          <ConnectorsView cloudProjectName={cloudName} connected={connected} />
         )}
 
-        {section === 'skills' && <SkillsView workspaceId={props.activeWorkspace?.id ?? null} />}
+        {section === 'skills' && <SkillsView projectId={props.activeProject?.id ?? null} />}
 
         {section === 'account' && (
           <div className="min-h-0 flex-1 overflow-y-auto p-8">
