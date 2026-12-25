@@ -87,13 +87,16 @@ async function toolSearchToolsFor(s, gateway, why) {
   if (!Array.isArray(s.gatewayRuns)) return [];
   const offOther = await otherToolsOff(s);
   /** @type {{ type: string, name: string }[]} */
-  const out = [];
+  const found = [];
   for (const t of s.gatewayRuns) {
     const m = /^(tool_search(?:_tool_(?:bm25|regex))?)_\\d{8}$/.exec(t);
     if (!m || offOther.has("*") || offOther.has(m[1]) || offOther.has("tool_search")) continue;
-    out.push({ type: t, name: m[1] });
+    found.push({ type: t, name: m[1] });
   }
-  return out;
+  // The API answers 400 ("a request may name each server tool once") when the gateway's regex and bm25
+  // tool_search are both sent, so one is offered: regex, else the first the gateway runs.
+  const pick = found.find((x) => x.name === "tool_search_tool_regex") ?? found[0];
+  return pick ? [pick] : [];
 }
 
 ${WEB_TOOLS_ANCHOR}`;

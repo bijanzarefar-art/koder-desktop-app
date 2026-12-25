@@ -132,6 +132,32 @@ describe('bundled koder patches (Anthropic tool search)', () => {
     expect(source).toContain('const m = /^(tool_search(?:_tool_(?:bm25|regex))?)_\\d{8}$/.exec(t);');
   });
 
+  it('offers only one tool_search server tool when the gateway lists both regex and bm25', async () => {
+    const patched = patchCommandsSource(SOURCE).source;
+    const start = patched.indexOf('async function toolSearchToolsFor(');
+    const end = patched.indexOf('async function webServerToolsFor(', start);
+    const load = (disallowed: string[]) =>
+      new Function(
+        'askGateway',
+        'otherToolsOff',
+        `${patched.slice(start, end)}\nreturn toolSearchToolsFor;`,
+      )(async () => undefined, async () => new Set(disallowed)) as (
+        s: { gatewayRuns: string[] },
+        gateway: { url: string } | null,
+        why: string[],
+      ) => Promise<Array<{ type: string; name: string }>>;
+
+    const runs = ['web_search_20250305', 'tool_search_tool_regex_20251119', 'tool_search_tool_bm25_20251119'];
+    const gateway = { url: 'https://api.foldrun.io' };
+    expect(await load([])({ gatewayRuns: runs }, gateway, [])).toEqual([
+      { type: 'tool_search_tool_regex_20251119', name: 'tool_search_tool_regex' },
+    ]);
+    expect(await load(['tool_search_tool_regex'])({ gatewayRuns: runs }, gateway, [])).toEqual([
+      { type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' },
+    ]);
+    expect(await load(['tool_search'])({ gatewayRuns: runs }, gateway, [])).toEqual([]);
+  });
+
   it('patches the code session so a tool search shows its regex', () => {
     const source = '  if (n === "web_fetch" || n === "web_browse" || n === "file_extract") return str(q.url);\n  return str(q.query) || str(q.url);\n';
     const r = patchCodeSessionSource(source);
